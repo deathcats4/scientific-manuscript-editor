@@ -4,7 +4,7 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
-## Unreleased
+## 1.10.0 — 2026-11-09
 
 - 2026-11-09 — Substantive paragraph and section work now returns a compact reasoning trace and audits sentence bridges, while manuscript-only requests remain prose-only.
 - 2026-10-08 — 恢复原版图注规范和研究理由、核心发现、逐段推进及内部规划检查；取消正文机械套用的段落位置要求，保留有作用的过渡和总结。
