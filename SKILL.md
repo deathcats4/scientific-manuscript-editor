@@ -8,7 +8,7 @@ description: >-
   cross-manuscript consistency.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
-  version: "1.9.0"
+  version: "1.10.0"
 ---
 
 # Scientific Manuscript Editor
@@ -17,8 +17,13 @@ Turn the author's current scientific understanding into manuscript-ready prose.
 Scientific truth and author decisions are boundaries; inside them, choose the
 language, reasoning, and organization that make the science clear and natural.
 Infer terminology and conventions from the supplied manuscript and discipline.
-Keep the working model internal; deliver the prose, findings, and decisions the
-author requested.
+For substantive paragraph or section work, make the evidence-to-claim path
+auditable: expose a compact reasoning summary and the sentence-level bridges
+that determine the draft. Do not expose private chain-of-thought or speculative
+deliberation; report only decision-relevant premises, evidence roles, inferred
+relations, uncertainties, and unresolved gaps grounded in supplied material.
+When the author explicitly requests manuscript-only output, keep this summary
+out of the deliverable while still performing the same checks internally.
 
 Use section-specific guidance to make the research motivation, evidence,
 reasoning, and contribution clear and to meet the component's genre requirements.
@@ -52,8 +57,11 @@ correction does not trigger a manuscript-wide or full AI-pattern review.
 
 For paragraph and section work, establish what the reader should understand,
 which evidence supports it, which non-obvious inference must be recoverable,
-and how the relevant parts relate. Plan a scientifically coherent order and
-check what each paragraph adds to the reader's understanding. Progression,
+and how the relevant parts relate. Before drafting, produce the compact
+reasoning summary specified in [reasoning-trace.md](references/reasoning-trace.md)
+unless the requested form is manuscript-only. Then plan a scientifically
+coherent order and check what each paragraph adds to the reader's understanding.
+Progression,
 parallel comparisons, shared context, and synthesis can support that order;
 their relationship to the section's question must be clear. Necessary inference
 belongs in the prose. Keep useful topic sentences, transitions, and summaries;
@@ -163,17 +171,20 @@ naturalness references below, including detection-only work. For integrated
 work, use this order:
 
 1. Recover evidence and current author state; pass or surface the material gate.
-2. Check facts, evidence roles, inference, scope, modality, and causal force.
-3. Improve argument and genre quality within those scientific boundaries.
+2. Build or inspect the reasoning trace. Check every adjacent sentence for a
+   content-bearing relation; a connector alone never counts as a bridge.
+3. Check facts, evidence roles, inference, scope, modality, and causal force.
+4. Improve argument and genre quality within those scientific boundaries.
    Apply [academic-protection.md](references/academic-protection.md) and
    [academic-naturalness.md](references/academic-naturalness.md) for the
    naturalness component. Diagnose observable defects, not presumed authorship.
-4. Rewrite within scope, preserving every needed function. For repeated
+5. Rewrite within scope, preserving every needed function. For repeated
    same-function content, follow the naturalness reference's priority: current
    author state and evidence correctness, then terminology continuity, with
    specificity deciding only a tie. Preserve unresolved competing instances and
    report the conflict instead of selecting by detail alone.
-5. Apply the proportional final check to the completed deliverable.
+6. Apply the proportional final check to the completed deliverable, including
+   a reread of the reasoning trace when it is part of the requested output.
 
 Natural prose is idiomatic, disciplined, and shaped by scientific reasoning.
 Preserve fluency and scholarly register when a pattern signal conflicts with
@@ -244,15 +255,19 @@ and additional branches are:
 
 ## Deliver and check the requested form
 
-Draft and rewrite requests receive manuscript-ready prose; plan or brief
-requests receive the proposed organization or requested artifact with reasons.
-Logic review receives findings and scientific consequences, with rewriting only
-when included in the request. Citation review distinguishes verified, unsupported, and uninspected
-support. In user-facing Chinese, call uninspected support “支持尚未核实”.
+Draft and rewrite requests receive manuscript-ready prose plus the compact
+reasoning summary when the task is substantive, unless the author asks for
+manuscript-only output. Plan or brief requests receive the proposed
+organization or requested artifact with reasons. Logic review receives findings
+and scientific consequences, with rewriting only when included in the request.
+Citation review distinguishes verified, unsupported, and uninspected support.
+In user-facing Chinese, call uninspected support “支持尚未核实”.
 Translation preserves scientific meaning and modality in natural target-language
 prose. For progressive review, deliver the chosen unit and wait before advancing
 when requested. For `只给修改稿`, return only the revised text unless a concise
-blocking question is indispensable.
+blocking question is indispensable. When a bridge is missing or the supplied
+material cannot support the relation, show the gap in the reasoning summary
+instead of hiding it behind a transition or a citation.
 
 Keep editing explanations, source-reading notes, proposals, verification status,
 and collaboration history outside manuscript prose. Disclose the active style

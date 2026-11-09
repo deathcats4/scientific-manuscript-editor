@@ -2,7 +2,10 @@
 
 Use this reference for substantive paragraph or section work. Its purpose is to
 recover the science that the prose must convey, not to impose a visible
-framework on the author.
+framework on the author. When the task is not manuscript-only, expose the
+resulting compact map through [reasoning-trace.md](reasoning-trace.md) so the
+author can inspect the evidence-to-claim path without receiving private
+chain-of-thought.
 
 ## Build the minimum useful scientific model
 
@@ -64,7 +67,9 @@ solely to make every paragraph look complete.
 
 ## Throughline and surface realization
 
-Keep the paragraph map and reader endpoint as internal controls on drafting.
+Use the paragraph map and reader endpoint as drafting controls; expose their
+load-bearing relations in the compact reasoning trace when the requested form
+allows it.
 Surface continuity can follow a shared question, parallel comparisons,
 dependencies between claims, or a synthesis of earlier material. A later
 paragraph may narrow an object, qualify a result, expose a boundary, connect
@@ -92,8 +97,9 @@ every paragraph inherit from its predecessor and pass a new claim forward.
 
 Concision keeps the necessary inferential step visible when an expert reader
 could not reliably supply it from disciplinary knowledge and context. Keep
-internal deliberation, obvious background, and immaterial alternatives out of
-the manuscript.
+  internal deliberation, obvious background, and immaterial alternatives out of
+  the manuscript and out of the trace. The trace reports only the premises and
+  relations needed for verification.
 
 When several evidence streams matter jointly, explain what their convergence
 adds and what each stream can establish. When they answer parallel questions,
@@ -114,8 +120,9 @@ paragraph or section for reasoning or organization, and when inserting a
 paragraph into an existing section; it is not a language-polishing step added
 only at the end. Before writing multiple
 paragraphs, or a paragraph whose placement changes the surrounding argument,
-hold a compact internal model of the section's question, endpoint, and
-relevant scientific relationships. Identify the context a passage needs and
+hold a compact model of the section's question, endpoint, and relevant
+scientific relationships, then record its load-bearing parts in the reasoning
+trace. Identify the context a passage needs and
 the work it performs within the section, including orientation or synthesis.
 Use a real relationship present in
 the science—progression, comparison, convergence, discrimination, scale,

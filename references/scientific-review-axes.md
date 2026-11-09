@@ -97,7 +97,7 @@ finalizing the prose.
 ## Invocation and delivery
 
 The user-facing default remains one integrated review. Use the full linked model
-internally when the task is substantive, mechanism- or causality-sensitive,
+when the task is substantive, mechanism- or causality-sensitive,
 changes the Abstract or Conclusion, spans sections, prepares a submission, or
 deletes or merges text with scientific or apparatus dependencies. A local
 grammar, terminology, translation, or figure-reference edit stays local unless
@@ -117,9 +117,14 @@ evidence packages. Independent agents are optional under the handoff rules for
 interdependent evidence, interfering planning residue, or an explicit isolation
 request; length alone does not require them.
 
+For substantive work, include the compact reasoning trace unless the author
+requests manuscript-only output. The trace is an evidence-and-relation record,
+not a transcript of private deliberation.
+
 ## Completion check
 
-The review records, internally or in the user-facing result as requested, that
+The review records, in the reasoning trace or internally for manuscript-only
+output, that
 the evidence gate was satisfied or the gap was surfaced, each active axis was
 checked at the requested scope, scientific findings were not hidden by prose
 improvements, and any post-review change passed both affected axes again.
