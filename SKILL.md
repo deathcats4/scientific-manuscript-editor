@@ -174,6 +174,14 @@ Explicit naturalness or AI-style requests also load the protection and
 naturalness references below, including detection-only work. For integrated
 work, use this order:
 
+Naturalness is active during drafting and after drafting. During drafting, use
+the naturalness guidance to choose paragraph roles, sentence architecture, and
+evidence-calibrated wording; after drafting, inspect the completed scope for
+recurring expressions and structural rhythm that could not be seen from one
+sentence or paragraph alone. A local language edit does not trigger the full
+section-scale audit unless the request or the passage's scientific structure
+requires it.
+
 1. Recover evidence and current author state; pass or surface the material gate.
 2. Build or inspect the reasoning trace. Check every adjacent sentence for a
    content-bearing relation; a connector alone never counts as a bridge.

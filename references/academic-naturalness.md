@@ -1,9 +1,12 @@
 # Academic naturalness and AI-style review
 
 Use with [academic-protection.md](academic-protection.md) for AI-style diagnosis
-or integrated naturalness revision. Review only the supplied editable scope; a
-paragraph supports local observations about expression. These are editorial
-heuristics for writing decisions, not authorship features or detector scores.
+or integrated naturalness revision. The guidance applies both while drafting
+and in the post-draft audit: use it to choose structure and wording, then use
+the completed scope to detect recurrence that only appears across paragraphs.
+Review only the supplied editable scope; a paragraph supports local
+observations about expression. These are editorial heuristics for writing
+decisions, not authorship features or detector scores.
 
 ## Identify a defect before editing
 
