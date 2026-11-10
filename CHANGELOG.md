@@ -4,7 +4,7 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
-## Unreleased
+## 1.11.0 — 2026-11-10
 
 - 2026-11-10 — Whole Discussion subsections now audit recurring phrases, sentence molds, paragraph roles, and closers; wording varies only when the evidence relation changes.
 
