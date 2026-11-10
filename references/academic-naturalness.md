@@ -39,7 +39,56 @@ Paragraph interchangeability, uniform length, and repeated closers are prompts
 to inspect function. Introductory framing, topic sentences, conclusions, and
 explicit inference can all be necessary; preserve reasoning while improving
 observable defects. Similar form is acceptable when it fits the scientific
-content; variation is not a repair goal by itself.
+ content; variation is not a repair goal by itself.
+
+## Section-scale pattern audit
+
+Run this audit when rewriting a whole subsection, three or more connected
+paragraphs, or a Discussion passage whose paragraphs are being reorganized.
+Sentence-level fluency checks cannot detect a repeated paragraph machine.
+
+Before drafting, assign each paragraph a scientific role and a change in the
+reader's understanding. A role may be a result that needs interpretation, a
+comparison with prior work, discrimination between explanations, convergence
+of evidence streams, a boundary or limitation, a scale transition, a
+mechanistic synthesis, or an unresolved question. Record the relation to the
+previous paragraph and whether the paragraph actually needs a closing
+inference. Do not assign every paragraph the same four moves by default.
+
+After drafting, inspect the subsection at three levels:
+
+1. **Lexical recurrence** — list repeated connectors, reporting verbs, stance
+   phrases, and closers. `is consistent with`, `suggests`, `this finding`, and
+   `these results indicate` are not interchangeable decorations. Keep a phrase
+   when it expresses the exact supported relation; change the sentence
+   architecture or paragraph job when the phrase is carrying several different
+   relations.
+2. **Sentence architecture** — mark recurring molds such as
+   `topic sentence → data summary → interpretation → abstract takeaway`.
+   If the same mold occurs across the subsection, ask whether the paragraphs
+   can be merged, whether one should begin from a comparison, anomaly,
+   limitation, or synthesis, or whether the evidence is genuinely parallel.
+   Do not solve the problem by replacing every repeated phrase with a random
+   synonym while preserving the same mold.
+3. **Paragraph movement** — apply the cumulative-progress test. If a paragraph
+   only repeats the preceding premise, reports another block of data in the
+   same rhetorical position, and ends with the same kind of summary, it needs a
+   new scientific job, a different relation to the section question, a merge,
+   or removal of duplicated framing.
+
+Use semantic alternatives only when the evidence relation changes. For example,
+compatibility, support, indication, contrast, extension, and failure to
+distinguish are different claims and require different wording. Choose among
+them from the evidence and modality, not from a desire to make the prose look
+varied. Preserve a repeated technical term when replacing it would blur the
+scientific relation; vary the surrounding syntax or paragraph movement instead.
+
+The final reread must compare the revised subsection with the original and ask
+whether the edit installed a new uniform rhythm—such as identical topic
+sentences, repeated `is consistent with` clauses, or a summary sentence at
+every paragraph end. A section may retain parallel structure when the science
+is genuinely parallel, but the trace must identify the parallel function rather
+than treating template recurrence as acceptable by default.
 
 Resolve recurrence at the function level, not the string level. A repeated
 form is actionable only when the function it performs is duplicated across

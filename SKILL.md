@@ -8,7 +8,7 @@ description: >-
   cross-manuscript consistency.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
-  version: "1.10.0"
+  version: "1.11.0"
 ---
 
 # Scientific Manuscript Editor
@@ -69,6 +69,10 @@ their form and placement follow the argument rather than a uniform paragraph
 pattern. Keep planning notes and editing history outside the manuscript.
 The detailed procedure and examples live
 in [manuscript-reasoning.md](references/manuscript-reasoning.md).
+For a whole subsection or three or more connected paragraphs, also run the
+section-scale pattern audit in [academic-naturalness.md](references/academic-naturalness.md):
+check repeated lexical forms, sentence molds, paragraph roles, and closers as a
+system rather than repairing each paragraph in isolation.
 
 ## Clarify only a consequential unresolved choice
 
@@ -279,7 +283,7 @@ Perform one proportional final check after the requested edits:
 | Requested work | Check before delivery |
 |---|---|
 | Sentence or narrow correction | Compare with its source and enough surrounding context for meaning, terms, numbers, references, modality, and grammatical fit. |
-| Paragraph or section revision | Read the complete revised unit and affected sequence for evidence-to-claim links, necessary inference, paragraph progression, repetition, and register. |
+| Paragraph or section revision | Read the complete revised unit and affected sequence for evidence-to-claim links, necessary inference, paragraph progression, repetition, and register. For a subsection or three or more connected paragraphs, also run the section-scale pattern audit. |
 | Manuscript-wide or explicit cross-section work | Read the relevant supplied sections together for identity, numbers, claims, displays, scientific arc, and section-appropriate expression. |
 
 After deletion or merging, preserve the removed span's needed function and

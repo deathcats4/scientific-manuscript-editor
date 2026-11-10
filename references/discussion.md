@@ -56,6 +56,25 @@ types converge, explain what their combination establishes. When moving between
 scales, state the bridge rather than assuming that a pattern at one scale
 explains another.
 
+## Control section rhythm
+
+For a whole Discussion subsection, map the paragraphs before drafting. Give each
+one a distinct interpretive job—such as establishing a tension, testing an
+alternative, combining evidence streams, defining a boundary, moving across
+scales, or synthesizing a model—and record what the reader can understand after
+that paragraph that was not available before it. Do not let every paragraph
+default to `general opening → data replay → inference → summary`.
+
+After drafting, inspect the subsection as a whole for repeated reporting verbs,
+connectors, sentence molds, and closers. `is consistent with` is appropriate for
+a compatibility relation, but it should not become a general-purpose substitute
+for support, indication, contrast, extension, or failure to distinguish. Choose
+the wording that matches the evidence relation and modality; if several
+paragraphs still have the same surface rhythm, change their scientific movement
+or merge duplicated work instead of applying random synonyms. Preserve
+parallelism when the evidence genuinely answers parallel questions, and record
+that shared function in the reasoning trace.
+
 ## Synthesize without replay
 
 Before drafting a closing synthesis, mechanistic model, or conceptual model,

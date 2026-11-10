@@ -4,6 +4,10 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
+## Unreleased
+
+- 2026-11-10 — Whole Discussion subsections now audit recurring phrases, sentence molds, paragraph roles, and closers; wording varies only when the evidence relation changes.
+
 ## 1.10.0 — 2026-11-09
 
 - 2026-11-09 — Substantive paragraph and section work now returns a compact reasoning trace and audits sentence bridges, while manuscript-only requests remain prose-only.

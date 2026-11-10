@@ -147,6 +147,16 @@ new scientific finding. When a paragraph only restates its context without
 such a function, give it a different job, combine it with a related paragraph,
 or remove it. Keep a recap or transition when it helps the reader follow the
 argument rather than merely repeating it.
+
+For a whole subsection, also run the section-scale pattern audit in
+[academic-naturalness.md](academic-naturalness.md). Record each paragraph's
+scientific job, its change in reader understanding, and its relation to the
+neighboring paragraph before drafting. Then inspect repeated reporting verbs,
+connectors, sentence molds, and paragraph closers. A recurrence is acceptable
+when it carries a genuinely parallel function; otherwise change the paragraph's
+job or movement before changing words. Do not use synonym substitution to hide
+an unchanged `topic → data → inference → summary` machine.
+
 When the supplied material cannot support a consequential relation or claim,
 pause the affected drafting, ask
 one concrete question, or label the proposed structure provisional. Keep an

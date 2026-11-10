@@ -43,6 +43,13 @@ For a local language edit, do not generate a full trace unless the edit changes
 an evidence relationship, claim strength, or sentence connection. For a logic
 review, the trace may be the main deliverable and revised prose is optional.
 
+For a whole subsection or three or more connected paragraphs, add a **section
+role map**. For each paragraph, record its scientific job, its reader endpoint,
+the relation to the neighboring paragraph, and the new understanding it adds.
+Also record whether its ending is an inference, boundary, comparison, synthesis,
+or no explicit closing sentence is needed. This map is a diagnostic control,
+not a request to make every paragraph visibly follow the same sequence.
+
 ## Bridge test
 
 Run this test before accepting a paragraph:
@@ -62,6 +69,18 @@ Run this test before accepting a paragraph:
 Do not add a bridge merely to make unrelated statements flow. When no
 scientifically supported relation exists, separate the claims or state that the
 available evidence does not resolve their relation.
+
+## Section rhythm test
+
+After drafting a subsection, compare paragraph roles with their surface forms.
+If several paragraphs repeat the same `topic → data → inference → summary`
+movement, determine whether the science is genuinely parallel. If it is not,
+reassign the paragraph's job, merge duplicated work, or change the order around
+the actual scientific relation. Do not disguise an unchanged structure by
+rotating synonyms. A repeated phrase such as `is consistent with` is acceptable
+only when the paragraph is making the same compatibility claim; support,
+indication, contrast, extension, and inability to discriminate require their own
+claims and evidence-calibrated wording.
 
 ## Anti-jump rules
 
