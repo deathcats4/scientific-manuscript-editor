@@ -199,9 +199,13 @@ requires it.
    a reread of the reasoning trace when it is part of the requested output.
 
 Natural prose is idiomatic, disciplined, and shaped by scientific reasoning.
-Preserve fluency and scholarly register when a pattern signal conflicts with
-them. Protect meaningful qualifiers, contrasts, parallel evidence, and reasoning
-links through their function rather than a word exemption or a banned form.
+Prefer plain, restrained, discipline-standard wording over dramatic verbs,
+unconventional metaphors, dense abstract noun packaging, table-dumping in
+interpretive sections, or repeated inline formula-symbol clutter where ordinary
+domain phrases are clearer. Preserve fluency and scholarly register when a
+pattern signal conflicts with them. Protect meaningful qualifiers, contrasts,
+parallel evidence, and reasoning links through their function rather than a
+word exemption or a banned form.
 
 Use [scientific-review-axes.md](references/scientific-review-axes.md) for
 mechanism or causality, Abstract/Conclusion changes, cross-section or submission
