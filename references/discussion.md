@@ -105,8 +105,28 @@ and accepted decisions.
 
 Use a prior study because it supplies agreement, contrast, a boundary, a prior
 prediction, mechanistic support, a framework, methodological context, or the
-source of a real tension. Keep the current study's evidence at the centre. A
-similar pattern in another system does not by itself prove the same mechanism.
+source of a real tension. Keep the current study's evidence at the centre:
+
+- **Keep attribution direction faithful**: Prior studies illuminate, support,
+  qualify, or contrast with what the current material shows; do not claim that
+  limited observations in the present study explain an independent external
+  study's outcome unless the supplied evidence establishes that cross-study
+  bridge.
+- **Keep external mechanistic links self-contained**: When a cited finding or
+  boundary condition carries an intermediate step in the argument, state that
+  link briefly in prose rather than assuming the reader can recover it from the
+  reference alone.
+- **Calibrate citation density and external extrapolation to evidence and
+  author intent**: Match citation selection to the argument's need—for a single
+  point, choose representative or foundational sources unless broader
+  multi-study coverage is warranted to establish consensus, reproducibility
+  across settings, or requested literature depth. Do not assert unmeasured
+  external mechanisms, thresholds, or operational conditions as established facts
+  for the current sample; when the author intends to discuss them without
+  direct measurements here, present them explicitly as literature-derived
+  analogs, hypotheses, or conditional implications with their boundaries marked.
+
+A similar pattern in another system does not by itself prove the same mechanism.
 
 Establish that the compared objects, conditions, scales, and evidence types
 make the proposed relationship meaningful. When the author has not authorized
@@ -141,9 +161,9 @@ before extending a local result to a field-wide claim.
 - Keep the verb, mechanism, and evidence at the same level of strength.
 - Keep Discussion wording plain, restrained, and field-standard: avoid
   essayistic labels (`instructive tension`), unconventional metaphors
-  (`corridor`, `anchors ... to`), table-dumping value lists, and repeated inline
-  formula symbols (`C%(A→B)`) when natural domain phrases communicate the
-  relationship more clearly.
+  (`structural corridor`, `anchors ... to`), table-dumping value lists, and
+  repeated inline formula symbols (`M(A→B)`) when natural domain phrases
+  communicate the relationship more clearly.
 - Introduce a debate, limitation, or future-work paragraph when it changes the
   interpretation or defines a real next test.
 - Keep a possible explanation at its stated level; place a necessary proof claim

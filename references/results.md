@@ -118,6 +118,28 @@ writing.
 Follow the journal's or the manuscript's established caption style when
 either is available; explicit journal requirements take precedence.
 
+## Table economy, footnotes, equations, and supplementary hygiene
+
+- **Evaluate overview tables by function**: When a summary parameter or
+  equipment table merely repeats Methods prose or a workflow figure without
+  aiding lookup or cross-condition comparison, consider folding or trimming it,
+  unless the target journal, reviewer expectations, or author preference calls
+  for a consolidated reference table.
+- **Keep table footnotes and symbol legends concise and style-consistent**:
+  Follow the target journal's or manuscript's established table style first
+  (including required prefixes such as `Note:`, `Abbreviations:`, or `注：`,
+  and its marker scheme such as letters, asterisks, or un-marked lists). When no
+  convention is supplied, prefer compact footnotes that avoid restating
+  Methods equations or rounding mechanics, define only symbols and
+  abbreviations actually used in the table, spell out row labels where space
+  allows, and avoid appending unestablished modifiers to standard terms.
+- **Check equations and supplementary files**: Verify that displayed equations
+  follow the manuscript's or journal's formatting and numbering convention
+  without drafting artifacts (such as stray blockquote markers or literal
+  `> Eq. (1):` prefixes), and inspect supplementary tables, figures, and notes
+  to eliminate local file paths, drafting headers, unit or encoding typos, and
+  broken table formatting.
+
 ## Guardrails
 
 - Give each result the weight its evidence and role require.

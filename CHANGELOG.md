@@ -4,6 +4,10 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
+## Unreleased
+
+- 2026-11-29 — Calibrated prose punctuation, non-body hygiene (tables, footnotes, equations, supplements), and Discussion citation/extrapolation checks to catch AI/drafting artifacts while respecting journal styles and author intent.
+
 ## 1.12.0 — 2026-11-24
 
 - 2026-11-24 — Enforced plain, restrained scientific register across prose and Discussion: discouraged hyperbolic diction, unconventional metaphors, ad-hoc table-dumping, and repeated inline formula-symbol clutter in favor of readable domain phrasing.

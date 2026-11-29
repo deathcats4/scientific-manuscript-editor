@@ -296,7 +296,7 @@ Perform one proportional final check after the requested edits:
 |---|---|
 | Sentence or narrow correction | Compare with its source and enough surrounding context for meaning, terms, numbers, references, modality, and grammatical fit. |
 | Paragraph or section revision | Read the complete revised unit and affected sequence for evidence-to-claim links, necessary inference, paragraph progression, repetition, and register. For a subsection or three or more connected paragraphs, also run the section-scale pattern audit. |
-| Manuscript-wide or explicit cross-section work | Read the relevant supplied sections together for identity, numbers, claims, displays, scientific arc, and section-appropriate expression. |
+| Manuscript-wide or explicit cross-section work | Read the relevant supplied sections together for identity, numbers, claims, displays, scientific arc, and section-appropriate expression; check non-body zones (captions, table footnotes, equations, and supplementary materials) for label/unit consistency, journal-consistent formatting, and absence of local file paths or drafting boilerplate. |
 
 After deletion or merging, preserve the removed span's needed function and
 check demonstratives, citation support, and apparatus dependencies under the

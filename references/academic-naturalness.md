@@ -31,12 +31,14 @@ argument within the author's supplied material.
 | Repeated mini-essay structure | Each paragraph restarts the same premise and ends with the same abstract takeaway | Remove duplicated work or reorganize around real relationships. Parallel studies and procedures may legitimately remain parallel. |
 | Artificial opposition | A negative half invents a position solely to make the positive claim sound stronger | Retain supported claims and state the real relation. A genuine exclusion, comparison, or additive `not only X but also Y` carries content. |
 | Defensive repetition | Several caveats repeat one already calibrated boundary or rebut an unclaimed stronger proposition | State the existing boundary at its proper location. Preserve limitations that change interpretation. |
-| Formulaic rhythm | Repeated openings, triads, fragments, or sentence shapes add padding or obscure emphasis | Let information and reasoning determine sentence boundaries. Keep necessary list items, including three findings when the parallel structure carries information. |
+| Formulaic rhythm | Repeated openings, triads, fragments, or sentence shapes add padding or obscure emphasis; or adjacent paragraphs/subsections repeatedly fall into an enumerative scaffold (`Three/Four reasons... First, ... Second, ... Third, ...`, `(1) ... (2) ... (3) ...`, or `第一……第二……第三……`) | Let information and reasoning determine sentence boundaries. Keep parallel or numbered structures when genuine protocol steps, multi-class results, or intentional author organization require them; when adjacent paragraphs or subsections fall mechanically into the same ordinal scaffold without distinct structural need, recast the repeated sequence into causal chains, direct domain contrasts, or grouped synthesis. |
 | Empty transitions or restatement | A connective, heading echo, or summary repeats without advancing understanding | Remove the empty part while keeping the logical relation and any needed inferential step. |
 | Inflated or vague evaluation | Praise substitutes for a supported result, comparison, or contribution | Use specifics already supplied. When removal would change the author's claim, flag it or follow author-control rules; supporting detail comes from the supplied basis. |
 | Dramatic or hyperbolic diction | Essayistic commentary or heightened verbs (`instructive tension`, `surging`, `collapses`, `anchors ... firmly to`) dramatize an ordinary empirical contrast, trend, or agreement | State the contrast, change, or agreement in plain, restrained scientific wording (`increases`, `decreases`, `contrasts with`, `indicates`). Retain strong quantitative terms only when justified by magnitude or field convention. |
-| Unconventional metaphor or abstract nominal packaging | Literary metaphors (`porous corridor`, `analytical envelope`) or stacked abstract nouns (`convergent correlation inversions across two independent analytical geometries`) replace concrete discipline terms | Name the physical objects, measurements, and relations directly in standard field terminology. Keep a metaphor only when it is an established technical term in the discipline. |
-| Code-like metric or symbol clutter in prose | Repeated inline formula notation (`C%(A→B)`, `P%(X→Y)`) or long arrow/slash value chains (`12.08 → 4.64 → 2.52`) interrupt sentence flow where natural domain phrasing is clearer | Define symbols once in Methods, equations, table headers, or captions; in narrative prose (especially Discussion, Abstract, and Conclusion), prefer readable domain phrases (`pore–mineral contact`, `proportion of pore walls contacting X`) with key values in parentheses, keeping inline symbols only when exact symbolic disambiguation is genuinely required. |
+| Unconventional metaphor, coined jargon, or abstract nominal packaging | Literary metaphors (`structural corridor`, `analytical envelope`), stacked abstract nouns (`convergent directional shifts across two independent analytical frameworks`), coined translation-driven tags (`dual mechanistic penalty`, `gated reactivity`, or ad-hoc engineering compounds outside established terminology), or generalized overuse of `耦合`/`coupled` for ordinary co-occurrence | Name physical objects, measurements, and processes directly in standard, plain field terminology. Keep metaphors or `耦合`/`coupled` when they belong to established disciplinary terminology (e.g., *coupled numerical model*) or intentionally defined constructs. |
+| Code-like metric or symbol clutter in prose | Repeated inline formula notation (`M(A→B)`, `P(X→Y)`) or long arrow/slash value chains (`24.5 → 11.2 → 3.8`) interrupt sentence flow where natural domain phrasing is clearer | Define symbols once in Methods, equations, table headers, or captions; in narrative prose (especially Discussion, Abstract, and Conclusion), prefer readable domain phrases (`pairwise contact frequency`, `share of boundary X adjacent to Y`) woven directly into the clause when natural, keeping parenthetical values or inline symbols where precision or disambiguation requires them. |
+| Parenthetical overload (`(...)`) | Repeated multi-clause caveats, semicolon-delimited parameter strings, or chained parenthetical tags after every noun break reading cadence | Integrate qualifying conditions and supporting values into main clauses, relative clauses, or appositives when doing so improves flow; keep parentheses for citations, cross-references, first-mention definitions, notation, statistical intervals, sample sizes, and brief disambiguators accepted by the target journal. |
+| Report-style formatting, informal shorthand, and runaway punctuation | Bold-colon run-in labels (`**Method A:**`, `**(i):**`), unmotivated inline bolding, informal shorthand (`~`), chaining three or more loose clauses with semicolons, or mixed unit variants conflict with continuous journal prose | Match the target journal's or manuscript's heading, emphasis, and approximation style (keeping run-in labels, `~`, or bolding where journal or author convention uses them). Where no such convention applies, write continuous prose, spell out approximations (`approximately`, `about`), keep units uniform, and break up overgrown multi-clause chains while retaining standard two-clause semicolons, complex list items, and multi-citation brackets. |
 | Vague collective attribution | Citations stand in for content: `it has been widely reported`, `numerous studies have shown`, or a citation cluster attached to a claim that no specific study is cited for | Attribute the actual finding to the specific work, or state it from the supplied basis without the collective frame. Multi-reference support for one concrete claim remains legitimate. |
 | Narrative overreach | Dramatized framing—mystery or puzzle vocabulary, storytelling arcs—substitutes for the actual scientific tension | State the real anomaly, contrast, or open question in working terms. A genuine, content-bearing puzzle statement stays. |
 | Chat or editing residue | Text speaks to the user about drafting rather than to the manuscript reader about the subject | Remove only the process text. Protect quotations, research data, methodological explanations, and substantive clauses sharing the sentence. |
@@ -70,10 +72,12 @@ After drafting, inspect the subsection at three levels:
    architecture or paragraph job when the phrase is carrying several different
    relations.
 2. **Sentence architecture** — mark recurring molds such as
-   `topic sentence → data summary → interpretation → abstract takeaway`.
-   If the same mold occurs across the subsection, ask whether the paragraphs
-   can be merged, whether one should begin from a comparison, anomaly,
-   limitation, or synthesis, or whether the evidence is genuinely parallel.
+   `topic sentence → data summary → interpretation → abstract takeaway` or
+   repeated enumerative scaffolds (`N factors/reasons... First, ... Second, ... Third, ...`).
+   If the same mold occurs across adjacent paragraphs or subsections without
+   genuinely parallel structure, ask whether the paragraphs can be merged,
+   whether one should follow a causal chain, direct domain/condition contrast,
+   grouped synthesis, or open from an anomaly or limitation.
    Do not solve the problem by replacing every repeated phrase with a random
    synonym while preserving the same mold.
 3. **Paragraph movement** — apply the cumulative-progress test. If a paragraph
@@ -160,17 +164,29 @@ full-text scan by default.
   technical senses and calibrated verbs. `significant` may carry statistical
   meaning; `robust` may name a method or a demonstrated property.
 - Keep prose in restrained, field-standard scientific English: replace essayistic
-  commentary (`presents an instructive tension`), unusual metaphors (`corridor`,
-  `anchors ... to`), and repeated inline formula strings (`C%(A→B)`) with direct
-  disciplinary wording whenever the scientific meaning stays identical.
+  commentary (`presents an instructive tension`), unusual metaphors (`structural
+  corridor`, `anchors ... to`), coined dramatic tags (`dual mechanistic penalty`,
+  `gated behavior`), generalized `coupled`/`coupling` padding, and repeated
+  inline formula strings (`M(A→B)`) with direct disciplinary wording whenever
+  the scientific meaning stays identical.
 - Use dashes, semicolons, long sentences, passive voice, and nominalization when
-  their function and rhythm support readability.
+  their function and rhythm support readability; avoid defaulting to
+  parenthetical em-dashes (`—` / `——`) as a rhythmic tic, and obey explicit
+  zero-em-dash constraints whenever requested by the author.
 
 ## Chinese checks
 
 - Inspect generic setups and endings such as `随着……的不断发展` or
   `具有重要意义` for a concrete role in the current argument. Repair empty
   framing, not every occurrence of these strings.
+- Eliminate strange metaphors, AI translationese, and ad-hoc coined compounds
+  that substitute for standard disciplinary Chinese; restrict `耦合` to
+  established technical compound terms (e.g., `数值耦合模型`) or defined
+  constructs rather than generic co-occurrence (`共同作用`, `相互伴生`, `同步`).
+- Avoid unprompted em-dashes (`——` / `—`) as a rhythmic habit and honor
+  explicit zero-em-dash requests; state observed evidence and justified
+  boundaries directly rather than adding self-undermining defensive concessions
+  when the scope is already calibrated.
 - Check long modifier chains, unclear subjects, and translation-driven word
   order. Reorder to clarify who or what does what while retaining conditions,
   scope, and reference attachment.
@@ -245,7 +261,7 @@ These constructed examples illustrate decisions, not reusable manuscript prose.
 | Three Introduction paragraphs repeat the same gap; their status and support agree, one identifies the relevant processes, outcome, and system, two supply neither distinct content nor useful orientation | Keep the content-bearing gap and remove or fold the redundant announcements. Do not replace them with another uniform closing pattern or delete the specific gap because its form is the most pattern-visible. |
 | Two duplicate gap statements: one matches the author's latest accepted position, the other is more specific but reflects a superseded or weaker-supported reading | Keep the current-state, correctly supported instance regardless of specificity; retire the superseded wording, and when the two cannot be ranked keep both and report the conflict. |
 | `We surveyed 120 participants. I have made this paragraph more concise.` | Keep the first sentence and its count; remove the editing narration. |
-| `Group B presents an instructive tension: although experiments show X, Group B collapses to 6.8%.` | Replace essayistic framing and hyperbolic verbs with plain scientific contrast: `Although experiments show X, Group B exhibits the lowest value (6.8%).` |
-| `Convergent correlation inversions across two independent analytical geometries anchor the interpretation to a 3D architecture.` | Replace stacked abstractions and metaphor with direct terms: `Both the 3D and 2D profiles show the same shift in correlation from positive to negative, indicating a real 3D spatial gradient.` |
-| A Discussion paragraph lists all 18 table metrics with arrow chains (`12.08 → 4.64 → 2.52`) and repeats `C%(A→B)` six times per sentence | Leave the full listing in Results and the table; cite only the 1–2 load-bearing values needed for interpretation using readable domain phrases (`pore–mineral contact`, `proportion of pore walls contacting X`). |
+| `Treatment B presents an instructive tension: although prior tests show X, Treatment B collapses to 6.8%.` | Replace essayistic framing and hyperbolic verbs with plain scientific contrast: `Although prior tests show X, Treatment B exhibits the lowest value (6.8%).` |
+| `Convergent directional shifts across two independent analytical frameworks anchor the interpretation firmly to a unified mechanism.` | Replace stacked abstractions and metaphor with direct terms: `Both datasets exhibit the same directional correlation shift, indicating a consistent underlying trend.` |
+| A Discussion paragraph lists all 15 table metrics with arrow chains (`24.5 → 11.2 → 3.8`) and repeats `M(A→B)` six times per sentence | Leave the full listing in Results and the table; cite only the 1–2 load-bearing values needed for interpretation using readable domain phrases (`pairwise contact frequency`, `share of boundary X adjacent to Y`). |
 | A prose-only draft supplies no magnitude for `a substantial improvement` | Preserve the magnitude claim and flag the evidential gap outside the draft when the supplied basis cannot resolve it. |

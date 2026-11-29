@@ -102,22 +102,22 @@ claims and evidence-calibrated wording.
 
 This constructed example shows the audit, not reusable manuscript wording.
 
-> 含矿砂岩的 U 含量高于围岩。该结果表明还原流体导致铀沉淀。因此，研究区铀成矿受还原作用控制。
+> 试验组的指标 X 高于对照组。该结果表明过程 Y 驱动了 X 的累积。因此，研究体系的响应受过程 Y 控制。
 
-The first sentence supports `E1: U is enriched in the ore-bearing sandstone`.
-The second sentence jumps from enrichment to a specific process; the trace
+The first sentence supports `E1: Metric X is higher in the treatment group than in the control`.
+The second sentence jumps from elevation to a specific process; the trace
 must mark the mechanism inference as `missing` unless the supplied material
-also establishes a diagnostic redox relation, such as a comparable spatial,
+also establishes a diagnostic mechanistic relation, such as a comparable spatial,
 textural, chemical, temporal, or experimental constraint. The third sentence
-then inherits that unsupported jump and broadens it to a deposit-scale control.
+then inherits that unsupported jump and broadens it to a system-wide control.
 The repair is not to replace `因此` with another connector. It is to either:
 
-- keep the bounded observation (`U is enriched`) and request or inspect the
+- keep the bounded observation (`Metric X is elevated`) and request or inspect the
   missing mechanism evidence;
 - state a calibrated interpretation if the supplied relation supports only
-  consistency (`the enrichment is consistent with...`); or
+  consistency (`the elevation is consistent with...`); or
 - show the complete chain when the material contains the necessary bridge:
-  `E1 + E2 → diagnostic relation → bounded process interpretation → deposit-scale
+  `E1 + E2 → diagnostic relation → bounded process interpretation → system-wide
   claim`, with the spatial and evidential scope retained.
 
 ## Final audit questions
