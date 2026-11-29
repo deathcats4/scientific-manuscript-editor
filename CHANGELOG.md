@@ -4,7 +4,7 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
-## Unreleased
+## 1.13.0 — 2026-11-29
 
 - 2026-11-29 — Calibrated prose punctuation, non-body hygiene (tables, footnotes, equations, supplements), and Discussion citation/extrapolation checks to catch AI/drafting artifacts while respecting journal styles and author intent.
 
