@@ -118,13 +118,11 @@ writing.
 Follow the journal's or the manuscript's established caption style when
 either is available; explicit journal requirements take precedence.
 
-## Table economy, footnotes, equations, and supplementary hygiene
+## Table economy and footnotes
 
-- **Evaluate overview tables by function**: When a summary parameter or
-  equipment table merely repeats Methods prose or a workflow figure without
-  aiding lookup or cross-condition comparison, consider folding or trimming it,
-  unless the target journal, reviewer expectations, or author preference calls
-  for a consolidated reference table.
+- **For parameter or equipment overview tables, follow the function test in
+  Methods**: that reference owns the decision about redundancy, lookup value,
+  and cross-condition comparison.
 - **Keep table footnotes and symbol legends concise and style-consistent**:
   Follow the target journal's or manuscript's established table style first
   (including required prefixes such as `Note:`, `Abbreviations:`, or `注：`,
@@ -133,12 +131,9 @@ either is available; explicit journal requirements take precedence.
   Methods equations or rounding mechanics, define only symbols and
   abbreviations actually used in the table, spell out row labels where space
   allows, and avoid appending unestablished modifiers to standard terms.
-- **Check equations and supplementary files**: Verify that displayed equations
-  follow the manuscript's or journal's formatting and numbering convention
-  without drafting artifacts (such as stray blockquote markers or literal
-  `> Eq. (1):` prefixes), and inspect supplementary tables, figures, and notes
-  to eliminate local file paths, drafting headers, unit or encoding typos, and
-  broken table formatting.
+
+For equations and supplementary files during manuscript-wide or submission
+work, use the non-body hygiene check in [Continuity](continuity-and-consistency.md).
 
 ## Guardrails
 

@@ -80,6 +80,15 @@ of the workflow so the method remains inspectable.
   explains a downstream methodological branch.
 - Keep identifiers, units, and method citations consistent with the manuscript.
 
+## Parameter and equipment overview tables
+
+Evaluate a summary parameter or equipment table by its function. When it merely
+repeats Methods prose or a workflow figure and adds no lookup or cross-condition
+comparison, propose folding or trimming it. Retain it when the target journal,
+reviewer expectations, or author preference calls for a consolidated reference
+table. Treat this as an editorial proposal during ordinary language polishing;
+do not silently delete a table or infer a unit conversion.
+
 ## Completion check
 
 Every central reported output should be traceable through every applicable

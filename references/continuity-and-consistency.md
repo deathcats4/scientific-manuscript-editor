@@ -79,6 +79,18 @@ Use this reference for manuscript evolution and cross-section state. Reconstruct
 the current state from the available manuscript, data, and source materials, and
 surface only decisions or conflicts that affect the requested text.
 
+## Non-body submission hygiene
+
+During manuscript-wide or explicit submission work, inspect captions, table
+footnotes, equations, and supplementary tables, figures, and notes alongside the
+body. Check label, unit, numbering, reference, and formatting consistency, and
+remove confirmed carrier residue such as local file paths, drafting headers,
+stray blockquote markers, literal `> Eq. (1):` prefixes, and broken table
+formatting. A suspected unit error, required conversion, encoding ambiguity, or
+draft marker whose purpose is unclear is a finding to surface, not a silent edit
+during ordinary polishing. Directly repair it only when the author has requested
+submission cleanup or the correction is unambiguous and purely presentational.
+
 ## Completion check
 
 No superseded mechanism or term has silently returned; repeated findings and
