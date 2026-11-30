@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-11-30 — Separated surface-format checks from paragraph-level naturalness, calibrated Discussion mechanism links for short articles, and added a read-only manuscript hygiene scanner.
 - 2026-11-30 — Routed overview-table, table-footnote, equation, and supplementary checks to their active references with author-state protection.
 
 ## 1.13.0 — 2026-11-29

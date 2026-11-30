@@ -184,3 +184,15 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 `~/.codex/skills/` 和 `~/.zcode/skills/` 目录。保存前需要 Python 3.9+ 和 PyYAML，
 会检查本次待提交版本的 YAML 元数据、description 长度和本地 Markdown 链接。
 校验失败会在修改变更记录、暂存、提交和部署前停止；这些检查不评估实际写作效果。
+
+### 机械卫生扫描
+
+需要对稿件做只读的机械检查时，可以运行：
+
+```powershell
+python scripts/manuscript_lint.py manuscript.md --count-dashes `
+  --unit-variants 'mg/L|mg L−1|mg l-1'
+```
+
+扫描会定位本地文件路径、UTF-8 替换字符、`> Eq. (1):` 一类残留，并可按行统计破折号。
+单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会写回文件。

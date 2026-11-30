@@ -35,10 +35,10 @@ argument within the author's supplied material.
 | Empty transitions or restatement | A connective, heading echo, or summary repeats without advancing understanding | Remove the empty part while keeping the logical relation and any needed inferential step. |
 | Inflated or vague evaluation | Praise substitutes for a supported result, comparison, or contribution | Use specifics already supplied. When removal would change the author's claim, flag it or follow author-control rules; supporting detail comes from the supplied basis. |
 | Dramatic or hyperbolic diction | Essayistic commentary or heightened verbs (`instructive tension`, `surging`, `collapses`, `anchors ... firmly to`) dramatize an ordinary empirical contrast, trend, or agreement | State the contrast, change, or agreement in plain, restrained scientific wording (`increases`, `decreases`, `contrasts with`, `indicates`). Retain strong quantitative terms only when justified by magnitude or field convention. |
-| Unconventional metaphor, coined jargon, or abstract nominal packaging | Literary metaphors (`structural corridor`, `analytical envelope`), stacked abstract nouns (`convergent directional shifts across two independent analytical frameworks`), coined translation-driven tags (`dual mechanistic penalty`, `gated reactivity`, or ad-hoc engineering compounds outside established terminology), or generalized overuse of `耦合`/`coupled` for ordinary co-occurrence | Name physical objects, measurements, and processes directly in standard, plain field terminology. Keep metaphors or `耦合`/`coupled` when they belong to established disciplinary terminology (e.g., *coupled numerical model*) or intentionally defined constructs. |
+| Unconventional metaphor, coined jargon, or abstract nominal packaging | Literary metaphors, stacked abstract nouns, coined translation-driven tags, or generalized technical terms for ordinary co-occurrence | Name physical objects, measurements, and processes directly in standard field terminology. Keep established technical terms and intentionally defined constructs. |
 | Code-like metric or symbol clutter in prose | Repeated inline formula notation (`M(A→B)`, `P(X→Y)`) or long arrow/slash value chains (`24.5 → 11.2 → 3.8`) interrupt sentence flow where natural domain phrasing is clearer | Define symbols once in Methods, equations, table headers, or captions; in narrative prose (especially Discussion, Abstract, and Conclusion), prefer readable domain phrases (`pairwise contact frequency`, `share of boundary X adjacent to Y`) woven directly into the clause when natural, keeping parenthetical values or inline symbols where precision or disambiguation requires them. |
 | Parenthetical overload (`(...)`) | Repeated multi-clause caveats, semicolon-delimited parameter strings, or chained parenthetical tags after every noun break reading cadence | Integrate qualifying conditions and supporting values into main clauses, relative clauses, or appositives when doing so improves flow; keep parentheses for citations, cross-references, first-mention definitions, notation, statistical intervals, sample sizes, and brief disambiguators accepted by the target journal. |
-| Report-style formatting, informal shorthand, and runaway punctuation | Bold-colon run-in labels (`**Method A:**`, `**(i):**`), unmotivated inline bolding, informal shorthand (`~`), chaining three or more loose clauses with semicolons, or mixed unit variants conflict with continuous journal prose | Match the target journal's or manuscript's heading, emphasis, and approximation style (keeping run-in labels, `~`, or bolding where journal or author convention uses them). Where no such convention applies, write continuous prose, spell out approximations (`approximately`, `about`), keep units uniform, and break up overgrown multi-clause chains while retaining standard two-clause semicolons, complex list items, and multi-citation brackets. |
+| Report-style formatting and punctuation | Run-in labels, unmotivated emphasis, informal approximation marks, or loose clause chains interrupt continuous prose | Match the target journal's or manuscript's established style. Where no convention is supplied, use continuous prose and repair only the punctuation or formatting that obscures the scientific relation. |
 | Vague collective attribution | Citations stand in for content: `it has been widely reported`, `numerous studies have shown`, or a citation cluster attached to a claim that no specific study is cited for | Attribute the actual finding to the specific work, or state it from the supplied basis without the collective frame. Multi-reference support for one concrete claim remains legitimate. |
 | Narrative overreach | Dramatized framing—mystery or puzzle vocabulary, storytelling arcs—substitutes for the actual scientific tension | State the real anomaly, contrast, or open question in working terms. A genuine, content-bearing puzzle statement stays. |
 | Chat or editing residue | Text speaks to the user about drafting rather than to the manuscript reader about the subject | Remove only the process text. Protect quotations, research data, methodological explanations, and substantive clauses sharing the sentence. |
@@ -48,6 +48,12 @@ to inspect function. Introductory framing, topic sentences, conclusions, and
 explicit inference can all be necessary; preserve reasoning while improving
 observable defects. Similar form is acceptable when it fits the scientific
  content; variation is not a repair goal by itself.
+
+Treat surface conventions as a separate pass from argument rhythm. Preserve
+journal- or author-defined run-in labels, emphasis, approximation marks, units,
+and semicolons. If no convention is supplied, report mixed unit forms or
+ambiguous notation for confirmation when a conversion or scientific choice may
+be involved; repair an unambiguous presentational inconsistency directly.
 
 ## Section-scale pattern audit
 
@@ -163,12 +169,6 @@ full-text scan by default.
 - Prefer a precise ordinary verb when a longer phrase adds nothing; retain
   technical senses and calibrated verbs. `significant` may carry statistical
   meaning; `robust` may name a method or a demonstrated property.
-- Keep prose in restrained, field-standard scientific English: replace essayistic
-  commentary (`presents an instructive tension`), unusual metaphors (`structural
-  corridor`, `anchors ... to`), coined dramatic tags (`dual mechanistic penalty`,
-  `gated behavior`), generalized `coupled`/`coupling` padding, and repeated
-  inline formula strings (`M(A→B)`) with direct disciplinary wording whenever
-  the scientific meaning stays identical.
 - Use dashes, semicolons, long sentences, passive voice, and nominalization when
   their function and rhythm support readability; avoid defaulting to
   parenthetical em-dashes (`—` / `——`) as a rhythmic tic, and obey explicit
@@ -179,14 +179,6 @@ full-text scan by default.
 - Inspect generic setups and endings such as `随着……的不断发展` or
   `具有重要意义` for a concrete role in the current argument. Repair empty
   framing, not every occurrence of these strings.
-- Eliminate strange metaphors, AI translationese, and ad-hoc coined compounds
-  that substitute for standard disciplinary Chinese; restrict `耦合` to
-  established technical compound terms (e.g., `数值耦合模型`) or defined
-  constructs rather than generic co-occurrence (`共同作用`, `相互伴生`, `同步`).
-- Avoid unprompted em-dashes (`——` / `—`) as a rhythmic habit and honor
-  explicit zero-em-dash requests; state observed evidence and justified
-  boundaries directly rather than adding self-undermining defensive concessions
-  when the scope is already calibrated.
 - Check long modifier chains, unclear subjects, and translation-driven word
   order. Reorder to clarify who or what does what while retaining conditions,
   scope, and reference attachment.

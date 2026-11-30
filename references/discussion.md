@@ -112,10 +112,14 @@ source of a real tension. Keep the current study's evidence at the centre:
   limited observations in the present study explain an independent external
   study's outcome unless the supplied evidence establishes that cross-study
   bridge.
-- **Keep external mechanistic links self-contained**: When a cited finding or
-  boundary condition carries an intermediate step in the argument, state that
-  link briefly in prose rather than assuming the reader can recover it from the
-  reference alone.
+- **Keep load-bearing external mechanistic links recoverable**: State an
+  intermediate link when it determines the current interpretation, connects
+  different conditions or scales, or cannot be recovered from the citation and
+  surrounding prose. In a short article, compress a field-standard step into a
+  clause or citation-backed phrase when it does not carry that decision. When a
+  new evidence-dependent claim needs a missing load-bearing link, apply the
+  material sufficiency gate rather than inventing the mechanism; ordinary
+  polishing of an existing claim may preserve it and flag the gap.
 - **Calibrate citation density and external extrapolation to evidence and
   author intent**: Match citation selection to the argument's need—for a single
   point, choose representative or foundational sources unless broader
