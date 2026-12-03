@@ -39,6 +39,26 @@ acceptance checks, load [style-source-contract.md](style-source-contract.md) and
 treat it as an internal decision record rather than user-facing process
 terminology.
 
+## Screen a large reference library for style candidates
+
+When the author has a large Zotero or local literature library and asks for help
+picking style benchmarks, propose 3–5 candidates rather than selecting silently:
+
+1. **Pre-filter by metadata first** (avoid reading dozens of full PDFs): match
+   article type, language, availability of full text for the target section,
+   peer/target venue, and methodological paradigm; prefer pre-2022 or
+   author-starred papers and rank the author's own published papers first.
+2. **Inspect only the matching section** of the 5–10 filtered candidates and
+   present 3–5 options with concrete reasons (e.g., transition sparsity, low
+   dash/parenthetical clutter, evidence-to-claim pacing) plus any genre caveat.
+3. **Let the author decide** which 1–3 benchmarks to adopt (or whether to use
+   an approved section of the current manuscript or no external reference), and
+   record the choice in `MANUSCRIPT-CONTEXT.md`.
+4. **Keep content citations and style benchmarks separate**: adopting a paper
+   as a style benchmark does not authorize citing it in the manuscript, and
+   `scripts/manuscript_lint.py --style-audit --ref <path>` can compare
+   connector and style-word rates against the selected section texts.
+
 ## Separate access from manuscript use
 
 Supplying a reference authorizes inspection. Citation, comparison, analogy,

@@ -118,8 +118,32 @@ class ManuscriptLintTests(unittest.TestCase):
         self.assertIn("author-watch", kinds)
 
         robust_doc = "The estimator is robust to outliers.\n\nA robust regression confirmed the slope."
-        self.assertTrue(any(f.kind == "tier2-style-word" for f in self._scan(robust_doc, style_audit=True)))
-        self.assertEqual([], self._scan(robust_doc, style_audit=True, ignore_terms=["robust"]))
+        # Without --ref, isolated Tier-2 recurrence across paragraphs does not trigger noise
+        self.assertEqual([], self._scan(robust_doc, style_audit=True))
+
+        # When co-occurring with another style marker in the same paragraph, style-cluster fires unless ignored
+        clustered = "The estimator is robust to outliers and crucial for calibration."
+        self.assertTrue(any(f.kind == "style-cluster" for f in self._scan(clustered, style_audit=True)))
+        self.assertEqual([], self._scan(clustered, style_audit=True, ignore_terms=["robust"]))
+
+    def test_ref_baseline_comparison(self):
+        ref_file = self.root / "ref.md"
+        ref_file.write_text(
+            "A robust estimator handled outliers well. Another robust method gave stable fits. "
+            "However, variance remained low across all intervals.",
+            encoding="utf-8",
+        )
+        target_file = self.root / "target.md"
+        target_file.write_text(
+            "A robust fit was used here. A robust check confirmed it. A robust test held.\n\n"
+            "This step is crucial. Another crucial point follows. A third crucial constraint applies.",
+            encoding="utf-8",
+        )
+        baseline = ml.build_ref_baseline([str(ref_file)])
+        findings = ml.scan_file(target_file, [], count_dashes=False, style_audit=True, ref_baseline=baseline)
+        details = " | ".join(f.detail for f in findings if f.kind == "ref-excess")
+        self.assertIn("crucial", details)
+        self.assertNotIn("robust", details)
 
     def test_compare_fidelity_gate(self):
         before = "It is important to note that porosity reached 1,000 ppm in Fig. 3 \\cite{smith2020}. This may indicate dissolution."
@@ -136,7 +160,8 @@ class ManuscriptLintTests(unittest.TestCase):
         self.assertIn("\\cite{lee2021}", res_bad["hard_checks"]["citations"]["missing"])
         self.assertTrue(any("upgrade" in flag.lower() for flag in res_bad["advisory_checks"]["flags"]))
 
-    def test_zero_false_positives_on_pre2022_human_and_esl_samples(self):
+    def test_zero_false_positives_on_synthetic_academic_samples(self):
+        """Synthetic unit-test regression samples (not a real pre-2022 published corpus)."""
         samples = [
             (
                 "Core plugs (25 mm in diameter and 50 mm in length) were dried at 60 °C for 48 h "

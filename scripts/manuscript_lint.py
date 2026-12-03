@@ -334,11 +334,53 @@ def _split_sentences(para: str) -> list[str]:
     return sentences
 
 
+def _prose_scale(masked: str) -> tuple[int, int]:
+    en_words = len(re.findall(r"[A-Za-z][A-Za-z\-']+", masked))
+    zh_chars = len(re.findall(r"[\u4e00-\u9fff]", masked))
+    return en_words, zh_chars
+
+
+def build_ref_baseline(ref_inputs: list[str]) -> dict[str, object] | None:
+    """Compute normalized per-1000-unit rates across author-selected reference texts."""
+    ref_paths = iter_paths(ref_inputs)
+    if not ref_paths:
+        return None
+    total_en = 0
+    total_zh = 0
+    counts: Counter[str] = Counter()
+
+    for rpath in ref_paths:
+        text, _ = read_text(rpath)
+        masked = mask_prose(text, mask_headings_and_quotes=True)
+        en_w, zh_c = _prose_scale(masked)
+        total_en += en_w
+        total_zh += zh_c
+        lower = masked.lower()
+        for label, pat in EN_TIER2_STYLE:
+            counts[f"tier2:{label}"] += len(re.findall(pat, lower))
+        for label, pat in ZH_TIER2_STYLE:
+            counts[f"tier2:{label}"] += len(re.findall(pat, masked))
+        for conn in STOCK_CONNECTORS:
+            counts[f"conn:{conn}"] += len(re.findall(rf"\b{re.escape(conn)}\b", lower))
+        for conn in ZH_CONNECTORS:
+            counts[f"conn:{conn}"] += len(re.findall(re.escape(conn), masked))
+
+    return {"en_words": total_en, "zh_chars": total_zh, "counts": counts}
+
+
+def _norm_rate(count: int, en_words: int, zh_chars: int, is_ascii: bool) -> float:
+    denom = en_words if is_ascii else zh_chars
+    if denom <= 0:
+        return 0.0
+    return (count / denom) * 1000.0
+
+
 def run_style_audit(
     path: Path,
     masked: str,
     extra_terms: list[str] | None = None,
     ignore_terms: list[str] | None = None,
+    ref_baseline: dict[str, object] | None = None,
 ) -> list[Finding]:
     findings: list[Finding] = []
     ignored = {t.strip().lower() for t in (ignore_terms or []) if t.strip()}
@@ -524,14 +566,29 @@ def run_style_audit(
                     if gram_zh not in ignored:
                         zh_ngram_paras[gram_zh].append((p_idx, p_line))
 
+    target_en, target_zh = _prose_scale(masked)
+    ref_counts: Counter[str] = ref_baseline["counts"] if ref_baseline else Counter()  # type: ignore[assignment]
+    ref_en = int(ref_baseline["en_words"]) if ref_baseline else 0
+    ref_zh = int(ref_baseline["zh_chars"]) if ref_baseline else 0
+
+    def _is_ref_excess(key: str, target_count: int, is_ascii: bool) -> tuple[bool, float, float]:
+        t_rate = _norm_rate(target_count, target_en, target_zh, is_ascii)
+        r_rate = _norm_rate(ref_counts.get(key, 0), ref_en, ref_zh, is_ascii)
+        if r_rate == 0.0:
+            return target_count >= 3, t_rate, r_rate
+        return (target_count >= 3 and t_rate >= 2.0 * r_rate), t_rate, r_rate
+
     for label, locs in sorted(tier2_hits.items()):
-        if len(locs) >= 2:
-            line, col = locs[0]
-            lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
-            add_line_finding(
-                findings, path, line, "tier2-style-word",
-                f"{label!r} recurs {len(locs)} times ({lines_str})", col
-            )
+        if ref_baseline is not None:
+            is_excess, t_rate, r_rate = _is_ref_excess(f"tier2:{label}", len(locs), label.isascii())
+            if is_excess:
+                line, col = locs[0]
+                lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
+                add_line_finding(
+                    findings, path, line, "ref-excess",
+                    f"Tier-2 {label!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})", col
+                )
+        # Without --ref, Tier-2 words only surface via same-paragraph style-cluster (never isolated)
 
     for label, locs in sorted(scaffold_hits.items()):
         if len(locs) >= 2:
@@ -543,7 +600,16 @@ def run_style_audit(
             )
 
     for conn, locs in sorted(connector_hits.items()):
-        if len(locs) >= 3:
+        if ref_baseline is not None:
+            is_excess, t_rate, r_rate = _is_ref_excess(f"conn:{conn}", len(locs), conn.isascii())
+            if is_excess:
+                line, col = locs[0]
+                lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
+                add_line_finding(
+                    findings, path, line, "ref-excess",
+                    f"connector {conn!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})", col
+                )
+        elif len(locs) >= 3:
             line, col = locs[0]
             lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
             add_line_finding(
@@ -593,6 +659,7 @@ def scan_file(
     style_audit: bool = False,
     extra_terms: list[str] | None = None,
     ignore_terms: list[str] | None = None,
+    ref_baseline: dict[str, object] | None = None,
 ) -> list[Finding]:
     text, decode_error = read_text(path)
     findings: list[Finding] = []
@@ -648,7 +715,15 @@ def scan_file(
             )
 
     if style_audit:
-        findings.extend(run_style_audit(path, masked, extra_terms=extra_terms, ignore_terms=ignore_terms))
+        findings.extend(
+            run_style_audit(
+                path,
+                masked,
+                extra_terms=extra_terms,
+                ignore_terms=ignore_terms,
+                ref_baseline=ref_baseline,
+            )
+        )
 
     return findings
 
@@ -822,6 +897,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--watch", action="append", default=[], help="extra custom term to track under --style-audit")
     parser.add_argument("--ignore", action="append", default=[], help="protected term to exempt under --style-audit")
     parser.add_argument(
+        "--ref",
+        action="append",
+        default=[],
+        help="author-selected reference files or directories for normalized baseline comparison under --style-audit",
+    )
+    parser.add_argument(
         "--unit-variants",
         action="append",
         default=[],
@@ -834,6 +915,7 @@ def main(argv: list[str] | None = None) -> int:
     findings: list[Finding] = []
     paths = iter_paths(args.paths)
     unit_groups = parse_unit_groups(args.unit_variants)
+    ref_baseline = build_ref_baseline(args.ref) if (args.style_audit and args.ref) else None
     for path in paths:
         findings.extend(
             scan_file(
@@ -843,6 +925,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.style_audit,
                 extra_terms=args.watch,
                 ignore_terms=args.ignore,
+                ref_baseline=ref_baseline,
             )
         )
 
