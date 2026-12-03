@@ -1,4 +1,4 @@
-"""Unit tests for scripts/manuscript_lint.py masking and style-audit signals."""
+"""Unit tests for scripts/manuscript_lint.py masking, style-audit, compare gate, and ESL negative samples."""
 
 from pathlib import Path
 import sys
@@ -15,10 +15,25 @@ class ManuscriptLintTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
-    def _scan(self, content: str, *, count_dashes: bool = False, style_audit: bool = True) -> list[ml.Finding]:
+    def _scan(
+        self,
+        content: str,
+        *,
+        count_dashes: bool = False,
+        style_audit: bool = True,
+        extra_terms: list[str] | None = None,
+        ignore_terms: list[str] | None = None,
+    ) -> list[ml.Finding]:
         path = self.root / "sample.md"
         path.write_text(content, encoding="utf-8")
-        return ml.scan_file(path, [], count_dashes=count_dashes, style_audit=style_audit)
+        return ml.scan_file(
+            path,
+            [],
+            count_dashes=count_dashes,
+            style_audit=style_audit,
+            extra_terms=extra_terms,
+            ignore_terms=ignore_terms,
+        )
 
     def test_masking_prevents_false_positives_in_non_prose(self):
         text = (
@@ -79,6 +94,92 @@ class ManuscriptLintTests(unittest.TestCase):
         )
         findings = self._scan(text, count_dashes=False, style_audit=False)
         self.assertEqual([], findings)
+
+    def test_tier2_single_use_silent_and_tier1_cluster_flagged(self):
+        clean_single = "Accurate boundary conditions are crucial for the reactive-transport solver."
+        self.assertEqual([], self._scan(clean_single, style_audit=True))
+
+        noisy = "This study delves into the intricate porosity network, highlighting a crucial control."
+        findings = self._scan(noisy, style_audit=True)
+        kinds = {f.kind for f in findings}
+        self.assertIn("tier1-style-word", kinds)
+        self.assertIn("trailing-participle-commentary", kinds)
+        self.assertIn("style-cluster", kinds)
+
+    def test_ignore_and_watch_terms_and_zh_ngrams(self):
+        doc = (
+            "砂岩储层孔隙连通性控制着铀浸出效率。\n\n"
+            "在深部还原带中，砂岩储层孔隙连通性明显偏低。\n\n"
+            "对比表明，砂岩储层孔隙连通性与方解石胶结有关。\n"
+        )
+        findings = self._scan(doc, style_audit=True, extra_terms=["方解石胶结"])
+        kinds = {f.kind for f in findings}
+        self.assertIn("phrase-recurrence", kinds)
+        self.assertIn("author-watch", kinds)
+
+        robust_doc = "The estimator is robust to outliers.\n\nA robust regression confirmed the slope."
+        self.assertTrue(any(f.kind == "tier2-style-word" for f in self._scan(robust_doc, style_audit=True)))
+        self.assertEqual([], self._scan(robust_doc, style_audit=True, ignore_terms=["robust"]))
+
+    def test_compare_fidelity_gate(self):
+        before = "It is important to note that porosity reached 1,000 ppm in Fig. 3 \\cite{smith2020}. This may indicate dissolution."
+        after = "Porosity reached 1000 ppm in Fig. 3 \\cite{smith2020}, which may indicate dissolution."
+        res_ok = ml.run_compare(before, after)
+        self.assertTrue(res_ok["hard_gate_passed"])
+        self.assertEqual([], res_ok["advisory_checks"]["flags"])
+
+        bad_before = "Permeability increased from 12.5 to 28.4 mD in Fig. 2 \\cite{lee2021}. These data may suggest clay migration."
+        bad_after = "Permeability increased to 28.4 mD in Fig. 2. These data prove clay migration."
+        res_bad = ml.run_compare(bad_before, bad_after)
+        self.assertFalse(res_bad["hard_gate_passed"])
+        self.assertIn("12.5", res_bad["hard_checks"]["numbers"]["missing"])
+        self.assertIn("\\cite{lee2021}", res_bad["hard_checks"]["citations"]["missing"])
+        self.assertTrue(any("upgrade" in flag.lower() for flag in res_bad["advisory_checks"]["flags"]))
+
+    def test_zero_false_positives_on_pre2022_human_and_esl_samples(self):
+        samples = [
+            (
+                "Core plugs (25 mm in diameter and 50 mm in length) were dried at 60 °C for 48 h "
+                "prior to helium porosimetry. Pore-size distributions were measured by mercury intrusion "
+                "capillary pressure at pressures up to 200 MPa (Washburn, 1921). Thin sections were "
+                "impregnated with blue epoxy and point-counted (300 points per slide) to quantify detrital "
+                "quartz, feldspar, and authigenic clay fractions."
+            ),
+            (
+                "Mean connected porosity was 18.4% ± 1.2% in the upper sandstone unit and 11.7% ± 0.9% "
+                "in the lower cemented unit (Fig. 4; Table 2). Permeability followed a similar contrast, "
+                "ranging from 142 to 310 mD in the upper unit compared with 8 to 34 mD in the lower unit. "
+                "No statistically significant correlation was observed between bulk carbonate content and "
+                "median throat radius (r = -0.14, p = 0.42)."
+            ),
+            (
+                "The lower permeability of Sample B cannot be explained by bulk porosity alone, because "
+                "its total porosity (16.1%) is comparable to that of Sample A (16.8%). Instead, micro-CT "
+                "slices show kaolinite booklets bridging pore throats narrower than 5 μm. This occlusion "
+                "may restrict fluid access during leaching, although reactive-transport modeling is needed "
+                "to separate geometric tortuosity from mineral dissolution kinetics."
+            ),
+            (
+                "In this study, we collected 24 sandstone samples from three boreholes in the Ordos Basin. "
+                "We measured mineral composition using X-ray diffraction and pore structure using micro-CT. "
+                "The results show that quartz is the dominant framework grain, accounting for 62% to 74% "
+                "of the rock volume. Clay minerals mainly occur as grain coatings and pore fillings."
+            ),
+            (
+                "实验选用粒径为 0.15–0.25 mm 的砂岩样品，在 25 °C、pH = 2.0 条件下进行柱浸实验。"
+                "每隔 12 h 采集浸出液并采用 ICP-OES 测定铀及主要伴生离子浓度（表 1）。"
+                "结果表明，前 48 h 内铀浸出率由 12.3% 快速升至 61.8%，随后增速放缓并于 120 h 趋于稳定（图 3）。"
+            ),
+            (
+                "与浅部氧化带样品相比，深部还原带砂岩的喉道连通性明显偏低，这与局部方解石胶结物充填孔隙有关。"
+                "前人研究表明，碳酸盐胶结含量超过 8% 时，渗透率通常下降一个数量级以上（张明等, 2019）。"
+                "因此，在评估低渗透砂岩浸出效率时，需要同时考虑宏观孔隙度与微观喉道堵塞效应。"
+            ),
+        ]
+        for idx, sample in enumerate(samples, start=1):
+            with self.subTest(sample_id=idx):
+                findings = self._scan(sample, style_audit=True)
+                self.assertEqual([], findings, f"Unexpected finding on sample #{idx}: {findings}")
 
 
 if __name__ == "__main__":

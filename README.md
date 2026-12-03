@@ -191,8 +191,12 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 
 ```powershell
 python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
-  --unit-variants 'mg/L|mg L−1|mg l-1'
+  --unit-variants 'mg/L|mg L−1|mg l-1' `
+  --ignore robust
+
+# 改后保真门控（硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
+python scripts/manuscript_lint.py compare before.md after.md
 ```
 
-扫描会在先屏蔽 YAML 头、代码块、Markdown 表格、公式及 `\cite`/`\ref` 标记后，定位本地文件路径、UTF-8 替换字符、`> Eq. (1):` 一类残留并按行统计破折号；加入 `--style-audit` 后还会输出破折号聚集、括号过载、正文符号/箭头链、连续句首与连接词/报告动词复现及跨段 4-gram 重复位置（只报位置与计数，不打分、不自动改写）。
+扫描会在先屏蔽 YAML 头、代码块、Markdown 表格、公式及 `\cite`/`\ref` 标记后，定位本地文件路径、UTF-8 替换字符、`> Eq. (1):` 一类残留并按行统计破折号；加入 `--style-audit` 后还会输出破折号聚集、括号过载、正文符号/箭头链、Tier-1/Tier-2 分层风格词与句尾分词从句聚类、空洞套话、伪对比支架及中英跨段 N-gram 重复位置（只报位置与计数，不打分、不自动改写；可用 `--watch` / `--ignore` 增减自定义词）。
 单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会写回文件。
