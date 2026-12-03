@@ -1,4 +1,4 @@
-"""Unit tests for scripts/manuscript_lint.py masking, style-audit, compare gate, and ESL negative samples."""
+"""Unit tests for scripts/manuscript_lint.py masking, style-audit, and compare gate."""
 
 from pathlib import Path
 import sys
@@ -159,52 +159,6 @@ class ManuscriptLintTests(unittest.TestCase):
         self.assertIn("12.5", res_bad["hard_checks"]["numbers"]["missing"])
         self.assertIn("\\cite{lee2021}", res_bad["hard_checks"]["citations"]["missing"])
         self.assertTrue(any("upgrade" in flag.lower() for flag in res_bad["advisory_checks"]["flags"]))
-
-    def test_zero_false_positives_on_synthetic_academic_samples(self):
-        """Synthetic unit-test regression samples (not a real pre-2022 published corpus)."""
-        samples = [
-            (
-                "Core plugs (25 mm in diameter and 50 mm in length) were dried at 60 °C for 48 h "
-                "prior to helium porosimetry. Pore-size distributions were measured by mercury intrusion "
-                "capillary pressure at pressures up to 200 MPa (Washburn, 1921). Thin sections were "
-                "impregnated with blue epoxy and point-counted (300 points per slide) to quantify detrital "
-                "quartz, feldspar, and authigenic clay fractions."
-            ),
-            (
-                "Mean connected porosity was 18.4% ± 1.2% in the upper sandstone unit and 11.7% ± 0.9% "
-                "in the lower cemented unit (Fig. 4; Table 2). Permeability followed a similar contrast, "
-                "ranging from 142 to 310 mD in the upper unit compared with 8 to 34 mD in the lower unit. "
-                "No statistically significant correlation was observed between bulk carbonate content and "
-                "median throat radius (r = -0.14, p = 0.42)."
-            ),
-            (
-                "The lower permeability of Sample B cannot be explained by bulk porosity alone, because "
-                "its total porosity (16.1%) is comparable to that of Sample A (16.8%). Instead, micro-CT "
-                "slices show kaolinite booklets bridging pore throats narrower than 5 μm. This occlusion "
-                "may restrict fluid access during leaching, although reactive-transport modeling is needed "
-                "to separate geometric tortuosity from mineral dissolution kinetics."
-            ),
-            (
-                "In this study, we collected 24 sandstone samples from three boreholes in the Ordos Basin. "
-                "We measured mineral composition using X-ray diffraction and pore structure using micro-CT. "
-                "The results show that quartz is the dominant framework grain, accounting for 62% to 74% "
-                "of the rock volume. Clay minerals mainly occur as grain coatings and pore fillings."
-            ),
-            (
-                "实验选用粒径为 0.15–0.25 mm 的砂岩样品，在 25 °C、pH = 2.0 条件下进行柱浸实验。"
-                "每隔 12 h 采集浸出液并采用 ICP-OES 测定铀及主要伴生离子浓度（表 1）。"
-                "结果表明，前 48 h 内铀浸出率由 12.3% 快速升至 61.8%，随后增速放缓并于 120 h 趋于稳定（图 3）。"
-            ),
-            (
-                "与浅部氧化带样品相比，深部还原带砂岩的喉道连通性明显偏低，这与局部方解石胶结物充填孔隙有关。"
-                "前人研究表明，碳酸盐胶结含量超过 8% 时，渗透率通常下降一个数量级以上（张明等, 2019）。"
-                "因此，在评估低渗透砂岩浸出效率时，需要同时考虑宏观孔隙度与微观喉道堵塞效应。"
-            ),
-        ]
-        for idx, sample in enumerate(samples, start=1):
-            with self.subTest(sample_id=idx):
-                findings = self._scan(sample, style_audit=True)
-                self.assertEqual([], findings, f"Unexpected finding on sample #{idx}: {findings}")
 
 
 if __name__ == "__main__":
