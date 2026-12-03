@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-03 — Added non-prose masking and --style-audit structural signal scanning (dash clusters, parenthetical overload, symbol chains, repeated openers/connectors, and cross-paragraph recurrence) to manuscript_lint.py.
 - 2026-11-30 — Separated surface-format checks from paragraph-level naturalness, calibrated Discussion mechanism links for short articles, and added a read-only manuscript hygiene scanner.
 - 2026-11-30 — Routed overview-table, table-footnote, equation, and supplementary checks to their active references with author-state protection.
 
