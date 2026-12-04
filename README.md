@@ -187,17 +187,24 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 
 ### 机械卫生扫描
 
-需要对稿件做只读的机械检查时，可以运行：
+需要对稿件做只读的机械体检、文风信号扫描或改后保真核验时，可以运行 [manuscript_lint.py](scripts/manuscript_lint.py)：
 
 ```powershell
+# 1) 默认跨学科通用硬检查（占位符、本地路径、中英文标点混用、微米符号分裂、英美拼写混用、表格列数、图表与参考文献双向匹配、缩写先用后定义、重度括号过载）
+python scripts/manuscript_lint.py manuscript.md
+
+# 2) 叠加期刊与作者风格开关，或读取单篇论文的项目配置文件
+python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
+python scripts/manuscript_lint.py manuscript.md --strict-parens --no-em-dash --no-tilde --max-abstract-words 250 --forbid "TBD_TERM"
+
+# 3) 只读文风与参考基线审计（先屏蔽代码块、表格、公式和引文标记，再定位破折号/括号聚集、符号链、Tier-1/2 风格词、套话支架及跨段 N-gram 重复）
 python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
   --unit-variants 'mg/L|mg L−1|mg l-1' `
   --ref references_selected/ `
   --ignore robust
 
-# 改后保真门控（硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
+# 4) 改后保真门控（硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
 python scripts/manuscript_lint.py compare before.md after.md
 ```
 
-扫描会在先屏蔽 YAML 头、代码块、Markdown 表格、公式及 `\cite`/`\ref` 标记后，定位本地文件路径、UTF-8 替换字符、`> Eq. (1):` 一类残留并按行统计破折号；加入 `--style-audit` 后还会输出破折号聚集、括号过载、正文符号/箭头链、Tier-1 风格词与句尾分词从句、同段多标记共现、空洞套话、伪对比支架及中英跨段 N-gram 重复位置（只报位置与计数，不打分、不自动改写；传入 `--ref` 时按千词/千字归一化频率过滤参考稿中同样常见的词汇并标出异常暴增项，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词）。
-单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会写回文件。
+扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref` 时按千词/千字归一化频率过滤参考稿中同样常见的词汇并标出异常暴增项，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。

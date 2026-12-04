@@ -1,5 +1,6 @@
-"""Unit tests for scripts/manuscript_lint.py masking, style-audit, and compare gate."""
+"""Unit tests for scripts/manuscript_lint.py universal checks, style-audit, and compare gate."""
 
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -15,25 +16,19 @@ class ManuscriptLintTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
+    def write_doc(self, name: str, content: str) -> Path:
+        p = self.root / name
+        p.write_text(content, encoding="utf-8")
+        return p
+
     def _scan(
         self,
         content: str,
-        *,
-        count_dashes: bool = False,
-        style_audit: bool = True,
-        extra_terms: list[str] | None = None,
-        ignore_terms: list[str] | None = None,
+        **kwargs,
     ) -> list[ml.Finding]:
-        path = self.root / "sample.md"
-        path.write_text(content, encoding="utf-8")
-        return ml.scan_file(
-            path,
-            [],
-            count_dashes=count_dashes,
-            style_audit=style_audit,
-            extra_terms=extra_terms,
-            ignore_terms=ignore_terms,
-        )
+        path = self.write_doc("sample.md", content)
+        findings, _ = ml.scan_file(path, [], **kwargs)
+        return findings
 
     def test_masking_prevents_false_positives_in_non_prose(self):
         text = (
@@ -44,13 +39,15 @@ class ManuscriptLintTests(unittest.TestCase):
             "| --- | --- |\n"
             "| 1 | 2 |\n\n"
             "```python\n"
-            "# A -> B -> C\n"
+            "# A -> B -> C; ~80; 中文逗号，\n"
             "x = 'a--b'\n"
             "```\n\n"
-            "Inline math $M(A \\rightarrow B) = 1.0$ and citation \\cite{smith--2020} "
+            "Inline math $M(A \\rightarrow B; ~80) = 1.0$ and citation \\cite{smith--2020} "
             "plus standard callouts (Fig. 1) and (Smith et al., 2020) are preserved (n = 12).\n"
         )
-        findings = self._scan(text, count_dashes=True, style_audit=True)
+        findings = self._scan(
+            text, count_dashes=True, no_tilde=True, no_em_dash=True, style_audit=True
+        )
         self.assertEqual([], findings)
 
     def test_style_audit_detects_dash_cluster_and_parenthetical_overload(self):
@@ -63,8 +60,9 @@ class ManuscriptLintTests(unittest.TestCase):
         findings = self._scan(text, style_audit=True)
         kinds = {f.kind for f in findings}
         self.assertIn("dash-cluster", kinds)
-        self.assertIn("parenthetical-overload", kinds)
+        self.assertIn("paren-overload", kinds)
         self.assertIn("parenthetical-cluster", kinds)
+        self.assertTrue(all(f.severity == "warn" for f in findings if f.kind in {"dash-cluster", "parenthetical-cluster"}))
 
     def test_style_audit_detects_symbol_chains_openers_and_recurrence(self):
         text = (
@@ -118,29 +116,25 @@ class ManuscriptLintTests(unittest.TestCase):
         self.assertIn("author-watch", kinds)
 
         robust_doc = "The estimator is robust to outliers.\n\nA robust regression confirmed the slope."
-        # Without --ref, isolated Tier-2 recurrence across paragraphs does not trigger noise
         self.assertEqual([], self._scan(robust_doc, style_audit=True))
 
-        # When co-occurring with another style marker in the same paragraph, style-cluster fires unless ignored
         clustered = "The estimator is robust to outliers and crucial for calibration."
         self.assertTrue(any(f.kind == "style-cluster" for f in self._scan(clustered, style_audit=True)))
         self.assertEqual([], self._scan(clustered, style_audit=True, ignore_terms=["robust"]))
 
     def test_ref_baseline_comparison(self):
-        ref_file = self.root / "ref.md"
-        ref_file.write_text(
+        ref_file = self.write_doc(
+            "ref.md",
             "A robust estimator handled outliers well. Another robust method gave stable fits. "
             "However, variance remained low across all intervals.",
-            encoding="utf-8",
         )
-        target_file = self.root / "target.md"
-        target_file.write_text(
+        target_file = self.write_doc(
+            "target.md",
             "A robust fit was used here. A robust check confirmed it. A robust test held.\n\n"
             "This step is crucial. Another crucial point follows. A third crucial constraint applies.",
-            encoding="utf-8",
         )
         baseline = ml.build_ref_baseline([str(ref_file)])
-        findings = ml.scan_file(target_file, [], count_dashes=False, style_audit=True, ref_baseline=baseline)
+        findings, _ = ml.scan_file(target_file, [], style_audit=True, ref_baseline=baseline)
         details = " | ".join(f.detail for f in findings if f.kind == "ref-excess")
         self.assertIn("crucial", details)
         self.assertNotIn("robust", details)
@@ -159,6 +153,144 @@ class ManuscriptLintTests(unittest.TestCase):
         self.assertIn("12.5", res_bad["hard_checks"]["numbers"]["missing"])
         self.assertIn("\\cite{lee2021}", res_bad["hard_checks"]["citations"]["missing"])
         self.assertTrue(any("upgrade" in flag.lower() for flag in res_bad["advisory_checks"]["flags"]))
+
+    def test_clean_manuscript_passes_strict_checks(self):
+        doc = self.write_doc(
+            "clean.md",
+            """# Sample Study
+
+## Abstract
+
+We analyze sandstone pore networks via 3D micro-computed tomography (Micro-CT) and automated mineralogy (TIMA). Heavy phases agree at 14.08 vol% versus 15.33 area%.
+
+**Keywords:** Porosity; Uranium
+
+## 1. Introduction
+
+Natural pore networks govern fluid flow (Smith, 2020; H. Zhang et al., 2023; H.J. Zhang, 2023). We use Micro-CT and TIMA to quantify ore textures (Fig. 1).
+
+## 2. Results
+
+Porosity reaches 13.09 area% across the section (Fig. 1a; Fig. 2).
+
+| Phase | Value |
+|---|---:|
+| Porosity | 13.09 |
+
+## References
+
+- Smith, A., 2020. Pore flow. Journal 1, 1-10.
+- Zhang, H., Li, B., 2023. Flow paths. Journal 2, 11-20.
+- Zhang, H.J., 2023. Ore textures. Journal 3, 21-30.
+
+## FIGURE CAPTIONS
+
+**Fig. 1.** Overview of (a) pores and (b) grains.
+
+**Fig. 2.** Summary profile.
+""",
+        )
+        findings, metrics = ml.scan_file(
+            doc,
+            [],
+            strict_parens=True,
+            no_em_dash=True,
+            no_tilde=True,
+            max_abstract_words=250,
+            max_sentence_words=70,
+            forbid_patterns=["coffinite"],
+            fail_on_placeholders=True,
+        )
+        self.assertEqual([], findings)
+        self.assertEqual(3, metrics["references_count"])
+        self.assertEqual(0, metrics["errors"])
+
+    def test_universal_defects_detected_by_default(self):
+        doc = self.write_doc(
+            "bad.md",
+            """# Bad Draft
+
+## Abstract
+
+Here is the revised abstract with [email to be inserted] and modeling versus modelling at 10 µm and 10 μm.
+
+**Keywords:** Test
+
+## 1. Introduction
+
+Using BSE before defining backscattered electron (BSE) fails. Citing Fig. 2 before Fig. 1 and panel Fig. 1c out of bounds (Alpha, 2021). Also C:\\temp\\secret.txt and中文逗号，in English.
+Long overload (this is a very long explanatory parenthetical clause; with semicolon and many extra words that should be prose).
+
+| A | B |
+|---|---|
+| 1 | 2 | 3 |
+
+## References
+
+- Alpha, A., 2021. Paper one. Journal 1, 1-5.
+- Beta, B., 2022b. Paper two. Journal 2, 6-10.
+
+## FIGURE CAPTIONS
+
+**Fig. 1.** Only panels (a) and (b).
+
+**Fig. 2.** Second figure.
+""",
+        )
+        findings, _ = ml.scan_file(doc, [])
+        kinds = {f.kind for f in findings}
+        for expected in (
+            "placeholder",
+            "spelling-mix",
+            "micro-symbol-mix",
+            "acronym-before-def",
+            "display-order",
+            "display-panel",
+            "local-path",
+            "mixed-punctuation",
+            "paren-overload",
+            "table-columns",
+            "ref-year-gap",
+            "ref-uncited",
+        ):
+            self.assertIn(expected, kinds, f"Missing expected finding kind: {expected} in {kinds}")
+
+    def test_opt_in_strict_parens_allow_paren_and_config(self):
+        doc = self.write_doc(
+            "style.md",
+            """# Style Check
+
+## Abstract
+
+Porosity differs (6.32 vol% vs. 13.09 area%) with ~80 vol% quartz—plus coffinite (3D Micro-CT).
+
+**Keywords:** Style
+""",
+        )
+        default_findings, _ = ml.scan_file(doc, [])
+        self.assertEqual([], default_findings)
+
+        strict_findings, _ = ml.scan_file(
+            doc,
+            [],
+            strict_parens=True,
+            no_em_dash=True,
+            no_tilde=True,
+            forbid_patterns=["coffinite"],
+            allowed_parens={"3D Micro-CT"},
+        )
+        kinds = {f.kind for f in strict_findings}
+        self.assertEqual({"strict-parens", "informal-tilde", "em-dash", "forbidden-term"}, kinds)
+        self.assertEqual(1, sum(1 for f in strict_findings if f.kind == "strict-parens"))
+
+        cfg_path = self.write_doc(
+            "lint.json",
+            json.dumps({"strict_parens": True, "forbid": ["coffinite"], "allowed_parens": ["3D Micro-CT"]}),
+        )
+        cfg = ml.load_config(str(cfg_path))
+        self.assertTrue(cfg["strict_parens"])
+        self.assertEqual(["coffinite"], cfg["forbid"])
+        self.assertEqual(["3D Micro-CT"], cfg["allowed_parens"])
 
 
 if __name__ == "__main__":

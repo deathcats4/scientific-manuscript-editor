@@ -1,14 +1,27 @@
 #!/usr/bin/env python3
-"""Read-only scan for mechanical manuscript residue, AI-style signals, and post-edit fidelity.
+"""Read-only manuscript hygiene scanner, AI-style auditor, and post-edit fidelity gate.
 
 Modes:
-  - Default / --style-audit : Scan files or directories for mechanical residue,
-      punctuation/symbol/parenthetical clustering, Tier-1/Tier-2 style markers,
-      trailing participle commentary, rhetorical scaffolds, and bilingual
-      cross-paragraph N-gram recurrence (masked prose only; never scores).
-  - compare <before> <after>: Deterministic post-edit fidelity gate checking
-      numbers, citations, display refs, and advisory shifts in negation,
-      direction, and modality strength.
+  1. Default universal checks (low false-positive across disciplines):
+     encoding/U+FFFD, local filesystem paths, raw equation blockquote residue,
+     unresolved placeholders & chat residue, mixed CJK/ASCII punctuation in
+     English prose, micro-prefix symbol splits (ug/µg/μg), US/UK spelling
+     mixes, Markdown table column mismatches, bidirectional Figure/Table
+     numbering & sub-panel checks, bidirectional author-year citation vs.
+     References checks (plus duplicate & letter-year gap checks), acronym
+     used-before-defined checks, and heavy parenthetical overload.
+  2. Opt-in journal / author style flags (CLI or --config JSON):
+     --strict-parens, --allow-paren, --no-em-dash, --no-tilde,
+     --max-abstract-words N, --max-sentence-words N, --forbid TEXT,
+     --count-dashes, --unit-variants A|B, --fail-on-placeholders, --strict.
+  3. --style-audit (with optional --ref, --watch, --ignore):
+     Advisory scan on masked prose for dash clusters, paragraph parenthetical
+     clusters, symbol/arrow/slash chains, Tier-1/Tier-2 style markers,
+     trailing participle commentary, rhetorical scaffolds, and bilingual
+     cross-paragraph N-gram recurrence (reports locations/rates only; never scores).
+  4. compare <before> <after>:
+     Deterministic post-edit fidelity gate checking numbers, citations,
+     display refs, and advisory shifts in negation, direction, and modality.
 """
 
 from __future__ import annotations
@@ -21,16 +34,70 @@ import json
 from pathlib import Path
 import re
 import sys
+from typing import Iterable
 
 
 TEXT_EXTENSIONS = {".md", ".txt", ".tex", ".rst", ".csv", ".tsv"}
+
 LOCAL_PATH = re.compile(
     r"(?<![A-Za-z0-9])(?:[A-Za-z]:[\\/]|\\\\|/(?:Users|home|mnt|tmp)/)[^<>\r\n\t ]+"
 )
 EQ_RESIDUE = re.compile(r"^\s*>\s*Eq\.\s*(?:\(\s*)?\d+", re.IGNORECASE)
 DASH_RUN = re.compile(r"—+|--+")
+EM_DASH = re.compile(r"—")
+INFORMAL_TILDE = re.compile(r"(?<![A-Za-z0-9~])~\s*\d")
 
-# Masking patterns (all preserve newlines so line/column numbers stay exact)
+PLACEHOLDER_PATTERNS = [
+    re.compile(
+        r"\[[^\]]*(?:to be inserted|to be confirmed|to be added|insert\s+here|submission date|grant number|funding|email)[^\]]*\]",
+        re.IGNORECASE,
+    ),
+    re.compile(r"\[[^\]]*(?:投稿前|待填入|待确认|待补充)[^\]]*\]"),
+    re.compile(r"\b(?:TBD|TODO|FIXME|XXX)\b"),
+    re.compile(r"(?<!\?)\?\?(?!\?)"),
+    re.compile(r"\b(?:As requested,|Here is the revised|I have updated the manuscript)\b", re.IGNORECASE),
+]
+
+US_UK_PAIRS = [
+    ("modeling", "modelling"),
+    ("modeled", "modelled"),
+    ("characterization", "characterisation"),
+    ("mineralization", "mineralisation"),
+    ("optimization", "optimisation"),
+    ("analyze", "analyse"),
+    ("analyzed", "analysed"),
+    ("analyzing", "analysing"),
+    ("sulfur", "sulphur"),
+    ("sulfide", "sulphide"),
+    ("sulfate", "sulphate"),
+    ("color", "colour"),
+    ("behavior", "behaviour"),
+    ("vapor", "vapour"),
+    ("center", "centre"),
+    ("centered", "centred"),
+    ("fiber", "fibre"),
+    ("oxidized", "oxidised"),
+    ("normalized", "normalised"),
+]
+
+# Standard cross-disciplinary parenthetical tokens always permitted even under --strict-parens.
+STD_EN_EXACT = {
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    "vol%", "area%", "wt%", "mol%", "at%",
+    "SD", "SE", "CI", "IQR", "RMSE", "MAE",
+    "p < 0.05", "p < 0.01", "p < 0.001",
+}
+STD_ZH_EXACT = {
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+    "vol%", "area%", "wt%", "mol%", "at%",
+    "p < 0.05", "p < 0.01", "p < 0.001",
+}
+
+MANUFACTURER_HINT = re.compile(
+    r"\b(?:Co\.,\s*Ltd\.|Inc\.|Corp\.|GmbH|AG|LLC|Instruments|Technologies|Analytical|Scientific)\b"
+)
+
+# Masking patterns (preserve newlines so line/column offsets remain exact)
 FENCE_BLOCK = re.compile(r"(?ms)^([ \t]*)(`{3,}|~{3,})[^\n]*\n.*?^\1\2[ \t\r]*$")
 DISPLAY_DOLLAR = re.compile(r"(?s)\$\$.*?\$\$")
 DISPLAY_BRACKET = re.compile(r"(?s)\\\[.*?\\\]")
@@ -49,28 +116,16 @@ URL_TOKEN = re.compile(r"https?://\S+")
 
 # Style-audit patterns (run on masked prose)
 PAREN_EN = re.compile(r"\(([^()\n]{1,300})\)")
-PAREN_ZH = re.compile(r"（([^（）\n]{1,300})）")
-SAFE_PAREN_PART = re.compile(
-    r"^(?:"
-    r"(?:Fig(?:ure)?s?|Tables?|Eq(?:uation)?s?|S\d+|Appendix|Supplementary|图|表|式)\b[^;；]*"
-    r"|[npPNrR]\s*[=<>≤≥]\s*[-+]?[\d.]+"
-    r"|[\d.]+%"
-    r"|REF"
-    r"|[A-Za-z][A-Za-z\s.&,-]{1,40},?\s*(?:19|20)\d{2}[a-z]?"
-    r")$",
-    re.IGNORECASE,
-)
-
-
-def _is_safe_paren(inner: str) -> bool:
-    parts = [p.strip() for p in re.split(r"[;；]", inner) if p.strip()]
-    return bool(parts) and all(SAFE_PAREN_PART.match(p) for p in parts)
+PAREN_ZH = re.compile(r"[（(]([^（）()\n]{1,300})[）)]")
 
 ARROW_CHAIN = re.compile(r"(?:\b[A-Za-z0-9_.%-]+\b\s*(?:→|->|⇒)\s*){1,}\b[A-Za-z0-9_.%-]+\b")
 FUNC_NOTATION = re.compile(r"\b[MP]\([A-Za-z0-9_]+\s*(?:→|->|,)\s*[A-Za-z0-9_]+\)")
 SLASH_CHAIN = re.compile(r"\b[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+){2,}\b")
 
-ABBREV_DOT = re.compile(r"\b(?:e\.g|i\.e|et al|Fig|Figs|Eq|Eqs|Ref|Refs|Tab|Dr|Prof|vs|etc|ca|cf|No|Vol|approx)\.", re.IGNORECASE)
+ABBREV_DOT = re.compile(
+    r"\b(?:e\.g|i\.e|et al|Fig|Figs|Eq|Eqs|Ref|Refs|Tab|Dr|Prof|vs|etc|ca|cf|No|Vol|approx)\.",
+    re.IGNORECASE,
+)
 SENT_SPLIT = re.compile(r"(?<=[.!?。！？])\s+")
 
 STOCK_CONNECTORS = (
@@ -132,7 +187,7 @@ ZH_TIER1_STYLE: tuple[tuple[str, str], ...] = (
     ("随着……的不断发展", r"随着.{1,20}的不断发展"),
 )
 
-# Tier-2 (common academic words; silent on isolated single use, flagged on >=2 or paragraph cluster)
+# Tier-2 (common academic words; silent on isolated single use, surfaced via cluster or --ref excess)
 EN_TIER2_STYLE: tuple[tuple[str, str], ...] = (
     ("crucial", r"\bcrucial(?:ly)?\b"),
     ("comprehensive*", r"\bcomprehensive(?:ly)?\b"),
@@ -228,6 +283,7 @@ class Finding:
     path: str
     line: int
     column: int
+    severity: str  # "error" or "warn"
     kind: str
     detail: str
 
@@ -256,9 +312,15 @@ def read_text(path: Path) -> tuple[str, bool]:
 
 
 def add_line_finding(
-    findings: list[Finding], path: Path, line_number: int, kind: str, detail: str, column: int = 1
+    findings: list[Finding],
+    path: Path,
+    line_number: int,
+    kind: str,
+    detail: str,
+    column: int = 1,
+    severity: str = "error",
 ) -> None:
-    findings.append(Finding(str(path), line_number, column, kind, detail))
+    findings.append(Finding(str(path), line_number, column, severity, kind, detail))
 
 
 def _blank_preserving_newlines(match: re.Match[str]) -> str:
@@ -272,18 +334,32 @@ def _dummy_token(match: re.Match[str]) -> str:
     return "REF" + " " * (len(text) - 3)
 
 
-def mask_prose(text: str, mask_headings_and_quotes: bool = False) -> str:
-    """Replace non-prose regions with spaces while keeping line/column offsets exact."""
+def mask_code_and_math(text: str) -> str:
+    """Replace frontmatter, fenced code, math, inline code, and URLs while keeping offsets."""
     masked = text
-
     if masked.startswith("---\n") or masked.startswith("---\r\n"):
         end_fm = re.search(r"(?m)^---\s*$", masked[3:])
         if end_fm:
             end_idx = 3 + end_fm.end()
             masked = "".join("\n" if ch == "\n" else " " for ch in masked[:end_idx]) + masked[end_idx:]
 
-    for pattern in (FENCE_BLOCK, LATEX_MATH_ENV, DISPLAY_DOLLAR, DISPLAY_BRACKET):
+    for pattern in (
+        FENCE_BLOCK,
+        LATEX_MATH_ENV,
+        DISPLAY_DOLLAR,
+        DISPLAY_BRACKET,
+        INLINE_CODE,
+        INLINE_DOLLAR,
+        INLINE_PAREN_MATH,
+        URL_TOKEN,
+    ):
         masked = pattern.sub(_blank_preserving_newlines, masked)
+    return masked
+
+
+def mask_prose(text: str, mask_headings_and_quotes: bool = False) -> str:
+    """Replace non-prose regions with spaces while keeping line/column offsets exact."""
+    masked = mask_code_and_math(text)
 
     lines = masked.splitlines(keepends=True)
     for idx, line in enumerate(lines):
@@ -301,8 +377,6 @@ def mask_prose(text: str, mask_headings_and_quotes: bool = False) -> str:
 
     masked = LATEX_REF_CMD.sub(_dummy_token, masked)
     masked = PAREN_CITE_RE.sub(_dummy_token, masked)
-    for pattern in (INLINE_CODE, INLINE_DOLLAR, INLINE_PAREN_MATH, URL_TOKEN):
-        masked = pattern.sub(_blank_preserving_newlines, masked)
     return masked
 
 
@@ -310,6 +384,504 @@ def _offset_to_line_col(text: str, offset: int) -> tuple[int, int]:
     line = text.count("\n", 0, offset) + 1
     line_start = text.rfind("\n", 0, offset) + 1
     return line, offset - line_start + 1
+
+
+def is_cjk_dominant(text: str) -> bool:
+    cjk = len(re.findall(r"[\u4e00-\u9fff]", text))
+    latin = len(re.findall(r"[A-Za-z]", text))
+    return cjk > 0 and cjk / max(cjk + latin, 1) >= 0.15
+
+
+def split_sections(lines: list[str]) -> tuple[int, int]:
+    """Return (ref_start_idx, caption_start_idx) 0-based line indices (len if absent)."""
+    ref_idx = len(lines)
+    cap_idx = len(lines)
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if ref_idx == len(lines) and re.match(r"^##\s+(?:References|参考文献)\b", stripped, re.IGNORECASE):
+            ref_idx = i
+        if cap_idx == len(lines) and re.match(r"^##\s+(?:FIGURE CAPTIONS|Figure Captions|图题)\b", stripped, re.IGNORECASE):
+            cap_idx = i
+    return ref_idx, cap_idx
+
+
+def extract_abstract(text: str) -> tuple[str | None, int]:
+    """Return (abstract_text, start_line_1based)."""
+    m = re.search(
+        r"^##\s+(?:Abstract|摘要)\s*\n+(.+?)(?=\n+\*\*(?:Keywords|关键词)|\n+##\s)",
+        text,
+        re.MULTILINE | re.DOTALL | re.IGNORECASE,
+    )
+    if not m:
+        return None, 1
+    line_no = text.count("\n", 0, m.start(1)) + 1
+    return m.group(1).strip(), line_no
+
+
+def _is_header_or_meta_line(line: str) -> bool:
+    stripped = line.lstrip()
+    return (
+        stripped.startswith(
+            (
+                "**Authors:**", "*Affiliation", "**作者", "*单位",
+                "**Author", "*Correspondence", "*\\*", "**[",
+            )
+        )
+        or "Corresponding author" in stripped
+        or "通讯作者" in stripped
+    )
+
+
+def is_standard_en_paren(
+    content: str, line: str, allowed_parens: set[str] | None = None
+) -> bool:
+    c = content.strip()
+    if not c:
+        return True
+    if allowed_parens and c in allowed_parens:
+        return True
+    if c == "REF" or re.search(r"\b(?:18|19|20)\d{2}[a-z]?\b", c):
+        return True
+    if re.match(
+        r"^(?:Figs?\.|Figures?|Tables?|Supplementary\s+Tables?|Supplementary\s+Figs?\.?|Eqs?\.|Equations?|Sections?|Appendix)(?=\s|$)",
+        c,
+    ):
+        return True
+    if re.fullmatch(r"[a-i](?:[–\-][a-i]|,\s*[a-i])*|[1-9]", c):
+        return True
+    if re.fullmatch(r"[A-Z][A-Za-z0-9\-]{1,11}", c) and sum(ch.isupper() for ch in c) >= 2:
+        return True
+    if re.fullmatch(r"[nNpPrR]\s*[=<>≤≥]\s*[-+]?[\d.]+", c):
+        return True
+    if c in STD_EN_EXACT:
+        return True
+    if re.fullmatch(r"[A-Z]\.\s*[A-Z][a-z]+", c) and "Corresponding author" in line:
+        return True
+    if MANUFACTURER_HINT.search(c):
+        return True
+    if line.lstrip().startswith(">") or "*L*" in c or ("_{" in c and "/" in c):
+        return True
+    return False
+
+
+def is_standard_zh_paren(
+    content: str, line: str, allowed_parens: set[str] | None = None
+) -> bool:
+    c = content.strip()
+    if not c:
+        return True
+    if allowed_parens and c in allowed_parens:
+        return True
+    if c == "REF" or re.search(r"\b(?:18|19|20)\d{2}[a-z]?\b", c):
+        return True
+    if re.match(r"^(?:图|表|附表|附图|式|第)\s*[A-Za-z0-9]", c):
+        return True
+    if re.fullmatch(r"[a-i](?:[–\-][a-i]|、\s*[a-i]|,\s*[a-i])*|[1-9]", c):
+        return True
+    if re.fullmatch(r"[A-Z][A-Za-z0-9\-]{1,11}", c) and sum(ch.isupper() for ch in c) >= 2:
+        return True
+    if re.fullmatch(r"[nNpPrR]\s*[=<>≤≥]\s*[-+]?[\d.]+", c):
+        return True
+    if c in STD_ZH_EXACT:
+        return True
+    if _is_header_or_meta_line(line) and re.fullmatch(r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+", c):
+        return True
+    return False
+
+
+def is_standard_paren(
+    content: str, line: str, cjk_doc: bool, allowed_parens: set[str] | None = None
+) -> bool:
+    if cjk_doc:
+        return is_standard_zh_paren(content, line, allowed_parens)
+    return is_standard_en_paren(content, line, allowed_parens)
+
+
+def check_parentheses(
+    path: Path,
+    lines: list[str],
+    ref_idx: int,
+    cap_idx: int,
+    cjk_doc: bool,
+    strict_parens: bool,
+    allowed_parens: set[str] | None,
+    findings: list[Finding],
+) -> int:
+    total_parens = 0
+    end_body = min(ref_idx, cap_idx)
+    paren_re = PAREN_ZH if cjk_doc else PAREN_EN
+
+    for i in range(end_body):
+        line = lines[i]
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", "|", ">", "```", "^{")) or _is_header_or_meta_line(line):
+            continue
+
+        matches = list(paren_re.finditer(line))
+        total_parens += len(matches)
+
+        non_std_spans: list[tuple[int, str]] = []
+        for m in matches:
+            c = m.group(1).strip()
+            if is_standard_paren(c, line, cjk_doc, allowed_parens):
+                continue
+            non_std_spans.append((m.start(), c))
+            if strict_parens:
+                add_line_finding(
+                    findings, path, i + 1, "strict-parens",
+                    f"non-standard parenthetical: {m.group(0)}", m.start() + 1, "error",
+                )
+            else:
+                word_count = len(c.split())
+                has_semi = (";" in c) or ("；" in c)
+                cjk_chars = len(re.findall(r"[\u4e00-\u9fff]", c))
+                if (has_semi and (word_count >= 6 or cjk_chars >= 12)) or word_count >= 12 or cjk_chars >= 22:
+                    add_line_finding(
+                        findings, path, i + 1, "paren-overload",
+                        f"long/multi-clause parenthetical: {m.group(0)[:70]}", m.start() + 1, "error",
+                    )
+
+        if not strict_parens and len(non_std_spans) >= 3:
+            masked = paren_re.sub(lambda m: " " * len(m.group(0)), line)
+            boundaries = [0] + [bm.end() for bm in re.finditer(r"[.!?。！？]+(?:\s+|$)", masked)] + [len(line)]
+            for b0, b1 in zip(boundaries, boundaries[1:]):
+                in_sent = [c for pos, c in non_std_spans if b0 <= pos < b1]
+                if len(in_sent) >= 3:
+                    add_line_finding(
+                        findings, path, i + 1, "paren-overload",
+                        f"{len(in_sent)} non-standard parentheticals in one sentence: {in_sent[:3]}",
+                        1, "error",
+                    )
+    return total_parens
+
+
+def check_tables(path: Path, lines: list[str], findings: list[Finding]) -> None:
+    in_table = False
+    expected_cols = 0
+    for i, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if stripped.startswith("|") and stripped.endswith("|") and stripped.count("|") >= 2:
+            cols = len(stripped.split("|")[1:-1])
+            if not in_table:
+                in_table = True
+                expected_cols = cols
+            elif cols != expected_cols:
+                add_line_finding(
+                    findings, path, i, "table-columns",
+                    f"expected {expected_cols} columns, found {cols}", 1, "error",
+                )
+        else:
+            in_table = False
+            expected_cols = 0
+
+
+def expand_panel_letters(spec: str) -> set[str]:
+    letters: set[str] = set()
+    for part in re.split(r"[,、\s]+", spec):
+        part = part.strip()
+        if not part:
+            continue
+        m = re.fullmatch(r"([a-i])[–\-]([a-i])", part)
+        if m:
+            for code in range(ord(m.group(1)), ord(m.group(2)) + 1):
+                letters.add(chr(code))
+        elif re.fullmatch(r"[a-i]", part):
+            letters.add(part)
+    return letters
+
+
+def check_displays(
+    path: Path,
+    lines: list[str],
+    ref_idx: int,
+    cap_idx: int,
+    cjk_doc: bool,
+    findings: list[Finding],
+) -> None:
+    body_end = min(ref_idx, cap_idx)
+    body_lines = lines[:body_end]
+
+    caption_figs: dict[int, tuple[int, set[str]]] = {}
+    if cap_idx < len(lines):
+        cap_re = re.compile(r"^\*\*(?:Fig\.|Figure|图)\s*(\d+)\.\*\*")
+        for idx in range(cap_idx, len(lines)):
+            m = cap_re.match(lines[idx].strip())
+            if m:
+                num = int(m.group(1))
+                panels: set[str] = set()
+                for pm in re.finditer(r"[（(]([a-i](?:[–\-][a-i])?)[）)]", lines[idx]):
+                    panels |= expand_panel_letters(pm.group(1))
+                caption_figs[num] = (idx + 1, panels)
+
+    fig_first_order: list[tuple[int, int]] = []
+    seen_figs: set[int] = set()
+    cited_panels: dict[int, list[tuple[str, int]]] = defaultdict(list)
+
+    if cjk_doc:
+        fig_re = re.compile(r"图\s*(\d+)(?:\s*([a-i](?:[–\-][a-i]|、[a-i])*))?(?:[–\-](\d+))?")
+    else:
+        fig_re = re.compile(
+            r"\b(?:Fig\.|Figs\.|Figure|Figures)\s*(\d+)(?:\s*([a-i](?:[–\-][a-i]|,\s*[a-i])*))?(?:[–\-](\d+))?"
+        )
+
+    for ln_idx, line in enumerate(body_lines, start=1):
+        if line.strip().startswith(("#", "|")):
+            continue
+        for m in fig_re.finditer(line):
+            start_num = int(m.group(1))
+            end_num = int(m.group(3)) if m.group(3) else start_num
+            for num in range(start_num, end_num + 1):
+                if num not in seen_figs:
+                    seen_figs.add(num)
+                    fig_first_order.append((num, ln_idx))
+            if m.group(2) and start_num == end_num:
+                for p in expand_panel_letters(m.group(2)):
+                    cited_panels[start_num].append((p, ln_idx))
+
+    max_so_far = 0
+    for num, ln_idx in fig_first_order:
+        if num > max_so_far + 1:
+            add_line_finding(
+                findings, path, ln_idx, "display-order",
+                f"Figure {num} cited before Figure {max_so_far + 1}", 1, "error",
+            )
+        if num > max_so_far:
+            max_so_far = num
+
+    if caption_figs:
+        for num in sorted(seen_figs - set(caption_figs)):
+            ln = next(l for n, l in fig_first_order if n == num)
+            add_line_finding(
+                findings, path, ln, "display-ref",
+                f"Figure {num} cited in body but missing caption", 1, "error",
+            )
+        for num in sorted(set(caption_figs) - seen_figs):
+            ln, _ = caption_figs[num]
+            add_line_finding(
+                findings, path, ln, "display-ref",
+                f"Figure {num} has caption but is never cited in body", 1, "error",
+            )
+        for num, panel_refs in cited_panels.items():
+            if num in caption_figs and caption_figs[num][1]:
+                defined_panels = caption_figs[num][1]
+                for panel, ln in panel_refs:
+                    if panel not in defined_panels:
+                        add_line_finding(
+                            findings, path, ln, "display-panel",
+                            f"Figure {num}{panel} cited but caption defines panels {sorted(defined_panels)}",
+                            1, "error",
+                        )
+
+
+def normalize_surname(name: str) -> str:
+    cleaned = re.sub(r"^(?:[A-Z]\.\s*)+", "", name.strip())
+    return cleaned.lower()
+
+
+def check_citations_and_refs(
+    path: Path,
+    lines: list[str],
+    ref_idx: int,
+    findings: list[Finding],
+) -> int:
+    if ref_idx >= len(lines):
+        return 0
+
+    ref_end = len(lines)
+    for idx in range(ref_idx + 1, len(lines)):
+        if lines[idx].startswith("## "):
+            ref_end = idx
+            break
+
+    ref_keys: dict[tuple[str, str, str], int] = {}
+    surname_years: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    ref_count = 0
+
+    entry_re = re.compile(
+        r"^(?:[-*]\s+|\d+\.\s+)?([^,]+),\s*([A-Z](?:\.[A-Z])*\.|[A-Z]\.(?:\s*[A-Z]\.)*),.*?\b((?:18|19|20)\d{2}[a-z]?)\."
+    )
+
+    for idx in range(ref_idx + 1, ref_end):
+        stripped = lines[idx].strip()
+        if not stripped or stripped.startswith("（"):
+            continue
+        m = entry_re.match(stripped)
+        if not m:
+            continue
+        ref_count += 1
+        surname = normalize_surname(m.group(1))
+        initials = re.sub(r"\s+", "", m.group(2)).upper()
+        year = m.group(3)
+        key = (surname, initials, year)
+        if key in ref_keys:
+            add_line_finding(
+                findings, path, idx + 1, "ref-duplicate",
+                f"duplicate reference entry for {m.group(1).strip()}, {initials} ({year})",
+                1, "error",
+            )
+        else:
+            ref_keys[key] = idx + 1
+            surname_years[surname].append((year, idx + 1))
+
+    if ref_count == 0:
+        return 0
+
+    for surname, ylist in surname_years.items():
+        by_base: dict[str, list[tuple[str, int]]] = defaultdict(list)
+        for y, ln in ylist:
+            if y[-1].isalpha():
+                by_base[y[:-1]].append((y[-1], ln))
+        for base, letters_lns in by_base.items():
+            letters = sorted(set(l for l, _ in letters_lns))
+            expected = [chr(ord("a") + k) for k in range(len(letters))]
+            if letters != expected:
+                add_line_finding(
+                    findings, path, letters_lns[0][1], "ref-year-gap",
+                    f"{surname} {base} has letter suffixes {letters}, expected {expected}",
+                    1, "error",
+                )
+
+    cited_keys: dict[tuple[str, str, str], int] = {}
+    cite_item_re = re.compile(
+        r"((?:[A-Z]\.(?:\s*[A-Z]\.)*\s*)?)([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+[A-Z][a-z]+)?)"
+        r"(?:\s+and\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?"
+        r",?\s*((?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:18|19|20)\d{2}[a-z]?)*)"
+    )
+    skip_words = {
+        "table", "fig", "figure", "section", "zone", "january", "february",
+        "march", "april", "may", "june", "july", "august", "september",
+        "october", "november", "december", "in", "by", "from", "since",
+        "and", "or", "for", "with", "at", "on", "to", "of", "the",
+    }
+
+    for ln_idx, line in enumerate(lines[:ref_idx], start=1):
+        for m in cite_item_re.finditer(line):
+            raw_init = re.sub(r"\s+", "", m.group(1)).upper()
+            raw_author = m.group(2).strip()
+            if raw_author.lower() in skip_words:
+                continue
+            ctx = line[max(0, m.start() - 2) : min(len(line), m.end() + 2)]
+            if not any(ch in ctx for ch in ("(", ")", "（", "）", ",", ";")):
+                continue
+            surname = normalize_surname(raw_author)
+            for y in re.findall(r"(?:18|19|20)\d{2}[a-z]?", m.group(3)):
+                cited_keys.setdefault((surname, raw_init, y), ln_idx)
+        for m in re.finditer(
+            r"((?:[A-Z]\.(?:\s*[A-Z]\.)*\s*)?)([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+[A-Z][a-z]+)?)"
+            r"(?:\s+and\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?\s*"
+            r"[（(]((?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:18|19|20)\d{2}[a-z]?)*)[）)]",
+            line,
+        ):
+            raw_init = re.sub(r"\s+", "", m.group(1)).upper()
+            surname = normalize_surname(m.group(2))
+            for y in re.findall(r"(?:18|19|20)\d{2}[a-z]?", m.group(3)):
+                cited_keys.setdefault((surname, raw_init, y), ln_idx)
+
+    def find_ref_matches(surname: str, initials: str, year: str) -> list[tuple[str, str, str]]:
+        hits = []
+        for rs, ri, ry in ref_keys:
+            if ry != year:
+                continue
+            if not (rs == surname or rs.endswith(surname) or surname.endswith(rs)):
+                continue
+            if initials and ri and not (ri == initials or ri.startswith(initials) or initials.startswith(ri)):
+                continue
+            hits.append((rs, ri, ry))
+        return hits
+
+    matched_refs: set[tuple[str, str, str]] = set()
+    for (cs, ci, cy), ln in cited_keys.items():
+        hits = find_ref_matches(cs, ci, cy)
+        if hits:
+            matched_refs.update(hits)
+        else:
+            label = f"{ci} {cs}".strip()
+            add_line_finding(
+                findings, path, ln, "citation-missing-ref",
+                f"in-text citation ({label}, {cy}) not found in References", 1, "error",
+            )
+
+    for rkey, ln in ref_keys.items():
+        if rkey not in matched_refs:
+            add_line_finding(
+                findings, path, ln, "ref-uncited",
+                f"reference ({rkey[0]}, {rkey[1]}, {rkey[2]}) is not cited in body", 1, "error",
+            )
+
+    return ref_count
+
+
+def check_acronyms(path: Path, lines: list[str], ref_idx: int, cap_idx: int, findings: list[Finding]) -> None:
+    """Check acronyms explicitly defined via 'Full Phrase (ACR)' in main English body."""
+    body_end = min(ref_idx, cap_idx)
+    body_start = 0
+    for i, line in enumerate(lines[:body_end]):
+        if re.match(r"^##\s+1\.", line.strip()):
+            body_start = i
+            break
+
+    def_re = re.compile(r"\b[A-Za-z][A-Za-z0-9\-]+\s+\(([A-Z]{2,8}(?:-[A-Z]{2,5})?)\)")
+    defs: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for i in range(body_start, body_end):
+        stripped = lines[i].strip()
+        if not stripped or stripped.startswith(("#", "|", ">")):
+            continue
+        for m in def_re.finditer(stripped):
+            acr = m.group(1)
+            if acr in {"IV", "VI", "II", "III", "SD"}:
+                continue
+            defs[acr].append((i + 1, m.start(1)))
+
+    for acr, def_locs in defs.items():
+        first_def_line, first_def_col = def_locs[0]
+        if len(def_locs) > 1:
+            add_line_finding(
+                findings, path, def_locs[1][0], "acronym-redefined",
+                f"acronym '{acr}' redefined in body (first defined on line {first_def_line})",
+                1, "warn",
+            )
+        use_re = re.compile(rf"\b{re.escape(acr)}\b")
+        for i in range(body_start, first_def_line):
+            stripped = lines[i].strip()
+            if not stripped or stripped.startswith(("#", "|", ">")):
+                continue
+            prefix = stripped[: max(0, first_def_col - 1)] if (i + 1 == first_def_line) else stripped
+            if use_re.search(prefix):
+                add_line_finding(
+                    findings, path, i + 1, "acronym-before-def",
+                    f"acronym '{acr}' used before its first body definition on line {first_def_line}",
+                    1, "error",
+                )
+                break
+
+
+def check_micro_and_spelling(path: Path, text: str, cjk_doc: bool, findings: list[Finding]) -> None:
+    micro_forms = []
+    if re.search(r"\bug/[gmL]\b", text):
+        micro_forms.append("ASCII 'ug/'")
+    if "\u00b5" in text:
+        micro_forms.append("U+00B5 'µ'")
+    if "\u03bc" in text:
+        micro_forms.append("U+03BC 'μ'")
+    if len(micro_forms) >= 2:
+        add_line_finding(
+            findings, path, 1, "micro-symbol-mix",
+            f"mixed micro symbols in same file: {', '.join(micro_forms)}", 1, "error",
+        )
+
+    if cjk_doc:
+        return
+
+    body = re.split(r"(?m)^##\s+References\b", text, maxsplit=1)[0]
+    for us, uk in US_UK_PAIRS:
+        has_us = re.search(rf"\b{us}\b", body, re.IGNORECASE)
+        has_uk = re.search(rf"\b{uk}\b", body, re.IGNORECASE)
+        if has_us and has_uk:
+            ln = body.count("\n", 0, has_uk.start()) + 1
+            add_line_finding(
+                findings, path, ln, "spelling-mix",
+                f"mixed US/UK spelling in body: '{us}' and '{uk}'", 1, "warn",
+            )
 
 
 def _split_paragraphs_with_offsets(masked: str) -> list[tuple[int, str]]:
@@ -378,10 +950,13 @@ def _norm_rate(count: int, en_words: int, zh_chars: int, is_ascii: bool) -> floa
 def run_style_audit(
     path: Path,
     masked: str,
+    cjk_doc: bool,
+    allowed_parens: set[str] | None = None,
     extra_terms: list[str] | None = None,
     ignore_terms: list[str] | None = None,
     ref_baseline: dict[str, object] | None = None,
 ) -> list[Finding]:
+    """Advisory scan for AI-style structural signals on masked prose."""
     findings: list[Finding] = []
     ignored = {t.strip().lower() for t in (ignore_terms or []) if t.strip()}
     paragraphs = _split_paragraphs_with_offsets(masked)
@@ -429,31 +1004,24 @@ def run_style_audit(
             line, col = _offset_to_line_col(masked, p_start + dash_matches[0].start())
             add_line_finding(
                 findings, path, line, "dash-cluster",
-                f"{len(dash_matches)} dash runs in paragraph (lines starting at L{p_line})", col
+                f"{len(dash_matches)} dash runs in paragraph (lines starting at L{p_line})",
+                col, "warn",
             )
 
-        # 2. Parenthetical overload (semicolon-stuffed or long, sparing standard callouts/citations)
+        # 2. Paragraph-level parenthetical clustering (reuses universal standard-paren rules)
         substantive_parens = 0
-        for pat in (PAREN_EN, PAREN_ZH):
-            for m in pat.finditer(para):
+        for p_line_text in para.splitlines():
+            if _is_header_or_meta_line(p_line_text):
+                continue
+            for m in PAREN_ZH.finditer(p_line_text):
                 inner = m.group(1).strip()
-                if not inner or _is_safe_paren(inner):
-                    continue
-                substantive_parens += 1
-                has_semicolon = ";" in inner or "；" in inner
-                word_count = len(inner.split())
-                cjk_count = len(re.findall(r"[\u4e00-\u9fff]", inner))
-                if has_semicolon or word_count >= 12 or cjk_count >= 25:
-                    line, col = _offset_to_line_col(masked, p_start + m.start())
-                    reason = "semicolon-stuffed" if has_semicolon else f"long ({word_count}w/{cjk_count}zh)"
-                    add_line_finding(
-                        findings, path, line, "parenthetical-overload",
-                        f"{reason}: ({inner[:50]}{'...' if len(inner) > 50 else ''})", col
-                    )
+                if inner and not is_standard_paren(inner, p_line_text, cjk_doc, allowed_parens):
+                    substantive_parens += 1
         if substantive_parens >= 3:
             add_line_finding(
                 findings, path, p_line, "parenthetical-cluster",
-                f"{substantive_parens} substantive parentheticals in one paragraph", 1
+                f"{substantive_parens} substantive parentheticals in one paragraph",
+                1, "warn",
             )
 
         # 3. Code-like symbol / arrow / slash chains in prose
@@ -464,7 +1032,7 @@ def run_style_audit(
         ):
             for m in pat.finditer(para):
                 line, col = _offset_to_line_col(masked, p_start + m.start())
-                add_line_finding(findings, path, line, kind, m.group(0), col)
+                add_line_finding(findings, path, line, kind, m.group(0), col, "warn")
 
         # 4. Tier-1 style words, empty prefaces, trailing participle commentary, author watch
         for label, regex in tier1_compiled:
@@ -472,23 +1040,23 @@ def run_style_audit(
                 if m.group(0).lower() in ignored:
                     continue
                 line, col = _offset_to_line_col(masked, p_start + m.start())
-                add_line_finding(findings, path, line, "tier1-style-word", f"{label}: {m.group(0)!r}", col)
+                add_line_finding(findings, path, line, "tier1-style-word", f"{label}: {m.group(0)!r}", col, "warn")
                 para_style_markers.append(label)
 
         for label, regex in preface_compiled:
             for m in regex.finditer(para):
                 line, col = _offset_to_line_col(masked, p_start + m.start())
-                add_line_finding(findings, path, line, "empty-preface-or-closer", f"{label}: {m.group(0)!r}", col)
+                add_line_finding(findings, path, line, "empty-preface-or-closer", f"{label}: {m.group(0)!r}", col, "warn")
 
         for m in TRAILING_PARTICIPLE_RE.finditer(para):
             line, col = _offset_to_line_col(masked, p_start + m.start())
-            add_line_finding(findings, path, line, "trailing-participle-commentary", m.group(0).strip(), col)
+            add_line_finding(findings, path, line, "trailing-participle-commentary", m.group(0).strip(), col, "warn")
             para_style_markers.append("trailing-participle")
 
         for label, regex in watch_compiled:
             for m in regex.finditer(para):
                 line, col = _offset_to_line_col(masked, p_start + m.start())
-                add_line_finding(findings, path, line, "author-watch", m.group(0), col)
+                add_line_finding(findings, path, line, "author-watch", m.group(0), col, "warn")
 
         # Collect Tier-2 style words (silent on isolated single use)
         for label, regex in tier2_compiled:
@@ -502,10 +1070,10 @@ def run_style_audit(
         if len(distinct_markers) >= 2:
             add_line_finding(
                 findings, path, p_line, "style-cluster",
-                f"{len(distinct_markers)} distinct style markers in paragraph: {', '.join(distinct_markers)}", 1
+                f"{len(distinct_markers)} distinct style markers in paragraph: {', '.join(distinct_markers)}",
+                1, "warn",
             )
 
-        # Collect rhetorical scaffolds
         for label, regex in scaffold_compiled:
             for m in regex.finditer(para):
                 scaffold_hits[label].append(_offset_to_line_col(masked, p_start + m.start()))
@@ -521,7 +1089,7 @@ def run_style_audit(
             if openers[i] == openers[i + 1] and openers[i] not in {"the", "a", "an", "in", "on", "at"}:
                 add_line_finding(
                     findings, path, p_line, "repeated-opener",
-                    f"consecutive sentences open with {openers[i]!r}", 1
+                    f"consecutive sentences open with {openers[i]!r}", 1, "warn",
                 )
                 break
 
@@ -529,10 +1097,9 @@ def run_style_audit(
         if len(ordinals) >= 3:
             add_line_finding(
                 findings, path, p_line, "ordinal-scaffold",
-                f"{len(ordinals)} enumerative markers in paragraph: {', '.join(ordinals[:4])}", 1
+                f"{len(ordinals)} enumerative markers in paragraph: {', '.join(ordinals[:4])}", 1, "warn",
             )
 
-        # Collect connectors & reporting verbs across paragraphs
         lower_para = para.lower()
         for conn in STOCK_CONNECTORS:
             for m in re.finditer(rf"\b{re.escape(conn)}\b", lower_para):
@@ -544,7 +1111,6 @@ def run_style_audit(
             for m in re.finditer(pat_v, lower_para if label.isascii() else para):
                 verb_hits[label].append(_offset_to_line_col(masked, p_start + m.start()))
 
-        # Collect EN 2-4 word & ZH 3-6 char n-grams for cross-paragraph recurrence
         en_tokens = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z\-']+", para) if w.lower() != "ref"]
         for n in (2, 3, 4):
             for i in range(len(en_tokens) - n + 1):
@@ -586,9 +1152,9 @@ def run_style_audit(
                 lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
                 add_line_finding(
                     findings, path, line, "ref-excess",
-                    f"Tier-2 {label!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})", col
+                    f"Tier-2 {label!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})",
+                    col, "warn",
                 )
-        # Without --ref, Tier-2 words only surface via same-paragraph style-cluster (never isolated)
 
     for label, locs in sorted(scaffold_hits.items()):
         if len(locs) >= 2:
@@ -596,7 +1162,7 @@ def run_style_audit(
             lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
             add_line_finding(
                 findings, path, line, "rhetorical-scaffold",
-                f"{label!r} recurs {len(locs)} times ({lines_str})", col
+                f"{label!r} recurs {len(locs)} times ({lines_str})", col, "warn",
             )
 
     for conn, locs in sorted(connector_hits.items()):
@@ -607,14 +1173,15 @@ def run_style_audit(
                 lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
                 add_line_finding(
                     findings, path, line, "ref-excess",
-                    f"connector {conn!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})", col
+                    f"connector {conn!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})",
+                    col, "warn",
                 )
         elif len(locs) >= 3:
             line, col = locs[0]
             lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
             add_line_finding(
                 findings, path, line, "connector-cluster",
-                f"{conn!r} appears {len(locs)} times ({lines_str})", col
+                f"{conn!r} appears {len(locs)} times ({lines_str})", col, "warn",
             )
 
     for verb, locs in sorted(verb_hits.items()):
@@ -623,7 +1190,7 @@ def run_style_audit(
             lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
             add_line_finding(
                 findings, path, line, "reporting-verb-cluster",
-                f"{verb!r} appears {len(locs)} times ({lines_str})", col
+                f"{verb!r} appears {len(locs)} times ({lines_str})", col, "warn",
             )
 
     def emit_pruned_ngrams(ngram_map: dict[str, list[tuple[int, int]]], lang_tag: str) -> None:
@@ -643,89 +1210,187 @@ def run_style_audit(
             lines_str = ", ".join(f"L{l}" for l in unique_lines[:5])
             add_line_finding(
                 findings, path, unique_lines[0], "phrase-recurrence",
-                f"[{lang_tag}] {phrase!r} appears {cnt} times across paragraphs ({lines_str})", 1
+                f"[{lang_tag}] {phrase!r} appears {cnt} times across paragraphs ({lines_str})",
+                1, "warn",
             )
 
     emit_pruned_ngrams(en_ngram_paras, "en")
     emit_pruned_ngrams(zh_ngram_paras, "zh")
-
     return findings
 
 
 def scan_file(
     path: Path,
     unit_groups: list[tuple[str, tuple[str, ...]]],
-    count_dashes: bool,
+    *,
+    count_dashes: bool = False,
+    no_em_dash: bool = False,
+    no_tilde: bool = False,
+    strict_parens: bool = False,
+    max_abstract_words: int | None = None,
+    max_sentence_words: int | None = None,
+    forbid_patterns: list[str] | None = None,
+    fail_on_placeholders: bool = False,
+    allowed_parens: set[str] | None = None,
     style_audit: bool = False,
     extra_terms: list[str] | None = None,
     ignore_terms: list[str] | None = None,
     ref_baseline: dict[str, object] | None = None,
-) -> list[Finding]:
+) -> tuple[list[Finding], dict]:
     text, decode_error = read_text(path)
     findings: list[Finding] = []
     if decode_error:
-        add_line_finding(findings, path, 1, "encoding", "file is not valid UTF-8")
+        add_line_finding(findings, path, 1, "encoding", "file is not valid UTF-8", 1, "error")
 
-    masked = mask_prose(text, mask_headings_and_quotes=style_audit)
     raw_lines = text.splitlines()
-    masked_lines = masked.splitlines()
+    code_math_masked = mask_code_and_math(text)
+    cm_lines = code_math_masked.splitlines()
+    prose_masked = mask_prose(text, mask_headings_and_quotes=style_audit)
+    pm_lines = prose_masked.splitlines()
+
+    cjk_doc = is_cjk_dominant(prose_masked or text)
+    ref_idx, cap_idx = split_sections(raw_lines)
+    body_end = min(ref_idx, cap_idx)
 
     for line_number, line in enumerate(raw_lines, start=1):
         for match in LOCAL_PATH.finditer(line):
             add_line_finding(
                 findings, path, line_number, "local-path",
-                match.group(0), match.start() + 1,
+                match.group(0), match.start() + 1, "error",
             )
         replacement = line.find("\ufffd")
         if replacement >= 0:
             add_line_finding(
                 findings, path, line_number, "encoding",
-                "replacement character U+FFFD", replacement + 1,
+                "replacement character U+FFFD", replacement + 1, "error",
             )
         equation = EQ_RESIDUE.search(line)
         if equation:
             add_line_finding(
                 findings, path, line_number, "equation-residue",
-                equation.group(0).strip(), equation.start() + 1,
+                equation.group(0).strip(), equation.start() + 1, "error",
             )
+        for pat in PLACEHOLDER_PATTERNS:
+            m = pat.search(line)
+            if m:
+                sev = "error" if fail_on_placeholders else "warn"
+                add_line_finding(
+                    findings, path, line_number, "placeholder",
+                    m.group(0), m.start() + 1, sev,
+                )
+        for raw_pat in forbid_patterns or []:
+            if raw_pat and raw_pat in line:
+                add_line_finding(
+                    findings, path, line_number, "forbidden-term",
+                    f"matched '{raw_pat}'", line.find(raw_pat) + 1, "error",
+                )
+
+    for line_number, cm_line in enumerate(cm_lines, start=1):
+        if no_em_dash:
+            m = EM_DASH.search(cm_line)
+            if m:
+                add_line_finding(
+                    findings, path, line_number, "em-dash",
+                    "em-dash (—) disallowed", m.start() + 1, "error",
+                )
+        if no_tilde and line_number <= body_end and not cm_line.strip().startswith(("#", "|")):
+            m = INFORMAL_TILDE.search(cm_line)
+            if m:
+                add_line_finding(
+                    findings, path, line_number, "informal-tilde",
+                    f"informal tilde: {m.group(0)}", m.start() + 1, "error",
+                )
+        if not cjk_doc and line_number <= cap_idx:
+            m = re.search(r"[，。；：（）【】]", cm_line)
+            if m:
+                add_line_finding(
+                    findings, path, line_number, "mixed-punctuation",
+                    f"CJK punctuation '{m.group(0)}' in English text", m.start() + 1, "error",
+                )
 
     if count_dashes:
-        for line_number, mline in enumerate(masked_lines, start=1):
-            runs = DASH_RUN.findall(mline)
+        for line_number, pm_line in enumerate(pm_lines, start=1):
+            runs = DASH_RUN.findall(pm_line)
             if runs:
                 add_line_finding(
                     findings, path, line_number, "dash-count",
                     f"{len(runs)} run(s), {sum(len(run) for run in runs)} character(s)",
-                    mline.find(runs[0]) + 1,
+                    pm_line.find(runs[0]) + 1, "warn",
                 )
 
     for label, variants in unit_groups:
         matches = []
         for variant in variants:
             pattern = re.compile(re.escape(variant))
-            matches.extend((match, variant) for match in pattern.finditer(masked))
+            matches.extend((match, variant) for match in pattern.finditer(prose_masked))
         present = {variant for _, variant in matches}
         if len(present) < 2:
             continue
         for match, variant in sorted(matches, key=lambda item: item[0].start()):
-            line_number, col = _offset_to_line_col(masked, match.start())
+            line_number, col = _offset_to_line_col(prose_masked, match.start())
             add_line_finding(
                 findings, path, line_number, f"unit-variant:{label}",
-                f"{variant!r}; variants present: {', '.join(sorted(present))}", col,
+                f"{variant!r}; variants present: {', '.join(sorted(present))}",
+                col, "error",
             )
+
+    check_tables(path, cm_lines, findings)
+    check_micro_and_spelling(path, code_math_masked, cjk_doc, findings)
+    total_parens = check_parentheses(
+        path, cm_lines, ref_idx, cap_idx, cjk_doc, strict_parens, allowed_parens, findings
+    )
+    check_displays(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings)
+    ref_count = check_citations_and_refs(path, cm_lines, ref_idx, findings)
+    if not cjk_doc:
+        check_acronyms(path, cm_lines, ref_idx, cap_idx, findings)
+
+    abstract_text, abs_line = extract_abstract(code_math_masked)
+    abstract_words = len(abstract_text.split()) if (abstract_text and not cjk_doc) else None
+    if abstract_words is not None and max_abstract_words is not None and abstract_words > max_abstract_words:
+        add_line_finding(
+            findings, path, abs_line, "abstract-length",
+            f"Abstract has {abstract_words} words (limit: {max_abstract_words})", 1, "error",
+        )
+
+    if not cjk_doc and max_sentence_words is not None:
+        for i in range(body_end):
+            stripped = cm_lines[i].strip()
+            if (
+                not stripped
+                or stripped.startswith(("#", "|", ">", "**Fig", "**Table", "*", "Supplementary data"))
+            ):
+                continue
+            for sent in _split_sentences(stripped):
+                wc = len(sent.split())
+                if wc >= max_sentence_words:
+                    add_line_finding(
+                        findings, path, i + 1, "long-sentence",
+                        f"{wc} words (>= {max_sentence_words}): {sent[:75]}...", 1, "warn",
+                    )
 
     if style_audit:
         findings.extend(
             run_style_audit(
                 path,
-                masked,
+                prose_masked,
+                cjk_doc=cjk_doc,
+                allowed_parens=allowed_parens,
                 extra_terms=extra_terms,
                 ignore_terms=ignore_terms,
                 ref_baseline=ref_baseline,
             )
         )
 
-    return findings
+    metrics = {
+        "path": str(path),
+        "language": "zh" if cjk_doc else "en",
+        "abstract_words": abstract_words,
+        "total_parens": total_parens,
+        "references_count": ref_count,
+        "errors": sum(1 for f in findings if f.severity == "error"),
+        "warnings": sum(1 for f in findings if f.severity == "warn"),
+    }
+    return findings, metrics
 
 
 def _extract_citations(text: str) -> Counter[str]:
@@ -756,7 +1421,6 @@ def _extract_numbers(text: str) -> Counter[str]:
     cleaned = DISPLAY_REF_RE.sub(" ", cleaned)
     counts: Counter[str] = Counter()
     for m in NUMBER_RE.finditer(cleaned):
-        # Normalize thousands separators (e.g., 1,000 -> 1000) to avoid formatting false-fails
         counts[m.group(0).replace(",", "")] += 1
     return counts
 
@@ -855,13 +1519,22 @@ def format_compare_markdown(report: dict, before_name: str, after_name: str) -> 
     return "\n".join(lines)
 
 
-def parse_unit_groups(values: list[str]) -> list[tuple[str, tuple[str, ...]]]:
+def parse_unit_groups(values: Iterable[str]) -> list[tuple[str, tuple[str, ...]]]:
     groups = []
     for value in values:
         variants = tuple(item for item in value.split("|") if item)
         if len(variants) >= 2:
             groups.append((value, variants))
     return groups
+
+
+def load_config(config_path: str | None) -> dict:
+    if not config_path:
+        return {}
+    data = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("Config file must be a JSON object")
+    return data
 
 
 def _main_compare(argv: list[str]) -> int:
@@ -888,11 +1561,21 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="text files or directories to scan, default: current directory")
+    parser.add_argument("--config", help="optional JSON config file supplying project-specific lint options")
     parser.add_argument("--count-dashes", action="store_true", help="report em-dash and double-hyphen runs")
+    parser.add_argument("--no-em-dash", action="store_true", help="flag any em-dash (—) as error")
+    parser.add_argument("--no-tilde", action="store_true", help="flag informal numeric tilde (~80) as error")
+    parser.add_argument("--strict-parens", action="store_true", help="disallow non-standard numerical/explanatory parentheticals in prose")
+    parser.add_argument("--allow-paren", action="append", default=[], metavar="TEXT", help="extra parenthetical content allowed under --strict-parens, repeatable")
+    parser.add_argument("--max-abstract-words", type=int, default=None, help="fail if English Abstract exceeds N words")
+    parser.add_argument("--max-sentence-words", type=int, default=None, help="warn on English prose sentences with >= N words")
+    parser.add_argument("--forbid", action="append", default=[], metavar="TEXT", help="project-specific forbidden literal text, repeatable")
+    parser.add_argument("--fail-on-placeholders", action="store_true", help="treat unresolved placeholders as errors (submission gate)")
+    parser.add_argument("--strict", action="store_true", help="treat all warnings as errors")
     parser.add_argument(
         "--style-audit",
         action="store_true",
-        help="report AI-style structural signals (dash clusters, parenthetical overload, symbol chains, Tier-1/2 markers, scaffolds, and cross-paragraph N-grams)",
+        help="report AI-style structural signals (dash clusters, parenthetical clusters, symbol chains, Tier-1/2 markers, scaffolds, and cross-paragraph N-grams)",
     )
     parser.add_argument("--watch", action="append", default=[], help="extra custom term to track under --style-audit")
     parser.add_argument("--ignore", action="append", default=[], help="protected term to exempt under --style-audit")
@@ -909,33 +1592,72 @@ def main(argv: list[str] | None = None) -> int:
         metavar="A|B|C",
         help="report a group when two or more supplied unit spellings occur, repeatable",
     )
-    parser.add_argument("--json", action="store_true", help="write findings as JSON")
+    parser.add_argument("--json", action="store_true", help="write findings and metrics as JSON")
     args = parser.parse_args(args_list)
 
-    findings: list[Finding] = []
-    paths = iter_paths(args.paths)
-    unit_groups = parse_unit_groups(args.unit_variants)
-    ref_baseline = build_ref_baseline(args.ref) if (args.style_audit and args.ref) else None
-    for path in paths:
-        findings.extend(
-            scan_file(
-                path,
-                unit_groups,
-                args.count_dashes,
-                args.style_audit,
-                extra_terms=args.watch,
-                ignore_terms=args.ignore,
-                ref_baseline=ref_baseline,
-            )
+    cfg = load_config(args.config)
+    count_dashes = args.count_dashes or bool(cfg.get("count_dashes", False))
+    no_em_dash = args.no_em_dash or bool(cfg.get("no_em_dash", False))
+    no_tilde = args.no_tilde or bool(cfg.get("no_tilde", False))
+    strict_parens = args.strict_parens or bool(cfg.get("strict_parens", False))
+    fail_on_placeholders = args.fail_on_placeholders or bool(cfg.get("fail_on_placeholders", False))
+    strict = args.strict or bool(cfg.get("strict", False))
+    style_audit = args.style_audit or bool(cfg.get("style_audit", False))
+    max_abstract_words = args.max_abstract_words if args.max_abstract_words is not None else cfg.get("max_abstract_words")
+    max_sentence_words = args.max_sentence_words if args.max_sentence_words is not None else cfg.get("max_sentence_words")
+    forbid_patterns = list(cfg.get("forbid", [])) + list(args.forbid)
+    allowed_parens = set(cfg.get("allowed_parens", [])) | set(args.allow_paren)
+    watch_terms = list(cfg.get("watch", [])) + list(args.watch)
+    ignore_terms = list(cfg.get("ignore", [])) + list(args.ignore)
+    ref_paths = list(cfg.get("ref", [])) + list(args.ref)
+    unit_groups = parse_unit_groups(list(cfg.get("unit_variants", [])) + list(args.unit_variants))
+
+    target_paths = iter_paths(args.paths)
+    ref_baseline = build_ref_baseline(ref_paths) if (style_audit and ref_paths) else None
+    all_findings: list[Finding] = []
+    all_metrics: list[dict] = []
+    for path in target_paths:
+        f_list, metrics = scan_file(
+            path,
+            unit_groups,
+            count_dashes=count_dashes,
+            no_em_dash=no_em_dash,
+            no_tilde=no_tilde,
+            strict_parens=strict_parens,
+            max_abstract_words=max_abstract_words,
+            max_sentence_words=max_sentence_words,
+            forbid_patterns=forbid_patterns,
+            fail_on_placeholders=fail_on_placeholders,
+            allowed_parens=allowed_parens or None,
+            style_audit=style_audit,
+            extra_terms=watch_terms,
+            ignore_terms=ignore_terms,
+            ref_baseline=ref_baseline,
         )
+        all_findings.extend(f_list)
+        all_metrics.append(metrics)
 
     if args.json:
-        print(json.dumps([asdict(item) for item in findings], ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {"metrics": all_metrics, "findings": [asdict(item) for item in all_findings]},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     else:
-        for item in findings:
-            print(f"{item.path}:{item.line}:{item.column}: {item.kind}: {item.detail}")
-        print(f"{len(findings)} finding(s) in {len(paths)} file(s)")
-    return 1 if findings else 0
+        for item in all_findings:
+            print(f"[{item.severity.upper()}] {item.path}:{item.line}:{item.column}: {item.kind}: {item.detail}")
+        for m in all_metrics:
+            abs_str = f"abstract={m['abstract_words']}w, " if m["abstract_words"] is not None else ""
+            print(
+                f"SUMMARY {m['path']} ({m['language']}): {abs_str}parens={m['total_parens']}, "
+                f"refs={m['references_count']}, errors={m['errors']}, warnings={m['warnings']}"
+            )
+
+    has_error = any(f.severity == "error" for f in all_findings)
+    has_warn = any(f.severity == "warn" for f in all_findings)
+    return 1 if (has_error or (strict and has_warn)) else 0
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-04 — Merged universal mechanical hygiene checks, --config/--strict-parens/--forbid/--allow-paren gates, and pre-delivery lint rule into manuscript_lint.py and SKILL.md alongside --style-audit and compare.
 - 2026-12-03 — Added --ref baseline comparison to manuscript_lint.py, tightened uncalibrated Tier-2 words to same-paragraph co-occurrence only, and documented AI-assisted, author-decided style-benchmark screening in reference-learning.md.
 - 2026-12-03 — Integrated Tier-1/Tier-2 style markers, trailing-participle and scaffold checks, bilingual cross-paragraph N-grams, --watch/--ignore flags, compare fidelity gate, and pre-2022 human/ESL regression tests into manuscript_lint.py.
 - 2026-12-03 — Added non-prose masking and --style-audit structural signal scanning (dash clusters, parenthetical overload, symbol chains, repeated openers/connectors, and cross-paragraph recurrence) to manuscript_lint.py.
