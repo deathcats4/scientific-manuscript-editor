@@ -1,9 +1,10 @@
 # Agent protocol for this repository
 
 This repo is the single source of truth for the `scientific-manuscript-editor`
-skill. Installed copies under `~/.agents/skills/`, `~/.codex/skills/`, and
-`~/.zcode/skills/` are deploy targets managed by `scripts/save.sh`; never edit
-an installed copy directly — edit here, then deploy.
+skill. Installed copies under `~/.agents/skills/`, `~/.codex/skills/`,
+`~/.zcode/skills/`, and `~/.gemini/config/plugins/academic-pack/skills/` are
+deploy targets managed by `scripts/save.sh`; never edit an installed copy
+directly — edit here, then deploy.
 
 ## Mandatory after any content edit
 

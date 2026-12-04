@@ -2,10 +2,11 @@
 name: scientific-manuscript-editor
 description: >-
   Draft, revise, polish, translate, or review scientific manuscript prose in
-  Chinese or English. Use for manuscript passages and sections, titles,
-  abstracts, conclusions, evidence-to-claim reasoning, citation fit,
-  reference-informed writing, academic naturalness and AI-style review, and
-  cross-manuscript consistency.
+  Chinese or English, and run mechanical/style checks across Markdown, Word
+  (.docx), and LaTeX (.tex). Use for 论文写作、论文润色、学术改稿、中英翻译、
+  去AI味/降AI腔、审稿意见修改、文献引文与图表核对, as well as manuscript passages,
+  titles, abstracts, conclusions, evidence-to-claim reasoning, citation fit,
+  reference-informed writing, naturalness review, and cross-manuscript consistency.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
   version: "1.13.0"
@@ -31,7 +32,11 @@ Planning maps and prose examples guide organization; they do not require every
 paragraph to use the same opening, sequence, or ending. Preserve a sound passage
 and honor author or journal requirements within the scientific boundaries.
 Figure and table captions follow the dedicated guidance in
-[Results](references/results.md).
+[Results](references/results.md). Whenever any edit is written to a local
+manuscript file (`.md`, `.qmd`, `.rmd`, `.txt`, `.rst`, `.tex`, or `.docx`),
+run [manuscript_lint.py](scripts/manuscript_lint.py) (with any project
+`--config` or active style flags) and resolve all errors before delivery (see
+final-check details below).
 
 ## Recover the basis and choose the depth
 

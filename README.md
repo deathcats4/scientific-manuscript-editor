@@ -181,7 +181,8 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 安装后重新启动工具，或重新加载 skills。
 
 仓库内的 `scripts/save.sh` 会把已提交版本同步到存在的 `~/.agents/skills/`、
-`~/.codex/skills/` 和 `~/.zcode/skills/` 目录。保存前需要 Python 3.9+ 和 PyYAML，
+`~/.codex/skills/`、`~/.zcode/skills/` 和
+`~/.gemini/config/plugins/academic-pack/skills/` 目录。保存前需要 Python 3.9+ 和 PyYAML，
 会检查本次待提交版本的 YAML 元数据、description 长度和本地 Markdown 链接。
 校验失败会在修改变更记录、暂存、提交和部署前停止；这些检查不评估实际写作效果。
 

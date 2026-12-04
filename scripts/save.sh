@@ -155,7 +155,8 @@ changelog_touched=0
 # deploy the committed state (never uncommitted work) to installed copies
 for dest in "$HOME/.agents/skills/scientific-manuscript-editor" \
             "$HOME/.codex/skills/scientific-manuscript-editor" \
-            "$HOME/.zcode/skills/scientific-manuscript-editor"; do
+            "$HOME/.zcode/skills/scientific-manuscript-editor" \
+            "$HOME/.gemini/config/plugins/academic-pack/skills/scientific-manuscript-editor"; do
   if [[ -d "$dest" ]]; then
     rm -rf "$dest"
     mkdir -p "$dest"
