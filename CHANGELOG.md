@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-04 — Extended manuscript_lint.py and pre-delivery lint rules to cover Word (.docx), LaTeX (.tex), and Quarto/R Markdown (.qmd/.rmd) with carrier-safe extraction and masking.
 - 2026-12-04 — Merged universal mechanical hygiene checks, --config/--strict-parens/--forbid/--allow-paren gates, and pre-delivery lint rule into manuscript_lint.py and SKILL.md alongside --style-audit and compare.
 - 2026-12-03 — Added --ref baseline comparison to manuscript_lint.py, tightened uncalibrated Tier-2 words to same-paragraph co-occurrence only, and documented AI-assisted, author-decided style-benchmark screening in reference-learning.md.
 - 2026-12-03 — Integrated Tier-1/Tier-2 style markers, trailing-participle and scaffold checks, bilingual cross-paragraph N-grams, --watch/--ignore flags, compare fidelity gate, and pre-2022 human/ESL regression tests into manuscript_lint.py.

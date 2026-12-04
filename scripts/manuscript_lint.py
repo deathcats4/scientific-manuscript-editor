@@ -1,6 +1,16 @@
 #!/usr/bin/env python3
 """Read-only manuscript hygiene scanner, AI-style auditor, and post-edit fidelity gate.
 
+Supported manuscript carriers:
+  - Markdown / Quarto / R Markdown / plain text / tabular text:
+      .md, .qmd, .rmd, .txt, .rst, .csv, .tsv
+  - LaTeX (.tex): masks preamble, % comments, math environments, tabular/bib blocks,
+      and citation/cross-reference commands; checks \\cite vs \\bibitem when an
+      inline thebibliography environment is present.
+  - Word (.docx): read-only stdlib XML extraction of body paragraphs, tables,
+      footnotes, and endnotes (skips <w:del> tracked deletions, raw field codes,
+      and reviewer comments; masks OMML equations).
+
 Modes:
   1. Default universal checks (low false-positive across disciplines):
      encoding/U+FFFD, local filesystem paths, raw equation blockquote residue,
@@ -20,8 +30,9 @@ Modes:
      trailing participle commentary, rhetorical scaffolds, and bilingual
      cross-paragraph N-gram recurrence (reports locations/rates only; never scores).
   4. compare <before> <after>:
-     Deterministic post-edit fidelity gate checking numbers, citations,
-     display refs, and advisory shifts in negation, direction, and modality.
+     Deterministic post-edit fidelity gate across any supported carriers
+     (including .docx <-> .md/.tex), checking numbers, citations, display refs,
+     and advisory shifts in negation, direction, and modality.
 """
 
 from __future__ import annotations
@@ -35,17 +46,27 @@ from pathlib import Path
 import re
 import sys
 from typing import Iterable
+import xml.etree.ElementTree as ET
+import zipfile
 
 
-TEXT_EXTENSIONS = {".md", ".txt", ".tex", ".rst", ".csv", ".tsv"}
+TEXT_EXTENSIONS = {".md", ".qmd", ".rmd", ".txt", ".tex", ".rst", ".csv", ".tsv"}
+WORD_EXTENSIONS = {".docx"}
+SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | WORD_EXTENSIONS
+UNSUPPORTED_CARRIER_EXTENSIONS = {".doc", ".pdf", ".odt", ".rtf"}
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
 
 LOCAL_PATH = re.compile(
     r"(?<![A-Za-z0-9])(?:[A-Za-z]:[\\/]|\\\\|/(?:Users|home|mnt|tmp)/)[^<>\r\n\t ]+"
 )
 EQ_RESIDUE = re.compile(r"^\s*>\s*Eq\.\s*(?:\(\s*)?\d+", re.IGNORECASE)
 DASH_RUN = re.compile(r"—+|--+")
+TEX_DASH_RUN = re.compile(r"—+|(?<!\d)--+(?!\d)")
 EM_DASH = re.compile(r"—")
-INFORMAL_TILDE = re.compile(r"(?<![A-Za-z0-9~])~\s*\d")
+INFORMAL_TILDE = re.compile(r"(?<![A-Za-z0-9~.])~\s*\d")
 
 PLACEHOLDER_PATTERNS = [
     re.compile(
@@ -103,6 +124,18 @@ DISPLAY_DOLLAR = re.compile(r"(?s)\$\$.*?\$\$")
 DISPLAY_BRACKET = re.compile(r"(?s)\\\[.*?\\\]")
 LATEX_MATH_ENV = re.compile(
     r"(?s)\\begin\{(equation\*?|align\*?|gather\*?|multline\*?|eqnarray\*?)\}.*?\\end\{\1\}"
+)
+LATEX_VERBATIM_ENV = re.compile(
+    r"(?s)\\begin\{(verbatim\*?|lstlisting|minted)\}.*?\\end\{\1\}"
+)
+LATEX_TABLE_BIB_ENV = re.compile(
+    r"(?s)\\begin\{(tabular\*?|longtable|thebibliography)\}.*?\\end\{\1\}"
+)
+LATEX_COMMENT = re.compile(r"(?m)(?<!\\)%[^\n]*")
+LATEX_META_CMD = re.compile(
+    r"\\(?:documentclass|usepackage|includegraphics|bibliographystyle|bibliography|"
+    r"newcommand|renewcommand|providecommand|hypersetup|geometry|input|include)"
+    r"\*?(?:\[[^\]]*\])?(?:\{[^}]*\})+"
 )
 INLINE_DOLLAR = re.compile(r"(?<!\\)\$(?!\s)([^\n$]*?\S)(?<!\\)\$")
 INLINE_PAREN_MATH = re.compile(r"\\\(.*?\\\)")
@@ -245,7 +278,7 @@ EN_STOPWORDS = {
     "that", "this", "these", "those", "it", "its", "into", "than", "we",
     "our", "their", "which", "when", "where", "while", "between", "across",
     "under", "within", "through", "during", "after", "before", "both", "each",
-    "ref",
+    "ref", "math",
 }
 ZH_BOUNDARY_STOP = set("的了和与及或在为是对中上下前后也并将把被由向从以而但其这那所等")
 
@@ -295,20 +328,154 @@ def iter_paths(inputs: list[str]) -> list[Path]:
         if candidate.is_file():
             paths.add(candidate)
         elif candidate.is_dir():
-            paths.update(
-                path
-                for path in candidate.rglob("*")
-                if path.is_file() and path.suffix.lower() in TEXT_EXTENSIONS
-            )
+            for path in candidate.rglob("*"):
+                if not path.is_file():
+                    continue
+                if any(part in SKIP_DIRS for part in path.parts):
+                    continue
+                if path.name.startswith("~$"):
+                    continue
+                if path.suffix.lower() in SUPPORTED_EXTENSIONS:
+                    paths.add(path)
     return sorted(paths)
 
 
-def read_text(path: Path) -> tuple[str, bool]:
+def _docx_paragraph_text(p_elem: ET.Element) -> tuple[str, str]:
+    """Return (text, style_val) for a Word <w:p> element, skipping deleted & field-code runs."""
+    style_val = ""
+    ppr = p_elem.find(f"{{{W_NS}}}pPr")
+    if ppr is not None:
+        pstyle = ppr.find(f"{{{W_NS}}}pStyle")
+        if pstyle is not None:
+            style_val = pstyle.attrib.get(f"{{{W_NS}}}val", "")
+
+    parts: list[str] = []
+
+    def walk(node: ET.Element) -> None:
+        tag = node.tag
+        if tag in {
+            f"{{{W_NS}}}del",
+            f"{{{W_NS}}}delText",
+            f"{{{W_NS}}}instrText",
+            f"{{{W_NS}}}fldData",
+            f"{{{W_NS}}}proofErr",
+            f"{{{W_NS}}}pPr",
+            f"{{{W_NS}}}rPr",
+        }:
+            return
+        if tag in {f"{{{M_NS}}}oMath", f"{{{M_NS}}}oMathPara"}:
+            parts.append(" $MATH$ ")
+            return
+        if tag == f"{{{W_NS}}}t":
+            if node.text:
+                parts.append(node.text)
+            return
+        if tag == f"{{{W_NS}}}tab":
+            parts.append(" ")
+            return
+        if tag in {f"{{{W_NS}}}br", f"{{{W_NS}}}cr"}:
+            parts.append("\n")
+            return
+        if tag == f"{{{W_NS}}}noBreakHyphen":
+            parts.append("-")
+            return
+        for child in node:
+            walk(child)
+
+    walk(p_elem)
+    text = re.sub(r"[ \t]+", " ", "".join(parts)).strip()
+    return text, style_val
+
+
+def _format_docx_paragraph(text: str, style_val: str) -> str:
+    if not text:
+        return ""
+    low_style = style_val.lower()
+    low_text = text.strip().rstrip(":：").lower()
+    if low_text in {"abstract", "摘要", "references", "参考文献", "figure captions", "图题"}:
+        return text if text.startswith("#") else f"## {text}"
+    if low_style == "title" and not text.startswith("#"):
+        return f"# {text}"
+    m_head = re.match(r"(?:heading|标题)\s*([1-6])$", low_style)
+    if m_head and not text.startswith("#"):
+        level = int(m_head.group(1))
+        return f"{'#' * level} {text}"
+    return text
+
+
+def _extract_docx_text(path: Path) -> tuple[str, str | None]:
+    """Read-only extraction of paragraphs, tables, footnotes, and endnotes from a .docx file."""
+    try:
+        with zipfile.ZipFile(path, "r") as zf:
+            if "word/document.xml" not in zf.namelist():
+                return "", "invalid .docx archive: missing word/document.xml"
+            doc_root = ET.fromstring(zf.read("word/document.xml"))
+            blocks: list[str] = []
+            body = doc_root.find(f"{{{W_NS}}}body")
+            if body is not None:
+                for child in body:
+                    if child.tag == f"{{{W_NS}}}p":
+                        ptext, style_val = _docx_paragraph_text(child)
+                        formatted = _format_docx_paragraph(ptext, style_val)
+                        if formatted:
+                            blocks.append(formatted)
+                    elif child.tag == f"{{{W_NS}}}tbl":
+                        tbl_lines: list[str] = []
+                        for tr in child.findall(f"{{{W_NS}}}tr"):
+                            cells: list[str] = []
+                            for tc in tr.findall(f"{{{W_NS}}}tc"):
+                                cell_parts = [
+                                    _docx_paragraph_text(p)[0]
+                                    for p in tc.findall(f"{{{W_NS}}}p")
+                                ]
+                                cell_txt = " ".join(part for part in cell_parts if part).replace("|", "/")
+                                cells.append(cell_txt)
+                            if cells:
+                                tbl_lines.append("| " + " | ".join(cells) + " |")
+                        if tbl_lines:
+                            blocks.append("\n".join(tbl_lines))
+
+            for part_name, tag_name, heading in (
+                ("word/footnotes.xml", f"{{{W_NS}}}footnote", "## Footnotes"),
+                ("word/endnotes.xml", f"{{{W_NS}}}endnote", "## Endnotes"),
+            ):
+                if part_name not in zf.namelist():
+                    continue
+                notes_root = ET.fromstring(zf.read(part_name))
+                note_lines: list[str] = []
+                for note in notes_root.findall(tag_name):
+                    ntype = note.attrib.get(f"{{{W_NS}}}type", "")
+                    nid = note.attrib.get(f"{{{W_NS}}}id", "")
+                    if ntype in {"separator", "continuationSeparator"} or nid in {"-1", "0"}:
+                        continue
+                    paras = [_docx_paragraph_text(p)[0] for p in note.findall(f"{{{W_NS}}}p")]
+                    joined = " ".join(p for p in paras if p)
+                    if joined:
+                        note_lines.append(joined)
+                if note_lines:
+                    blocks.append(heading)
+                    blocks.extend(note_lines)
+
+            return "\n\n".join(blocks), None
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, OSError) as exc:
+        return "", f"cannot read .docx carrier: {exc}"
+
+
+def read_text(path: Path) -> tuple[str, str | None]:
+    """Read text from supported carriers, returning (text, error_message_if_any)."""
+    suffix = path.suffix.lower()
+    if suffix in WORD_EXTENSIONS:
+        return _extract_docx_text(path)
+    if suffix in UNSUPPORTED_CARRIER_EXTENSIONS:
+        return "", (
+            f"unsupported binary/external carrier '{suffix}'; "
+            "convert or export to .docx, .md, .tex, or .txt to scan"
+        )
     data = path.read_bytes()
     try:
-        return data.decode("utf-8-sig"), False
+        return data.decode("utf-8-sig"), None
     except UnicodeDecodeError:
-        return data.decode("utf-8-sig", errors="replace"), True
+        return data.decode("utf-8-sig", errors="replace"), "encoding: file is not valid UTF-8"
 
 
 def add_line_finding(
@@ -334,14 +501,22 @@ def _dummy_token(match: re.Match[str]) -> str:
     return "REF" + " " * (len(text) - 3)
 
 
-def mask_code_and_math(text: str) -> str:
-    """Replace frontmatter, fenced code, math, inline code, and URLs while keeping offsets."""
+def mask_code_and_math(text: str, is_tex: bool = False) -> str:
+    """Replace frontmatter, fenced code, math, comments/preamble (TeX), inline code, and URLs."""
     masked = text
     if masked.startswith("---\n") or masked.startswith("---\r\n"):
         end_fm = re.search(r"(?m)^---\s*$", masked[3:])
         if end_fm:
             end_idx = 3 + end_fm.end()
             masked = "".join("\n" if ch == "\n" else " " for ch in masked[:end_idx]) + masked[end_idx:]
+
+    if is_tex:
+        begin_doc = re.search(r"\\begin\{document\}", masked)
+        if begin_doc:
+            pre_end = begin_doc.end()
+            masked = "".join("\n" if ch == "\n" else " " for ch in masked[:pre_end]) + masked[pre_end:]
+        for pattern in (LATEX_VERBATIM_ENV, LATEX_COMMENT, LATEX_META_CMD):
+            masked = pattern.sub(_blank_preserving_newlines, masked)
 
     for pattern in (
         FENCE_BLOCK,
@@ -357,9 +532,11 @@ def mask_code_and_math(text: str) -> str:
     return masked
 
 
-def mask_prose(text: str, mask_headings_and_quotes: bool = False) -> str:
+def mask_prose(text: str, mask_headings_and_quotes: bool = False, is_tex: bool = False) -> str:
     """Replace non-prose regions with spaces while keeping line/column offsets exact."""
-    masked = mask_code_and_math(text)
+    masked = mask_code_and_math(text, is_tex=is_tex)
+    if is_tex:
+        masked = LATEX_TABLE_BIB_ENV.sub(_blank_preserving_newlines, masked)
 
     lines = masked.splitlines(keepends=True)
     for idx, line in enumerate(lines):
@@ -371,6 +548,11 @@ def mask_prose(text: str, mask_headings_and_quotes: bool = False) -> str:
                 or stripped.startswith(">")
                 or bool(re.fullmatch(r"[-*_]{3,}\s*", stripped))
             )
+            if is_tex and stripped.startswith("\\") and re.match(
+                r"^\\(?:section|subsection|subsubsection|chapter|paragraph|begin\{|end\{)",
+                stripped,
+            ):
+                is_non_prose_line = True
         if is_non_prose_line:
             lines[idx] = "".join("\n" if ch in ("\r", "\n") else " " for ch in line)
     masked = "".join(lines)
@@ -398,9 +580,15 @@ def split_sections(lines: list[str]) -> tuple[int, int]:
     cap_idx = len(lines)
     for i, line in enumerate(lines):
         stripped = line.strip()
-        if ref_idx == len(lines) and re.match(r"^##\s+(?:References|参考文献)\b", stripped, re.IGNORECASE):
+        if ref_idx == len(lines) and (
+            re.match(r"^##\s+(?:References|参考文献)\b", stripped, re.IGNORECASE)
+            or re.match(r"^\\(?:section|chapter)\*?\{(?:References|Bibliography|参考文献)\}", stripped, re.IGNORECASE)
+            or re.match(r"^\\begin\{thebibliography\}", stripped)
+        ):
             ref_idx = i
-        if cap_idx == len(lines) and re.match(r"^##\s+(?:FIGURE CAPTIONS|Figure Captions|图题)\b", stripped, re.IGNORECASE):
+        if cap_idx == len(lines) and re.match(
+            r"^##\s+(?:FIGURE CAPTIONS|Figure Captions|图题)\b", stripped, re.IGNORECASE
+        ):
             cap_idx = i
     return ref_idx, cap_idx
 
@@ -408,10 +596,16 @@ def split_sections(lines: list[str]) -> tuple[int, int]:
 def extract_abstract(text: str) -> tuple[str | None, int]:
     """Return (abstract_text, start_line_1based)."""
     m = re.search(
-        r"^##\s+(?:Abstract|摘要)\s*\n+(.+?)(?=\n+\*\*(?:Keywords|关键词)|\n+##\s)",
+        r"^##\s+(?:Abstract|摘要)\s*\n+(.+?)(?=\n+\*\*(?:Keywords|关键词)|\n+##\s|\Z)",
         text,
         re.MULTILINE | re.DOTALL | re.IGNORECASE,
     )
+    if not m:
+        m = re.search(
+            r"\\begin\{abstract\}\s*\n?(.+?)\\end\{abstract\}",
+            text,
+            re.DOTALL,
+        )
     if not m:
         return None, 1
     line_no = text.count("\n", 0, m.start(1)) + 1
@@ -443,7 +637,7 @@ def is_standard_en_paren(
     if c == "REF" or re.search(r"\b(?:18|19|20)\d{2}[a-z]?\b", c):
         return True
     if re.match(
-        r"^(?:Figs?\.|Figures?|Tables?|Supplementary\s+Tables?|Supplementary\s+Figs?\.?|Eqs?\.|Equations?|Sections?|Appendix)(?=\s|$)",
+        r"^(?:Figs?\.|Figures?|Tables?|Supplementary\s+Tables?|Supplementary\s+Figs?\.?|Eqs?\.|Equations?|Sections?|Appendix)(?=\s|~|$)",
         c,
     ):
         return True
@@ -514,7 +708,11 @@ def check_parentheses(
     for i in range(end_body):
         line = lines[i]
         stripped = line.strip()
-        if not stripped or stripped.startswith(("#", "|", ">", "```", "^{")) or _is_header_or_meta_line(line):
+        if (
+            not stripped
+            or stripped.startswith(("#", "|", ">", "```", "^{", "\\"))
+            or _is_header_or_meta_line(line)
+        ):
             continue
 
         matches = list(paren_re.finditer(line))
@@ -603,7 +801,7 @@ def check_displays(
 
     caption_figs: dict[int, tuple[int, set[str]]] = {}
     if cap_idx < len(lines):
-        cap_re = re.compile(r"^\*\*(?:Fig\.|Figure|图)\s*(\d+)\.\*\*")
+        cap_re = re.compile(r"^(?:\*\*)?(?:Fig\.|Figure|图)\s*(\d+)\s*[.:：]?(?:\*\*)?[.:：]?(?:\s|$)")
         for idx in range(cap_idx, len(lines)):
             m = cap_re.match(lines[idx].strip())
             if m:
@@ -678,14 +876,62 @@ def normalize_surname(name: str) -> str:
     return cleaned.lower()
 
 
+def _check_tex_thebibliography(
+    path: Path, lines: list[str], ref_idx: int, findings: list[Finding]
+) -> int:
+    bibitems: dict[str, int] = {}
+    bibitem_re = re.compile(r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}")
+    for idx in range(ref_idx, len(lines)):
+        for m in bibitem_re.finditer(lines[idx]):
+            key = m.group(1).strip()
+            if key in bibitems:
+                add_line_finding(
+                    findings, path, idx + 1, "ref-duplicate",
+                    f"duplicate \\bibitem key '{key}'", 1, "error",
+                )
+            elif key:
+                bibitems[key] = idx + 1
+        if "\\end{thebibliography}" in lines[idx]:
+            break
+
+    if not bibitems:
+        return 0
+
+    cited_keys: dict[str, int] = {}
+    for ln_idx, line in enumerate(lines[:ref_idx], start=1):
+        for m in LATEX_CITE_KEYS_RE.finditer(line):
+            for raw_k in m.group(1).split(","):
+                k = raw_k.strip()
+                if k:
+                    cited_keys.setdefault(k, ln_idx)
+
+    for k, ln in cited_keys.items():
+        if k not in bibitems:
+            add_line_finding(
+                findings, path, ln, "citation-missing-ref",
+                f"\\cite{{{k}}} not found in thebibliography", 1, "error",
+            )
+    for k, ln in bibitems.items():
+        if k not in cited_keys:
+            add_line_finding(
+                findings, path, ln, "ref-uncited",
+                f"\\bibitem{{{k}}} is not cited in body", 1, "error",
+            )
+    return len(bibitems)
+
+
 def check_citations_and_refs(
     path: Path,
     lines: list[str],
     ref_idx: int,
     findings: list[Finding],
+    is_tex: bool = False,
 ) -> int:
     if ref_idx >= len(lines):
         return 0
+
+    if is_tex and any("\\bibitem" in ln for ln in lines[ref_idx:]):
+        return _check_tex_thebibliography(path, lines, ref_idx, findings)
 
     ref_end = len(lines)
     for idx in range(ref_idx + 1, len(lines)):
@@ -811,20 +1057,35 @@ def check_citations_and_refs(
     return ref_count
 
 
+def _find_body_start_for_acronyms(lines: list[str], body_end: int) -> int:
+    for i, line in enumerate(lines[:body_end]):
+        if re.match(r"^##\s+1\.", line.strip()) or re.match(r"^\\section\*?\{1\.?", line.strip()):
+            return i
+    in_abstract = False
+    for i, line in enumerate(lines[:body_end]):
+        stripped = line.strip()
+        if re.match(r"^##\s+(?:Abstract|摘要)\b", stripped, re.IGNORECASE) or "\\begin{abstract}" in stripped:
+            in_abstract = True
+            continue
+        if in_abstract and (
+            stripped.startswith("## ")
+            or re.match(r"^\\(?:section|chapter)", stripped)
+            or "\\end{abstract}" in stripped
+        ):
+            return i + (1 if "\\end{abstract}" in stripped else 0)
+    return 0
+
+
 def check_acronyms(path: Path, lines: list[str], ref_idx: int, cap_idx: int, findings: list[Finding]) -> None:
     """Check acronyms explicitly defined via 'Full Phrase (ACR)' in main English body."""
     body_end = min(ref_idx, cap_idx)
-    body_start = 0
-    for i, line in enumerate(lines[:body_end]):
-        if re.match(r"^##\s+1\.", line.strip()):
-            body_start = i
-            break
+    body_start = _find_body_start_for_acronyms(lines, body_end)
 
     def_re = re.compile(r"\b[A-Za-z][A-Za-z0-9\-]+\s+\(([A-Z]{2,8}(?:-[A-Z]{2,5})?)\)")
     defs: dict[str, list[tuple[int, int]]] = defaultdict(list)
     for i in range(body_start, body_end):
         stripped = lines[i].strip()
-        if not stripped or stripped.startswith(("#", "|", ">")):
+        if not stripped or stripped.startswith(("#", "|", ">", "\\")):
             continue
         for m in def_re.finditer(stripped):
             acr = m.group(1)
@@ -843,7 +1104,7 @@ def check_acronyms(path: Path, lines: list[str], ref_idx: int, cap_idx: int, fin
         use_re = re.compile(rf"\b{re.escape(acr)}\b")
         for i in range(body_start, first_def_line):
             stripped = lines[i].strip()
-            if not stripped or stripped.startswith(("#", "|", ">")):
+            if not stripped or stripped.startswith(("#", "|", ">", "\\")):
                 continue
             prefix = stripped[: max(0, first_def_col - 1)] if (i + 1 == first_def_line) else stripped
             if use_re.search(prefix):
@@ -872,7 +1133,7 @@ def check_micro_and_spelling(path: Path, text: str, cjk_doc: bool, findings: lis
     if cjk_doc:
         return
 
-    body = re.split(r"(?m)^##\s+References\b", text, maxsplit=1)[0]
+    body = re.split(r"(?m)^##\s+References\b|^\\begin\{thebibliography\}", text, maxsplit=1)[0]
     for us, uk in US_UK_PAIRS:
         has_us = re.search(rf"\b{us}\b", body, re.IGNORECASE)
         has_uk = re.search(rf"\b{uk}\b", body, re.IGNORECASE)
@@ -922,8 +1183,11 @@ def build_ref_baseline(ref_inputs: list[str]) -> dict[str, object] | None:
     counts: Counter[str] = Counter()
 
     for rpath in ref_paths:
-        text, _ = read_text(rpath)
-        masked = mask_prose(text, mask_headings_and_quotes=True)
+        text, err = read_text(rpath)
+        if not text:
+            continue
+        is_tex = rpath.suffix.lower() == ".tex"
+        masked = mask_prose(text, mask_headings_and_quotes=True, is_tex=is_tex)
         en_w, zh_c = _prose_scale(masked)
         total_en += en_w
         total_zh += zh_c
@@ -955,11 +1219,13 @@ def run_style_audit(
     extra_terms: list[str] | None = None,
     ignore_terms: list[str] | None = None,
     ref_baseline: dict[str, object] | None = None,
+    is_tex: bool = False,
 ) -> list[Finding]:
     """Advisory scan for AI-style structural signals on masked prose."""
     findings: list[Finding] = []
     ignored = {t.strip().lower() for t in (ignore_terms or []) if t.strip()}
     paragraphs = _split_paragraphs_with_offsets(masked)
+    dash_pat = TEX_DASH_RUN if is_tex else DASH_RUN
 
     connector_hits: dict[str, list[tuple[int, int]]] = defaultdict(list)
     verb_hits: dict[str, list[tuple[int, int]]] = defaultdict(list)
@@ -999,7 +1265,7 @@ def run_style_audit(
         para_style_markers: list[str] = []
 
         # 1. Dash clustering per paragraph
-        dash_matches = list(DASH_RUN.finditer(para))
+        dash_matches = list(dash_pat.finditer(para))
         if len(dash_matches) >= 2:
             line, col = _offset_to_line_col(masked, p_start + dash_matches[0].start())
             add_line_finding(
@@ -1008,7 +1274,7 @@ def run_style_audit(
                 col, "warn",
             )
 
-        # 2. Paragraph-level parenthetical clustering (reuses universal standard-paren rules)
+        # 2. Paragraph-level parenthetical clustering
         substantive_parens = 0
         for p_line_text in para.splitlines():
             if _is_header_or_meta_line(p_line_text):
@@ -1058,7 +1324,6 @@ def run_style_audit(
                 line, col = _offset_to_line_col(masked, p_start + m.start())
                 add_line_finding(findings, path, line, "author-watch", m.group(0), col, "warn")
 
-        # Collect Tier-2 style words (silent on isolated single use)
         for label, regex in tier2_compiled:
             for m in regex.finditer(para):
                 if m.group(0).lower() in ignored:
@@ -1111,7 +1376,10 @@ def run_style_audit(
             for m in re.finditer(pat_v, lower_para if label.isascii() else para):
                 verb_hits[label].append(_offset_to_line_col(masked, p_start + m.start()))
 
-        en_tokens = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z\-']+", para) if w.lower() != "ref"]
+        en_tokens = [
+            w.lower() for w in re.findall(r"[A-Za-z][A-Za-z\-']+", para)
+            if w.lower() not in {"ref", "math"}
+        ]
         for n in (2, 3, 4):
             for i in range(len(en_tokens) - n + 1):
                 gram = en_tokens[i : i + n]
@@ -1237,15 +1505,32 @@ def scan_file(
     ignore_terms: list[str] | None = None,
     ref_baseline: dict[str, object] | None = None,
 ) -> tuple[list[Finding], dict]:
-    text, decode_error = read_text(path)
+    suffix = path.suffix.lower()
+    is_docx = suffix in WORD_EXTENSIONS
+    is_tex = suffix == ".tex"
+
+    text, read_error = read_text(path)
     findings: list[Finding] = []
-    if decode_error:
-        add_line_finding(findings, path, 1, "encoding", "file is not valid UTF-8", 1, "error")
+    if read_error:
+        kind = "encoding" if read_error.startswith("encoding:") else "carrier-read-error"
+        add_line_finding(findings, path, 1, kind, read_error, 1, "error")
+        if not text:
+            metrics = {
+                "path": str(path),
+                "carrier": suffix.lstrip(".") or "text",
+                "language": "unknown",
+                "abstract_words": None,
+                "total_parens": 0,
+                "references_count": 0,
+                "errors": 1,
+                "warnings": 0,
+            }
+            return findings, metrics
 
     raw_lines = text.splitlines()
-    code_math_masked = mask_code_and_math(text)
+    code_math_masked = mask_code_and_math(text, is_tex=is_tex)
     cm_lines = code_math_masked.splitlines()
-    prose_masked = mask_prose(text, mask_headings_and_quotes=style_audit)
+    prose_masked = mask_prose(text, mask_headings_and_quotes=style_audit, is_tex=is_tex)
     pm_lines = prose_masked.splitlines()
 
     cjk_doc = is_cjk_dominant(prose_masked or text)
@@ -1309,8 +1594,9 @@ def scan_file(
                 )
 
     if count_dashes:
+        dash_pat = TEX_DASH_RUN if is_tex else DASH_RUN
         for line_number, pm_line in enumerate(pm_lines, start=1):
-            runs = DASH_RUN.findall(pm_line)
+            runs = dash_pat.findall(pm_line)
             if runs:
                 add_line_finding(
                     findings, path, line_number, "dash-count",
@@ -1334,13 +1620,14 @@ def scan_file(
                 col, "error",
             )
 
-    check_tables(path, cm_lines, findings)
+    if not is_docx and not is_tex:
+        check_tables(path, cm_lines, findings)
     check_micro_and_spelling(path, code_math_masked, cjk_doc, findings)
     total_parens = check_parentheses(
         path, cm_lines, ref_idx, cap_idx, cjk_doc, strict_parens, allowed_parens, findings
     )
     check_displays(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings)
-    ref_count = check_citations_and_refs(path, cm_lines, ref_idx, findings)
+    ref_count = check_citations_and_refs(path, cm_lines, ref_idx, findings, is_tex=is_tex)
     if not cjk_doc:
         check_acronyms(path, cm_lines, ref_idx, cap_idx, findings)
 
@@ -1357,7 +1644,7 @@ def scan_file(
             stripped = cm_lines[i].strip()
             if (
                 not stripped
-                or stripped.startswith(("#", "|", ">", "**Fig", "**Table", "*", "Supplementary data"))
+                or stripped.startswith(("#", "|", ">", "**Fig", "**Table", "*", "Supplementary data", "\\"))
             ):
                 continue
             for sent in _split_sentences(stripped):
@@ -1378,11 +1665,13 @@ def scan_file(
                 extra_terms=extra_terms,
                 ignore_terms=ignore_terms,
                 ref_baseline=ref_baseline,
+                is_tex=is_tex,
             )
         )
 
     metrics = {
         "path": str(path),
+        "carrier": suffix.lstrip(".") or "text",
         "language": "zh" if cjk_doc else "en",
         "abstract_words": abstract_words,
         "total_parens": total_parens,
@@ -1431,9 +1720,14 @@ def _counter_diff(before: Counter[str], after: Counter[str]) -> tuple[dict[str, 
     return missing, added
 
 
-def run_compare(before_text: str, after_text: str) -> dict:
-    b_prose = mask_prose(before_text, mask_headings_and_quotes=True)
-    a_prose = mask_prose(after_text, mask_headings_and_quotes=True)
+def run_compare(
+    before_text: str,
+    after_text: str,
+    before_is_tex: bool = False,
+    after_is_tex: bool = False,
+) -> dict:
+    b_prose = mask_prose(before_text, mask_headings_and_quotes=True, is_tex=before_is_tex)
+    a_prose = mask_prose(after_text, mask_headings_and_quotes=True, is_tex=after_is_tex)
 
     num_missing, num_added = _counter_diff(_extract_numbers(before_text), _extract_numbers(after_text))
     cite_missing, cite_added = _counter_diff(_extract_citations(before_text), _extract_citations(after_text))
@@ -1544,9 +1838,21 @@ def _main_compare(argv: list[str]) -> int:
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
 
-    before_text, _ = read_text(Path(args.before))
-    after_text, _ = read_text(Path(args.after))
-    report = run_compare(before_text, after_text)
+    before_path = Path(args.before)
+    after_path = Path(args.after)
+    before_text, b_err = read_text(before_path)
+    after_text, a_err = read_text(after_path)
+    if (b_err and not before_text) or (a_err and not after_text):
+        msg = b_err or a_err or "unable to read file"
+        print(f"compare error: {msg}", file=sys.stderr)
+        return 1
+
+    report = run_compare(
+        before_text,
+        after_text,
+        before_is_tex=before_path.suffix.lower() == ".tex",
+        after_is_tex=after_path.suffix.lower() == ".tex",
+    )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
@@ -1651,7 +1957,7 @@ def main(argv: list[str] | None = None) -> int:
         for m in all_metrics:
             abs_str = f"abstract={m['abstract_words']}w, " if m["abstract_words"] is not None else ""
             print(
-                f"SUMMARY {m['path']} ({m['language']}): {abs_str}parens={m['total_parens']}, "
+                f"SUMMARY {m['path']} ({m['carrier']}/{m['language']}): {abs_str}parens={m['total_parens']}, "
                 f"refs={m['references_count']}, errors={m['errors']}, warnings={m['warnings']}"
             )
 

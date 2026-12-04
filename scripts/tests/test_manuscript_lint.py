@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import manuscript_lint as ml
@@ -291,6 +292,97 @@ Porosity differs (6.32 vol% vs. 13.09 area%) with ~80 vol% quartz—plus coffini
         self.assertTrue(cfg["strict_parens"])
         self.assertEqual(["coffinite"], cfg["forbid"])
         self.assertEqual(["3D Micro-CT"], cfg["allowed_parens"])
+
+    def _write_minimal_docx(self, name: str, document_xml: str, footnotes_xml: str | None = None) -> Path:
+        path = self.root / name
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr("[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>')
+            zf.writestr("word/document.xml", document_xml)
+            if footnotes_xml is not None:
+                zf.writestr("word/footnotes.xml", footnotes_xml)
+        return path
+
+    def test_docx_extraction_skips_del_field_codes_omath_and_lock_files(self):
+        doc_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
+  <w:body>
+    <w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Abstract</w:t></w:r></w:p>
+    <w:p>
+      <w:r><w:t>Porosity reached 14.5 vol% (Smith, 2020) while </w:t></w:r>
+      <w:del><w:r><w:delText>this study delves into old deleted prose (long; semicolon; deleted aside) and</w:delText></w:r></w:del>
+      <w:r><w:instrText> ADDIN ZOTERO_ITEM CSL_CITATION {"raw":"C:\\\\temp\\\\secret.txt"} </w:instrText></w:r>
+      <m:oMath><m:r><m:t>M(A-&gt;B)</m:t></m:r></m:oMath>
+      <w:r><w:t> remained stable (Fig. 1).</w:t></w:r>
+    </w:p>
+    <w:tbl>
+      <w:tr><w:tc><w:p><w:r><w:t>Col A</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Col B</w:t></w:r></w:p></w:tc></w:tr>
+      <w:tr><w:tc><w:p><w:r><w:t>Merged row</w:t></w:r></w:p></w:tc></w:tr>
+    </w:tbl>
+    <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>References</w:t></w:r></w:p>
+    <w:p><w:r><w:t>Smith, A., 2020. Pore flow. Journal 1, 1-10.</w:t></w:r></w:p>
+    <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Figure Captions</w:t></w:r></w:p>
+    <w:p><w:r><w:t>Fig. 1. Overview profile.</w:t></w:r></w:p>
+  </w:body>
+</w:document>"""
+        foot_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:t>---</w:t></w:r></w:p></w:footnote>
+  <w:footnote w:id="1"><w:p><w:r><w:t>Measurement note.</w:t></w:r></w:p></w:footnote>
+</w:footnotes>"""
+        docx_path = self._write_minimal_docx("paper.docx", doc_xml, foot_xml)
+        # Lock file ~$paper.docx should be ignored when scanning directory
+        (self.root / "~$paper.docx").write_bytes(b"not a zip")
+
+        paths = ml.iter_paths([str(self.root)])
+        self.assertEqual([docx_path], paths)
+
+        findings, metrics = ml.scan_file(docx_path, [], strict_parens=True, style_audit=True)
+        self.assertEqual([], findings)
+        self.assertEqual("docx", metrics["carrier"])
+        self.assertEqual(1, metrics["references_count"])
+
+        # Compare .docx against modified text detects dropped number
+        cmp_res = ml.run_compare(ml.read_text(docx_path)[0], "Porosity reached 15.0 vol% (Smith, 2020) (Fig. 1).")
+        self.assertFalse(cmp_res["hard_gate_passed"])
+        self.assertIn("14.5", cmp_res["hard_checks"]["numbers"]["missing"])
+
+    def test_tex_and_qmd_carriers_and_unsupported_error(self):
+        tex_path = self.write_doc(
+            "paper.tex",
+            r"""\documentclass{article}
+\usepackage[utf8]{inputenc}
+\newcommand{\myterm}{A -> B -> C}
+\begin{document}
+\begin{abstract}
+Porosity reached 14.5 vol\% across pages 10--20 (Fig.~\ref{fig:1}).
+\end{abstract}
+% Old comment with delve and (a; b; c; d; e; f) and 中文逗号，
+Porosity remained stable in Table~1 \cite{smith2020}.
+\begin{thebibliography}{9}
+\bibitem{smith2020} Smith, 2020.
+\bibitem{unused2021} Unused, 2021.
+\end{thebibliography}
+\end{document}
+""",
+        )
+        findings, metrics = ml.scan_file(
+            tex_path, [], count_dashes=True, no_tilde=True, strict_parens=True, style_audit=True
+        )
+        kinds = {f.kind for f in findings}
+        self.assertEqual({"ref-uncited"}, kinds)
+        self.assertEqual("tex", metrics["carrier"])
+
+        qmd_path = self.write_doc(
+            "analysis.qmd",
+            "---\ntitle: Quarto Draft\n---\n\n```{r}\nx <- 1 -- 2\n```\n\nPorosity remained steady.\n",
+        )
+        self.assertIn(qmd_path, ml.iter_paths([str(self.root)]))
+        self.assertEqual([], ml.scan_file(qmd_path, [], count_dashes=True, style_audit=True)[0])
+
+        doc_legacy = self.write_doc("legacy.doc", "binary")
+        legacy_findings, _ = ml.scan_file(doc_legacy, [])
+        self.assertEqual("carrier-read-error", legacy_findings[0].kind)
 
 
 if __name__ == "__main__":

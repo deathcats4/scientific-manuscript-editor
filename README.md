@@ -187,11 +187,13 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 
 ### 机械卫生扫描
 
-需要对稿件做只读的机械体检、文风信号扫描或改后保真核验时，可以运行 [manuscript_lint.py](scripts/manuscript_lint.py)：
+需要对稿件做只读的机械体检、文风信号扫描或改后保真核验时，可以运行 [manuscript_lint.py](scripts/manuscript_lint.py)。脚本支持 `.md`、`.qmd`、`.rmd`、`.txt`、`.rst`、`.tex` 与 `.docx`（自动跳过 Word 临时锁文件 `~$*.docx`）：
 
 ```powershell
-# 1) 默认跨学科通用硬检查（占位符、本地路径、中英文标点混用、微米符号分裂、英美拼写混用、表格列数、图表与参考文献双向匹配、缩写先用后定义、重度括号过载）
+# 1) 默认跨学科通用硬检查（支持 Markdown/文本、LaTeX 与 Word .docx）
 python scripts/manuscript_lint.py manuscript.md
+python scripts/manuscript_lint.py manuscript.docx
+python scripts/manuscript_lint.py manuscript.tex
 
 # 2) 叠加期刊与作者风格开关，或读取单篇论文的项目配置文件
 python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
@@ -203,8 +205,10 @@ python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
   --ref references_selected/ `
   --ignore robust
 
-# 4) 改后保真门控（硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
-python scripts/manuscript_lint.py compare before.md after.md
+# 4) 改后保真门控（支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
+python scripts/manuscript_lint.py compare before.docx after.docx
 ```
+
+不同载体的读取范围：对 `.docx` 仅做只读 XML 提取（读取正文段落、表格、脚注与尾注，自动跳过修订删除 `<w:del>`、域指令代码和审阅批注，并将公式占位以免误报，不会修改原文件，也不在合并单元格表格上误报列数）；对 `.tex` 会自动屏蔽 `\begin{document}` 前的导言区、`%` 注释、公式环境与引用命令，若文内含 `\begin{thebibliography}` 还会核对 `\cite` 与 `\bibitem` 一一对应（外部 `.bib` 需由 TeX 工具链编译核对）；`.doc`、`.pdf`、`.odt`、`.rtf` 等非直接支持格式需先导出为 `.docx` / `.md` / `.txt` 再扫描。
 
 扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref` 时按千词/千字归一化频率过滤参考稿中同样常见的词汇并标出异常暴增项，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。
