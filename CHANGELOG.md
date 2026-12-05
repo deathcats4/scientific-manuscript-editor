@@ -4,6 +4,10 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
+## Unreleased
+
+- 2026-12-05 — Broadened style-audit reporting-verb clustering to match all 'consistent with' variants without requiring 'is'.
+
 ## 1.14.0 — 2026-12-05
 
 - 2026-12-05 — Tightened default prose hygiene (avoid em-dashes, decorative bold, and unsolicited self-undermining), elevated --style-audit and compare to routine checks, added a newcomer capability guide in README, and fixed manuscript_lint.py Windows encoding, CJK n-gram, CRediT exemption, and compare citation-year bugs.

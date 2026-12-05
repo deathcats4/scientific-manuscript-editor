@@ -86,6 +86,19 @@ class ManuscriptLintTests(unittest.TestCase):
         self.assertIn("phrase-recurrence", kinds)
         self.assertIn("reporting-verb-cluster", kinds)
 
+    def test_style_audit_detects_consistent_with_variants(self):
+        text = (
+            "The phase boundary shifted, consistent with earlier observations.\n\n"
+            "Consistent with field constraints, the pore network remained connected.\n\n"
+            "This mineral assemblage is consistent with reducing conditions.\n"
+        )
+        findings = self._scan(text, style_audit=True)
+        clusters = [f for f in findings if f.kind == "reporting-verb-cluster"]
+        self.assertTrue(
+            any("'consistent with' appears 3 times" in f.detail for f in clusters),
+            clusters,
+        )
+
     def test_default_mode_without_style_audit_stays_mechanical_only(self):
         text = (
             "The reaction—which occurred at 150 C—proceeded rapidly.\n"

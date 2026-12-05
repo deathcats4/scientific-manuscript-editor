@@ -193,7 +193,7 @@ REPORTING_VERBS: tuple[tuple[str, str], ...] = (
     ("reveal", r"\breveals?\b"),
     ("suggest", r"\bsuggests?\b"),
     ("indicate", r"\bindicates?\b"),
-    ("is consistent with", r"\bis consistent with\b"),
+    ("consistent with", r"\bconsistent with\b"),
     ("表明", "表明"),
     ("揭示", "揭示"),
     ("凸显", "凸显"),
