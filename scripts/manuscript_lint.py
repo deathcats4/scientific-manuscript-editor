@@ -142,9 +142,22 @@ INLINE_PAREN_MATH = re.compile(r"\\\(.*?\\\)")
 INLINE_CODE = re.compile(r"`[^`\n]+`")
 LATEX_REF_CMD = re.compile(r"\\(?:cite[a-z]*|ref|eqref|autoref|cref|label)\*?(?:\[[^\]]*\])?\{[^}]*\}")
 PAREN_CITE_RE = re.compile(
-    r"\((?:[^()\n]{0,40}?(?:et al\.|[A-Z][a-zA-Z\-]+)\s*,?\s*(?:19|20)\d{2}[a-z]?"
-    r"(?:\s*;\s*[^()\n]{0,40}?(?:19|20)\d{2}[a-z]?)*)\)"
+    r"[（(](?:[^()（）\u4e00-\u9fff\n]{0,40}?(?:et al\.|[A-Z][a-zA-Z\-]+)\s*,?\s*(?:18|19|20)\d{2}[a-z]?"
+    r"(?:\s*[;；]\s*[^()（）\u4e00-\u9fff\n]{0,45}?(?:18|19|20)\d{2}[a-z]?)*)[）)]"
 )
+AUTHOR_YEAR_CITE_RE = re.compile(
+    r"\b([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+and\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?)"
+    r"(?:\s*,|\s*[（(])\s*((?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:18|19|20)\d{2}[a-z]?)*)"
+)
+NON_AUTHOR_CAPS = {
+    "january", "february", "march", "april", "may", "june", "july",
+    "august", "september", "october", "november", "december",
+    "table", "fig", "figure", "section", "zone", "phase", "stage",
+    "sample", "core", "model", "case", "group", "year", "appendix",
+    "in", "by", "from", "since", "between", "during", "after", "before",
+}
+RUNIN_BOLD_LABEL_RE = re.compile(r"^\*\*([^*\n]{2,60}[:：])\*\*\s+\S")
+INLINE_BOLD_RE = re.compile(r"\*\*([^*\n]{1,80})\*\*")
 URL_TOKEN = re.compile(r"https?://\S+")
 
 # Style-audit patterns (run on masked prose)
@@ -619,11 +632,68 @@ def _is_header_or_meta_line(line: str) -> bool:
             (
                 "**Authors:**", "*Affiliation", "**作者", "*单位",
                 "**Author", "*Correspondence", "*\\*", "**[",
+                "**CRediT", "**Declaration", "**Data availability",
+                "**Acknowledgements", "**Acknowledgments", "**Funding",
+                "**Keywords", "**关键词", "**Highlights",
             )
         )
         or "Corresponding author" in stripped
         or "通讯作者" in stripped
     )
+
+
+def _is_declaration_heading(line: str) -> bool:
+    low = line.strip().lstrip("#").strip().lower()
+    return low.startswith(
+        (
+            "credit",
+            "author contribution",
+            "作者贡献",
+            "declaration of competing",
+            "competing interest",
+            "利益冲突",
+            "acknowledgement",
+            "acknowledgment",
+            "致谢",
+            "data availability",
+            "数据可用",
+            "funding",
+            "appendix",
+            "附录",
+        )
+    )
+
+
+def _declaration_line_indices(lines: list[str]) -> set[int]:
+    """Return 0-based line indices inside back-matter declaration/CRediT sections."""
+    indices: set[int] = set()
+    in_decl = False
+    for idx, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            in_decl = _is_declaration_heading(stripped)
+            continue
+        if in_decl:
+            indices.add(idx)
+    return indices
+
+
+def _mask_non_prose_sections(
+    prose_masked: str, raw_lines: list[str], ref_idx: int
+) -> str:
+    """Blank out References and back-matter declaration lines for style auditing."""
+    lines = prose_masked.splitlines(keepends=True)
+    decl_indices = _declaration_line_indices(raw_lines)
+    ref_end = len(raw_lines)
+    if ref_idx < len(raw_lines):
+        for idx in range(ref_idx + 1, len(raw_lines)):
+            if raw_lines[idx].strip().startswith("## "):
+                ref_end = idx
+                break
+    for idx in range(len(lines)):
+        if idx in decl_indices or (ref_idx <= idx < ref_end):
+            lines[idx] = "".join("\n" if ch in ("\r", "\n") else " " for ch in lines[idx])
+    return "".join(lines)
 
 
 def is_standard_en_paren(
@@ -703,9 +773,12 @@ def check_parentheses(
 ) -> int:
     total_parens = 0
     end_body = min(ref_idx, cap_idx)
+    decl_indices = _declaration_line_indices(lines)
     paren_re = PAREN_ZH if cjk_doc else PAREN_EN
 
     for i in range(end_body):
+        if i in decl_indices:
+            continue
         line = lines[i]
         stripped = line.strip()
         if (
@@ -751,6 +824,54 @@ def check_parentheses(
                         1, "error",
                     )
     return total_parens
+
+
+def check_decorative_bold(
+    path: Path,
+    lines: list[str],
+    body_end: int,
+    findings: list[Finding],
+) -> None:
+    """Warn on report-style run-in bold-colon labels and inline decorative bold in body prose."""
+    decl_indices = _declaration_line_indices(lines)
+    for i in range(body_end):
+        if i in decl_indices:
+            continue
+        line = lines[i]
+        stripped = line.strip()
+        if (
+            not stripped
+            or stripped.startswith(("#", "|", ">", "```", "- ", "* ", "\\"))
+            or re.match(r"^\d+[.)]\s+", stripped)
+            or _is_header_or_meta_line(line)
+            or stripped.startswith(("**Fig", "**Table", "**Eq", "**Supplementary"))
+        ):
+            continue
+        # Allow standalone whole-line bold subheadings
+        if re.fullmatch(r"\*\*[^*\n]+\*\*", stripped):
+            continue
+        m_runin = RUNIN_BOLD_LABEL_RE.match(stripped)
+        if m_runin:
+            add_line_finding(
+                findings,
+                path,
+                i + 1,
+                "report-style-label",
+                f"run-in bold-colon label in narrative prose: '**{m_runin.group(1)}**'",
+                1,
+                "warn",
+            )
+            continue
+        for m in INLINE_BOLD_RE.finditer(stripped):
+            add_line_finding(
+                findings,
+                path,
+                i + 1,
+                "decorative-bold",
+                f"decorative bold in narrative prose: {m.group(0)}",
+                m.start() + 1,
+                "warn",
+            )
 
 
 def check_tables(path: Path, lines: list[str], findings: list[Finding]) -> None:
@@ -1376,20 +1497,28 @@ def run_style_audit(
             for m in re.finditer(pat_v, lower_para if label.isascii() else para):
                 verb_hits[label].append(_offset_to_line_col(masked, p_start + m.start()))
 
-        en_tokens = [
-            w.lower() for w in re.findall(r"[A-Za-z][A-Za-z\-']+", para)
-            if w.lower() not in {"ref", "math"}
-        ]
-        for n in (2, 3, 4):
-            for i in range(len(en_tokens) - n + 1):
-                gram = en_tokens[i : i + n]
-                if all(w in EN_STOPWORDS for w in gram):
-                    continue
-                if n == 2 and gram[0] in EN_STOPWORDS and gram[-1] in EN_STOPWORDS:
-                    continue
-                phrase = " ".join(gram)
-                if phrase not in ignored:
-                    en_ngram_paras[phrase].append((p_idx, p_line))
+        if cjk_doc:
+            en_spans = re.findall(
+                r"[A-Za-z][A-Za-z\-']*(?:[ \t]+[A-Za-z][A-Za-z\-']*)+", para
+            )
+        else:
+            en_spans = [para]
+
+        for span in en_spans:
+            en_tokens = [
+                w.lower() for w in re.findall(r"[A-Za-z][A-Za-z\-']+", span)
+                if w.lower() not in {"ref", "math"}
+            ]
+            for n in (2, 3, 4):
+                for i in range(len(en_tokens) - n + 1):
+                    gram = en_tokens[i : i + n]
+                    if all(w in EN_STOPWORDS for w in gram):
+                        continue
+                    if n == 2 and gram[0] in EN_STOPWORDS and gram[-1] in EN_STOPWORDS:
+                        continue
+                    phrase = " ".join(gram)
+                    if phrase not in ignored:
+                        en_ngram_paras[phrase].append((p_idx, p_line))
 
         for span in re.findall(r"[\u4e00-\u9fff]{3,}", para):
             for n in (3, 4, 5, 6):
@@ -1623,6 +1752,7 @@ def scan_file(
     if not is_docx and not is_tex:
         check_tables(path, cm_lines, findings)
     check_micro_and_spelling(path, code_math_masked, cjk_doc, findings)
+    check_decorative_bold(path, cm_lines, body_end, findings)
     total_parens = check_parentheses(
         path, cm_lines, ref_idx, cap_idx, cjk_doc, strict_parens, allowed_parens, findings
     )
@@ -1656,10 +1786,11 @@ def scan_file(
                     )
 
     if style_audit:
+        style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx)
         findings.extend(
             run_style_audit(
                 path,
-                prose_masked,
+                style_masked,
                 cjk_doc=cjk_doc,
                 allowed_parens=allowed_parens,
                 extra_terms=extra_terms,
@@ -1689,8 +1820,12 @@ def _extract_citations(text: str) -> Counter[str]:
             k = key.strip()
             if k:
                 counts[f"\\cite{{{k}}}"] += 1
-    for m in PAREN_CITE_RE.finditer(text):
-        counts[re.sub(r"\s+", " ", m.group(0)).strip()] += 1
+    for m in AUTHOR_YEAR_CITE_RE.finditer(text):
+        author = m.group(1).strip()
+        if author.lower() in NON_AUTHOR_CAPS:
+            continue
+        for y in re.findall(r"(?:18|19|20)\d{2}[a-z]?", m.group(2)):
+            counts[f"{author}, {y}"] += 1
     return counts
 
 
@@ -1704,9 +1839,16 @@ def _extract_display_refs(text: str) -> Counter[str]:
     return counts
 
 
+def _strip_author_year_nums(match: re.Match[str]) -> str:
+    if match.group(1).strip().lower() in NON_AUTHOR_CAPS:
+        return match.group(0)
+    return " "
+
+
 def _extract_numbers(text: str) -> Counter[str]:
     cleaned = LATEX_CITE_KEYS_RE.sub(" ", text)
     cleaned = PAREN_CITE_RE.sub(" ", cleaned)
+    cleaned = AUTHOR_YEAR_CITE_RE.sub(_strip_author_year_nums, cleaned)
     cleaned = DISPLAY_REF_RE.sub(" ", cleaned)
     counts: Counter[str] = Counter()
     for m in NUMBER_RE.finditer(cleaned):
@@ -1861,6 +2003,9 @@ def _main_compare(argv: list[str]) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     args_list = sys.argv[1:] if argv is None else argv
     if args_list[:1] == ["compare"]:
         return _main_compare(args_list[1:])

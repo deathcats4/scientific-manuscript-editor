@@ -12,6 +12,18 @@
 - 检查全文的术语、数字、论断强度、图表引用和交叉引用；
 - 按段落协作，或在投稿前做一次整体检查。
 
+## 新手功能速览：除了润色改稿，直接就能用的 5 项能力
+
+很多新用户只把它当“改英语语法的工具”，其实下面 5 个内置能力都可以**一句话直接触发**（本地校验脚本单次耗时通常在 1 秒以内，改稿时也会自动兜底）：
+
+| 你想解决什么问题 | 对着 AI 直接复制这句就行 | 底层配套能力 |
+|---|---|---|
+| **1. 普通润色 / 中英互译，同时防 AI 乱加花活** | `帮我润色这段话，不要用长破折号、正文加粗和括号堆数据，保留原有科学结论和引用。` | 默认基线自动防浮夸、禁默认 `—`/装饰性加粗、数据融入主句 |
+| **2. 只查 AI 味儿与跨段套话（不改正文）** | `只做一次 AI 味与句式重复扫描，列出具体位置和原因，先别改写我的正文。` | `manuscript_lint.py --style-audit`（查破折号/括号扎堆、句尾分词、跨段重复） |
+| **3. 改完长文后，核对有没有顺手改丢数字或引文** | `对比修改前后的两份文件，检查有没有漏掉任何数字、参考文献或图表引用。` | `manuscript_lint.py compare`（跨 `.md`/`.tex`/`.docx` 硬核对数字、引文、图号） |
+| **4. 拿 1–2 篇目标期刊实刊原文对齐写法** | `先分析这几篇目标期刊范文的连接词密度和论证节奏，再按这个基线润色我的 Discussion。` | `--ref` 实刊基线对照（只学密度与表达习惯，绝不抄范文事实与结论） |
+| **5. 给当前论文项目配一套专属机械体检门槛** | `按目标期刊要求，帮我在当前项目生成一份 .manuscript_lint.json 体检配置。` | 自定义摘要字数上限、禁长破折号、禁 `~`、严格防括号或项目禁词 |
+
 ## 怎么开始
 
 直接描述你的任务，不必先记住 skill 的内部术语。例如：
@@ -188,10 +200,10 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 
 ### 机械卫生扫描
 
-需要对稿件做只读的机械体检、文风信号扫描或改后保真核验时，可以运行 [manuscript_lint.py](scripts/manuscript_lint.py)。脚本支持 `.md`、`.qmd`、`.rmd`、`.txt`、`.rst`、`.tex` 与 `.docx`（自动跳过 Word 临时锁文件 `~$*.docx`）：
+需要对稿件做只读的机械体检、文风信号扫描或改后保真核验时，可以运行 [manuscript_lint.py](scripts/manuscript_lint.py)（通常 1 秒内完成，已适配 Windows 默认控制台 UTF-8 输出）。脚本支持 `.md`、`.qmd`、`.rmd`、`.txt`、`.rst`、`.tex` 与 `.docx`（自动跳过 Word 临时锁文件 `~$*.docx` 及文末 CRediT 作者贡献声明中的姓名/分工括号）：
 
 ```powershell
-# 1) 默认跨学科通用硬检查（支持 Markdown/文本、LaTeX 与 Word .docx）
+# 1) 默认跨学科通用硬检查（含正文装饰性加粗 / 段首加粗冒号 warn 提醒；支持 Markdown、LaTeX 与 Word .docx）
 python scripts/manuscript_lint.py manuscript.md
 python scripts/manuscript_lint.py manuscript.docx
 python scripts/manuscript_lint.py manuscript.tex
@@ -200,13 +212,13 @@ python scripts/manuscript_lint.py manuscript.tex
 python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
 python scripts/manuscript_lint.py manuscript.md --strict-parens --no-em-dash --no-tilde --max-abstract-words 250 --forbid "TBD_TERM"
 
-# 3) 只读文风与参考基线审计（先屏蔽代码块、表格、公式和引文标记，再定位破折号/括号聚集、符号链、Tier-1/2 风格词、套话支架及跨段 N-gram 重复）
+# 3) 文风与参考基线审计（整节/全文改写建议默认随同运行；屏蔽代码块、表格、公式、引文与参考文献列表，定位破折号/括号聚集、符号链、Tier-1/2 风格词、套话支架及跨段 N-gram 重复）
 python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
   --unit-variants 'mg/L|mg L−1|mg l-1' `
   --ref references_selected/ `
   --ignore robust
 
-# 4) 改后保真门控（支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
+# 4) 改后保真门控（大段重写后默认随同运行；支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
 python scripts/manuscript_lint.py compare before.docx after.docx
 ```
 

@@ -89,9 +89,13 @@ choice. Recommend an option when evidence supports it. Ordinary editorial
 choices proceed directly.
 
 When the user asks what the skill can do or cannot frame a deliverable, offer up
-to three relevant routes, their outputs, and one copyable next request. If the
-task already clearly implies a route, state it briefly and proceed; omit the
-route note for manuscript-only output and bounded local edits. For a broad
+to three relevant routes, their outputs, and one copyable next request; when
+orienting a new user or setting up a project, briefly surface the optional fast
+checks they can invoke (mechanical hygiene, `--style-audit` structural AI-style
+scan, `compare` post-edit fidelity check, `--ref` style calibration from 1–2
+selected papers, and generating a project-local `.manuscript_lint.json` config).
+If the task already clearly implies a route, state it briefly and proceed; omit
+the route note for manuscript-only output and bounded local edits. For a broad
 situation without an implied deliverable, recommend a route and wait for that
 choice before substantive work. Run a full Grill only on an explicit request
 for an adversarial pressure test.
@@ -207,10 +211,14 @@ Natural prose is idiomatic, disciplined, and shaped by scientific reasoning.
 Prefer plain, restrained, discipline-standard wording over dramatic verbs,
 unconventional metaphors, dense abstract noun packaging, table-dumping in
 interpretive sections, or repeated inline formula-symbol clutter where ordinary
-domain phrases are clearer. Preserve fluency and scholarly register when a
-pattern signal conflicts with them. Protect meaningful qualifiers, contrasts,
-parallel evidence, and reasoning links through their function rather than a
-word exemption or a banned form.
+domain phrases are clearer. Unless an established manuscript or journal style
+requires them, keep newly drafted or rewritten narrative prose free of
+parenthetical em-dashes (`—`/`——`), decorative inline bolding, run-in
+bold-colon paragraph labels, informal `~` before numbers, and comparative data
+or explanatory asides stuffed into parentheses. Preserve fluency and scholarly
+register when a pattern signal conflicts with them. Protect meaningful
+qualifiers, contrasts, parallel evidence, and reasoning links through their
+function rather than a word exemption or a banned form.
 
 Use [scientific-review-axes.md](references/scientific-review-axes.md) for
 mechanism or causality, Abstract/Conclusion changes, cross-section or submission
@@ -300,10 +308,10 @@ Perform one proportional final check after the requested edits:
 | Requested work | Check before delivery |
 |---|---|
 | Sentence or narrow correction | Compare with its source and enough surrounding context for meaning, terms, numbers, references, modality, and grammatical fit. |
-| Paragraph or section revision | Read the complete revised unit and affected sequence for evidence-to-claim links, necessary inference, paragraph progression, repetition, and register. For a subsection or three or more connected paragraphs, also run the section-scale pattern audit. |
-| Manuscript-wide or explicit cross-section work | Read the relevant supplied sections together for identity, numbers, claims, displays, scientific arc, and section-appropriate expression; check non-body zones (captions, table footnotes, equations, and supplementary materials) for label/unit consistency, journal-consistent formatting, and absence of local file paths or drafting boilerplate. Run [manuscript_lint.py](scripts/manuscript_lint.py) (plus any project `--config` or journal/author style flags such as `--strict-parens`, `--no-em-dash`, `--max-abstract-words`, or `--forbid`) and resolve all errors before delivery. |
+| Paragraph or section revision | Read the complete revised unit and affected sequence for evidence-to-claim links, necessary inference, paragraph progression, repetition, and register. For a subsection or three or more connected paragraphs, also run the section-scale pattern audit and pass `--style-audit` and `compare <before> <after>` on local file edits. |
+| Manuscript-wide or explicit cross-section work | Read the relevant supplied sections together for identity, numbers, claims, displays, scientific arc, and section-appropriate expression; check non-body zones (captions, table footnotes, equations, and supplementary materials) for label/unit consistency, journal-consistent formatting, and absence of local file paths or drafting boilerplate. Run [manuscript_lint.py](scripts/manuscript_lint.py) with `--style-audit` (plus any project `--config` or journal/author style flags) and `compare <before> <after>` for substantial rewrites, resolving errors and inspecting structural/bold warnings before delivery. |
 
-Whenever any edit is written to a local manuscript file—across Markdown/Quarto/R Markdown/plain text (`.md`, `.qmd`, `.rmd`, `.txt`, `.rst`), LaTeX (`.tex`), or Word (`.docx`), regardless of whether it is a single-sentence tweak, an Abstract trim, a section rewrite, or a full-manuscript pass—run [manuscript_lint.py](scripts/manuscript_lint.py) (with any project `--config` or active style flags) before delivery to catch parenthetical overload, broken display or citation links, acronym-order slips, mixed punctuation/micro symbols, and unresolved placeholders mechanically rather than relying on visual skimming alone. For `.docx`, the script inspects extracted body paragraphs, tables, footnotes, and endnotes read-only (ignoring `<w:del>` tracked deletions, raw field codes, and reviewer comments) without modifying Word markup; for `.tex`, it masks preambles, `%` comments, math environments, and citation commands while leaving LaTeX compilation/BibTeX resolution to the TeX toolchain. If an edit uses another carrier not directly readable by the script (such as `.odt`, `.rtf`, or an external/cloud editor), export or extract a plain-text/Markdown copy to run the same check before delivery. Use `--style-audit` (and `--ref` when a benchmark corpus is selected) or `compare` on demand to surface AI-style clustering and verify post-edit number/citation fidelity. Skip the script only when no local manuscript file was modified (e.g., chat-only advice or pasted snippets).
+Whenever any edit is written to a local manuscript file—across Markdown/Quarto/R Markdown/plain text (`.md`, `.qmd`, `.rmd`, `.txt`, `.rst`), LaTeX (`.tex`), or Word (`.docx`), regardless of whether it is a single-sentence tweak, an Abstract trim, a section rewrite, or a full-manuscript pass—run [manuscript_lint.py](scripts/manuscript_lint.py) (with any project `--config` or active style flags) before delivery to catch parenthetical overload, broken display or citation links, acronym-order slips, mixed punctuation/micro symbols, report-style bolding warnings, and unresolved placeholders mechanically rather than relying on visual skimming alone. Because the local check typically finishes in under one second, include `--style-audit` by default on subsection, full-section, and manuscript-wide edits (alongside `compare <before> <after>` whenever prose is substantially rewritten) to verify numbers, citations, and display references remain intact and catch dash, parenthetical, or phrase clustering early; add `--ref` when a benchmark corpus is selected. For `.docx`, the script inspects extracted body paragraphs, tables, footnotes, and endnotes read-only (ignoring `<w:del>` tracked deletions, raw field codes, and reviewer comments) without modifying Word markup; for `.tex`, it masks preambles, `%` comments, math environments, and citation commands while leaving LaTeX compilation/BibTeX resolution to the TeX toolchain. If an edit uses another carrier not directly readable by the script (such as `.odt`, `.rtf`, or an external/cloud editor), export or extract a plain-text/Markdown copy to run the same check before delivery. Skip the script only when no local manuscript file was modified (e.g., chat-only advice or pasted snippets).
 
 After deletion or merging, preserve the removed span's needed function and
 check demonstratives, citation support, and apparatus dependencies under the

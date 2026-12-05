@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-05 — Tightened default prose hygiene (avoid em-dashes, decorative bold, and unsolicited self-undermining), elevated --style-audit and compare to routine checks, added a newcomer capability guide in README, and fixed manuscript_lint.py Windows encoding, CJK n-gram, CRediT exemption, and compare citation-year bugs.
 - 2026-12-04 — Extended manuscript_lint.py and pre-delivery lint rules to cover Word (.docx), LaTeX (.tex), and Quarto/R Markdown (.qmd/.rmd) with carrier-safe extraction and masking.
 - 2026-12-04 — Merged universal mechanical hygiene checks, --config/--strict-parens/--forbid/--allow-paren gates, and pre-delivery lint rule into manuscript_lint.py and SKILL.md alongside --style-audit and compare.
 - 2026-12-03 — Added --ref baseline comparison to manuscript_lint.py, tightened uncalibrated Tier-2 words to same-paragraph co-occurrence only, and documented AI-assisted, author-decided style-benchmark screening in reference-learning.md.

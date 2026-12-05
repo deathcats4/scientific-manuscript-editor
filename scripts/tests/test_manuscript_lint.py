@@ -384,6 +384,55 @@ Porosity remained stable in Table~1 \cite{smith2020}.
         legacy_findings, _ = ml.scan_file(doc_legacy, [])
         self.assertEqual("carrier-read-error", legacy_findings[0].kind)
 
+    def test_decorative_bold_credit_exemption_cjk_ngrams_and_compare_years(self):
+        prose_doc = self.write_doc(
+            "bold_and_credit.md",
+            """# Study
+
+## Abstract
+
+We measured **high porosity** in sandstone cores.
+
+**Keywords:** Porosity
+
+## 1. Introduction
+
+**Method A:** We processed 100 samples across Zone A and Zone B.
+
+## CRediT authorship contribution statement
+
+**Alice Chen (Conceptualization, Methodology); Bob Li (Writing – review & editing).**
+
+## References
+
+- Chen, A., 2020. Sandstone pores (1), 10-20.
+- Li, B., 2021. Core imaging (2), 21-30.
+- Wang, C., 2022. Mineral maps (3), 31-40.
+""",
+        )
+        findings, _ = ml.scan_file(prose_doc, [], strict_parens=True, style_audit=True)
+        kinds = [f.kind for f in findings]
+        self.assertIn("decorative-bold", kinds)
+        self.assertIn("report-style-label", kinds)
+        self.assertNotIn("parenthetical-cluster", kinds)
+        self.assertNotIn("strict-parens", kinds)
+
+        zh_doc = (
+            "## 1. 引言\n\n"
+            "样本 Zone A 的孔隙率与 Zone B 明显不同。\n\n"
+            "在另一段中，Zone C 与 Zone A 的差异仍然存在。\n\n"
+            "第三段再次比较 Zone B 和 Zone C 的趋势。\n"
+        )
+        zh_findings = self._scan(zh_doc, style_audit=True)
+        zh_en_ngrams = [f.detail for f in zh_findings if f.kind == "phrase-recurrence" and "[en]" in f.detail]
+        self.assertEqual([], zh_en_ngrams)
+
+        cmp_moved = ml.run_compare(
+            "Mean permeability is 0.85 m/d (see also Huang, 2017; Zhang et al., 2024).",
+            "Mean permeability is 0.85 m/d (Huang, 2017; Zhang et al., 2024).",
+        )
+        self.assertTrue(cmp_moved["hard_gate_passed"])
+
 
 if __name__ == "__main__":
     unittest.main()
