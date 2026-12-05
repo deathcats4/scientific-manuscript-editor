@@ -9,7 +9,7 @@ description: >-
   reference-informed writing, naturalness review, and cross-manuscript consistency.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
-  version: "1.13.0"
+  version: "1.14.0"
 ---
 
 # Scientific Manuscript Editor

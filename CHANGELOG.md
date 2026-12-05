@@ -4,7 +4,7 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
-## Unreleased
+## 1.14.0 — 2026-12-05
 
 - 2026-12-05 — Tightened default prose hygiene (avoid em-dashes, decorative bold, and unsolicited self-undermining), elevated --style-audit and compare to routine checks, added a newcomer capability guide in README, and fixed manuscript_lint.py Windows encoding, CJK n-gram, CRediT exemption, and compare citation-year bugs.
 - 2026-12-04 — Extended manuscript_lint.py and pre-delivery lint rules to cover Word (.docx), LaTeX (.tex), and Quarto/R Markdown (.qmd/.rmd) with carrier-safe extraction and masking.
