@@ -212,13 +212,14 @@ Prefer plain, restrained, discipline-standard wording over dramatic verbs,
 unconventional metaphors, dense abstract noun packaging, table-dumping in
 interpretive sections, or repeated inline formula-symbol clutter where ordinary
 domain phrases are clearer. Unless an established manuscript or journal style
-requires them, keep newly drafted or rewritten narrative prose free of
-parenthetical em-dashes (`—`/`——`), decorative inline bolding, run-in
-bold-colon paragraph labels, informal `~` before numbers, and comparative data
-or explanatory asides stuffed into parentheses. Preserve fluency and scholarly
-register when a pattern signal conflicts with them. Protect meaningful
-qualifiers, contrasts, parallel evidence, and reasoning links through their
-function rather than a word exemption or a banned form.
+specifies otherwise, draft narrative paragraphs in continuous plain text: weave
+comparative values, conditions, and clause connections into main sentences using
+commas, colons, or separate sentences, express approximations in formal words,
+and reserve bolding and parentheticals strictly for required headings,
+citations, cross-references, first-mention acronyms, and standard statistics.
+Preserve fluency and scholarly register when a pattern signal conflicts with
+them. Protect meaningful qualifiers, contrasts, parallel evidence, and reasoning
+links through their function rather than a word exemption or a banned form.
 
 Use [scientific-review-axes.md](references/scientific-review-axes.md) for
 mechanism or causality, Abstract/Conclusion changes, cross-section or submission

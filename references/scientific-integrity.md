@@ -80,10 +80,10 @@ recasting it as a claim of necessary proof followed by a warning.
 
 Distinguish honest scope boundaries from unsolicited self-undermining. When a
 step follows an established published procedure, describe it directly at its
-published status without downgrading it to an "exploratory" or "preliminary"
-placeholder merely to sound cautious. State the actual sample preparation,
-scale, and analytical conditions clearly without volunteering self-defeating
-excuses about techniques or measurements that lie outside the study's scope.
+published status. State the actual sample preparation, scale, and analytical
+conditions clearly at the precision needed for evaluation, and reserve caveats
+for boundaries that materially change how a reader interprets the reported
+claims.
 
 ## Inferential support
 
