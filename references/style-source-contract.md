@@ -5,9 +5,13 @@ style coordination, or a task where the author selects a paper or older draft
 as a style source. A local edit needs it when the author requests style beyond
 the surrounding manuscript.
 
-Keep the contract as an internal decision record. Explain the active style basis
-when it materially affects the result or the author asks for an audit or
-explanation; do not append that explanation to manuscript-only output.
+Keep the contract as an internal decision record, or persist durable cross-session
+style tendencies in a project-local `STYLE-PROFILE.md` (created via
+`scripts/manuscript_lint.py profile` and limited strictly to style, pacing, and
+confirmed anti-patterns—never source facts or citation authorization). Explain
+the active style basis when it materially affects the result or the author asks
+for an audit or explanation; do not append that explanation to manuscript-only
+output.
 
 ## Build the contract before writing
 
@@ -86,7 +90,11 @@ with the source. Treat each tendency as a soft preference supported by
 convergence across the selected corpus.
 Use these observations as adaptable preferences, not sentence-position rules
 or quotas. The author's scientific relationships and effective existing prose
-remain the basis for applying them.
+remain the basis for applying them. When recurring edits in `compare` diffs show
+stable author preferences (for instance, pruning stock connectors, removing
+dashes, or unpacking parentheticals), surface them as candidates for
+`STYLE-PROFILE.md` or `.manuscript_lint.json` and commit only those the author
+confirms.
 
 ## Disclosure to the author
 

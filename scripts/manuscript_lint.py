@@ -24,15 +24,21 @@ Modes:
      --strict-parens, --allow-paren, --no-em-dash, --no-tilde,
      --max-abstract-words N, --max-sentence-words N, --forbid TEXT,
      --count-dashes, --unit-variants A|B, --fail-on-placeholders, --strict.
-  3. --style-audit (with optional --ref, --watch, --ignore):
+  3. --style-audit (with optional --ref, --ref-section, --watch, --ignore):
      Advisory scan on masked prose for dash clusters, paragraph parenthetical
      clusters, symbol/arrow/slash chains, Tier-1/Tier-2 style markers,
-     trailing participle commentary, rhetorical scaffolds, and bilingual
-     cross-paragraph N-gram recurrence (reports locations/rates only; never scores).
-  4. compare <before> <after>:
+     trailing participle commentary, rhetorical scaffolds, bilingual
+     cross-paragraph N-gram recurrence, and normalized lexical/syntactic
+     baseline drift against reference texts (reports locations/rates only).
+  4. profile <refs...> [--section NAME] [--target DRAFT] [--out STYLE-PROFILE.md]:
+     Extract a reusable quantitative style profile (sentence length, paragraph
+     pacing, dash/paren/semicolon density, hedging & reporting rates, top
+     connectors) and optional Target-vs-Benchmark contrastive deltas.
+  5. compare <before> <after>:
      Deterministic post-edit fidelity gate across any supported carriers
      (including .docx <-> .md/.tex), checking numbers, citations, display refs,
-     and advisory shifts in negation, direction, and modality.
+     advisory shifts in negation/direction/modality, and candidate author style
+     preferences from revision diffs.
 """
 
 from __future__ import annotations
@@ -44,6 +50,7 @@ import difflib
 import json
 from pathlib import Path
 import re
+import statistics
 import sys
 from typing import Iterable
 import xml.etree.ElementTree as ET
@@ -1294,24 +1301,299 @@ def _prose_scale(masked: str) -> tuple[int, int]:
     return en_words, zh_chars
 
 
-def build_ref_baseline(ref_inputs: list[str]) -> dict[str, object] | None:
-    """Compute normalized per-1000-unit rates across author-selected reference texts."""
+def _strip_section_number(title: str) -> str:
+    cleaned = re.sub(r"^\s*(?:第\s*[0-9一二三四五六七八九十]+\s*[章节部分]|chapter\s+\d+|section\s+\d+|\d+(?:\.\d+)*)[.\s、:：-]*", "", title.strip(), flags=re.IGNORECASE)
+    return cleaned.strip() or title.strip()
+
+
+def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -> tuple[str, list[str]]:
+    """Extract lines belonging to headings matching section_query from Markdown, DOCX-MD, or LaTeX."""
+    q = section_query.strip().lower()
+    if not q:
+        return text, []
+    lines = text.splitlines()
+    collected: list[str] = []
+    matched: list[str] = []
+    active_level: int | None = None
+
+    if is_tex:
+        tex_sec_re = re.compile(r"^\s*\\((?:sub)*section)\*?(?:\[[^\]]*\])?\{([^}]*)\}")
+        for line in lines:
+            stripped = line.strip()
+            if active_level is not None and (
+                stripped.startswith("\\begin{thebibliography}") or stripped.startswith("\\end{document}")
+            ):
+                active_level = None
+                continue
+            m = tex_sec_re.match(line)
+            if m:
+                cmd, raw_title = m.group(1), m.group(2).strip()
+                level = 1 + cmd.count("sub")
+                title_plain = _strip_section_number(raw_title).lower()
+                if q in raw_title.lower() or q in title_plain:
+                    active_level = level
+                    matched.append(raw_title)
+                    collected.append(line)
+                    continue
+                if active_level is not None and level <= active_level:
+                    active_level = None
+            if active_level is not None:
+                collected.append(line)
+        return "\n".join(collected), matched
+
+    md_head_re = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+    for line in lines:
+        m = md_head_re.match(line)
+        if m:
+            level = len(m.group(1))
+            raw_title = m.group(2).strip()
+            title_plain = _strip_section_number(raw_title).lower()
+            is_back_matter = title_plain in {"references", "参考文献", "figure captions", "图题"} or _is_declaration_heading(line.strip())
+            if active_level is not None and (level <= active_level or is_back_matter):
+                active_level = None
+            if not is_back_matter and (q in raw_title.lower() or q in title_plain):
+                active_level = level
+                matched.append(raw_title)
+                collected.append(line)
+                continue
+        if active_level is not None:
+            collected.append(line)
+
+    if matched:
+        return "\n".join(collected), matched
+
+    plain_head_re = re.compile(
+        r"^\s*(?:(?:\d+(?:\.\d+)*)[.\s]+)?(Abstract|Introduction|Methods?|Materials and Methods|Results|Discussion|Conclusions?|Summary|引言|材料与方法|方法|结果|讨论|结论|摘要)\s*[:：]?\s*$",
+        re.IGNORECASE,
+    )
+    in_plain = False
+    for line in lines:
+        stripped = line.strip()
+        if re.match(r"^\s*(?:References|参考文献|Figure Captions|图题|CRediT|Acknowledgements?)\b", stripped, re.IGNORECASE):
+            in_plain = False
+            continue
+        m_plain = plain_head_re.match(line)
+        if m_plain:
+            raw_title = stripped.rstrip(":：")
+            title_plain = _strip_section_number(raw_title).lower()
+            if q in raw_title.lower() or q in title_plain:
+                in_plain = True
+                matched.append(raw_title)
+                collected.append(line)
+                continue
+            if in_plain:
+                in_plain = False
+        if in_plain:
+            collected.append(line)
+
+    return "\n".join(collected), matched
+
+
+def _count_substantive_parens(
+    para: str, cjk_doc: bool, allowed_parens: set[str] | None = None
+) -> int:
+    count = 0
+    for p_line_text in para.splitlines():
+        if _is_header_or_meta_line(p_line_text):
+            continue
+        for m in PAREN_ZH.finditer(p_line_text):
+            inner = m.group(1).strip()
+            if inner and not is_standard_paren(inner, p_line_text, cjk_doc, allowed_parens):
+                count += 1
+    return count
+
+
+def _mask_for_style(raw_text: str, is_tex: bool = False) -> tuple[str, bool]:
+    raw_lines = raw_text.splitlines()
+    ref_idx, _ = split_sections(raw_lines)
+    prose_masked = mask_prose(raw_text, mask_headings_and_quotes=True, is_tex=is_tex)
+    style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx)
+    cjk_doc = is_cjk_dominant(style_masked or raw_text)
+    return style_masked, cjk_doc
+
+
+def _percentile(sorted_vals: list[int], q: float) -> float:
+    if not sorted_vals:
+        return 0.0
+    if len(sorted_vals) == 1:
+        return float(sorted_vals[0])
+    pos = (len(sorted_vals) - 1) * q
+    lo = int(pos)
+    hi = min(lo + 1, len(sorted_vals) - 1)
+    frac = pos - lo
+    return round(sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac, 2)
+
+
+def compute_prose_profile(
+    masked_prose: str,
+    cjk_doc: bool | None = None,
+    is_tex: bool = False,
+    allowed_parens: set[str] | None = None,
+) -> dict:
+    """Compute quantitative syntactic and rhetorical profile on masked prose."""
+    if cjk_doc is None:
+        cjk_doc = is_cjk_dominant(masked_prose)
+    paragraphs = _split_paragraphs_with_offsets(masked_prose)
+    dash_pat = TEX_DASH_RUN if is_tex else DASH_RUN
+
+    sent_lengths: list[int] = []
+    sents_per_para: list[int] = []
+    dash_count = 0
+    paren_count = 0
+    semicolon_count = 0
+
+    for _, para in paragraphs:
+        dash_count += len(dash_pat.findall(para))
+        paren_count += _count_substantive_parens(para, cjk_doc, allowed_parens)
+        semicolon_count += len(re.findall(r"[;；]", para))
+        sents = _split_sentences(para)
+        valid_in_para = 0
+        for sent in sents:
+            if cjk_doc:
+                slen = len(re.findall(r"[\u4e00-\u9fff]", sent))
+            else:
+                slen = len(re.findall(r"[A-Za-z][A-Za-z\-']+", sent))
+            if slen > 0:
+                sent_lengths.append(slen)
+                valid_in_para += 1
+        if valid_in_para > 0:
+            sents_per_para.append(valid_in_para)
+
+    en_words, zh_chars = _prose_scale(masked_prose)
+    unit_scale = zh_chars if cjk_doc else en_words
+    lower_masked = masked_prose.lower()
+
+    hedge_count = len(HEDGE_RE.findall(masked_prose))
+    assertive_count = len(ASSERTIVE_RE.findall(masked_prose))
+
+    conn_counts: Counter[str] = Counter()
+    for conn in STOCK_CONNECTORS:
+        c = len(re.findall(rf"\b{re.escape(conn)}\b", lower_masked))
+        if c:
+            conn_counts[conn] = c
+    for conn in ZH_CONNECTORS:
+        c = len(re.findall(re.escape(conn), masked_prose))
+        if c:
+            conn_counts[conn] = c
+
+    tier1_counts: Counter[str] = Counter()
+    for label, pat in EN_TIER1_STYLE:
+        c = len(re.findall(pat, lower_masked))
+        if c:
+            tier1_counts[label] = c
+    for label, pat in ZH_TIER1_STYLE:
+        c = len(re.findall(pat, masked_prose))
+        if c:
+            tier1_counts[label] = c
+
+    tier2_counts: Counter[str] = Counter()
+    for label, pat in EN_TIER2_STYLE:
+        c = len(re.findall(pat, lower_masked))
+        if c:
+            tier2_counts[label] = c
+    for label, pat in ZH_TIER2_STYLE:
+        c = len(re.findall(pat, masked_prose))
+        if c:
+            tier2_counts[label] = c
+
+    verb_counts: Counter[str] = Counter()
+    for label, pat_v in REPORTING_VERBS:
+        c = len(re.findall(pat_v, lower_masked if label.isascii() else masked_prose))
+        if c:
+            verb_counts[label] = c
+    total_verbs = sum(verb_counts.values())
+
+    def _per_1k(val: int) -> float:
+        return round((val / unit_scale) * 1000.0, 2) if unit_scale > 0 else 0.0
+
+    sorted_lens = sorted(sent_lengths)
+    mean_len = round(statistics.mean(sent_lengths), 2) if sent_lengths else 0.0
+    stdev_len = round(statistics.stdev(sent_lengths), 2) if len(sent_lengths) >= 2 else 0.0
+
+    return {
+        "language": "zh" if cjk_doc else "en",
+        "en_words": en_words,
+        "zh_chars": zh_chars,
+        "unit_scale": unit_scale,
+        "paragraphs": len(sents_per_para),
+        "sentences": len(sent_lengths),
+        "sentence_length": {
+            "mean": mean_len,
+            "stdev": stdev_len,
+            "min": sorted_lens[0] if sorted_lens else 0,
+            "p25": _percentile(sorted_lens, 0.25),
+            "p75": _percentile(sorted_lens, 0.75),
+            "max": sorted_lens[-1] if sorted_lens else 0,
+        },
+        "mean_sents_per_para": round(statistics.mean(sents_per_para), 2) if sents_per_para else 0.0,
+        "counts": {
+            "dashes": dash_count,
+            "parens": paren_count,
+            "semicolons": semicolon_count,
+            "hedges": hedge_count,
+            "assertives": assertive_count,
+            "reporting_verbs": total_verbs,
+        },
+        "rates_per_1k": {
+            "dashes": _per_1k(dash_count),
+            "parens": _per_1k(paren_count),
+            "semicolons": _per_1k(semicolon_count),
+            "hedges": _per_1k(hedge_count),
+            "assertives": _per_1k(assertive_count),
+            "reporting_verbs": _per_1k(total_verbs),
+        },
+        "markers": {
+            "connectors": dict(conn_counts.most_common()),
+            "tier2": dict(tier2_counts.most_common()),
+            "tier1": dict(tier1_counts.most_common()),
+            "reporting_verbs": dict(verb_counts.most_common()),
+        },
+        "connector_rates_per_1k": {k: _per_1k(v) for k, v in conn_counts.most_common()},
+        "tier2_rates_per_1k": {k: _per_1k(v) for k, v in tier2_counts.most_common()},
+    }
+
+
+def build_ref_baseline(
+    ref_inputs: list[str],
+    section_query: str | None = None,
+    allowed_parens: set[str] | None = None,
+) -> dict[str, object] | None:
+    """Compute normalized per-1000-unit rates and prose profile across reference texts."""
     ref_paths = iter_paths(ref_inputs)
     if not ref_paths:
         return None
     total_en = 0
     total_zh = 0
     counts: Counter[str] = Counter()
+    masked_chunks: list[str] = []
+    sources: list[dict[str, object]] = []
+    tex_chunks = 0
 
     for rpath in ref_paths:
-        text, err = read_text(rpath)
+        text, _err = read_text(rpath)
         if not text:
             continue
         is_tex = rpath.suffix.lower() == ".tex"
-        masked = mask_prose(text, mask_headings_and_quotes=True, is_tex=is_tex)
+        matched_headings: list[str] = []
+        if section_query:
+            text, matched_headings = _extract_section_text(text, section_query, is_tex=is_tex)
+            if not text.strip():
+                continue
+        masked, _ = _mask_for_style(text, is_tex=is_tex)
+        if not masked.strip():
+            continue
+        masked_chunks.append(masked)
+        if is_tex:
+            tex_chunks += 1
         en_w, zh_c = _prose_scale(masked)
         total_en += en_w
         total_zh += zh_c
+        sources.append({
+            "path": str(rpath),
+            "matched_headings": matched_headings,
+            "en_words": en_w,
+            "zh_chars": zh_c,
+        })
         lower = masked.lower()
         for label, pat in EN_TIER2_STYLE:
             counts[f"tier2:{label}"] += len(re.findall(pat, lower))
@@ -1322,7 +1604,24 @@ def build_ref_baseline(ref_inputs: list[str]) -> dict[str, object] | None:
         for conn in ZH_CONNECTORS:
             counts[f"conn:{conn}"] += len(re.findall(re.escape(conn), masked))
 
-    return {"en_words": total_en, "zh_chars": total_zh, "counts": counts}
+    if not masked_chunks:
+        return None
+
+    combined_masked = "\n\n".join(masked_chunks)
+    profile = compute_prose_profile(
+        combined_masked,
+        cjk_doc=is_cjk_dominant(combined_masked),
+        is_tex=(tex_chunks == len(masked_chunks)),
+        allowed_parens=allowed_parens,
+    )
+    return {
+        "en_words": total_en,
+        "zh_chars": total_zh,
+        "counts": counts,
+        "section_query": section_query,
+        "sources": sources,
+        "profile": profile,
+    }
 
 
 def _norm_rate(count: int, en_words: int, zh_chars: int, is_ascii: bool) -> float:
@@ -1396,14 +1695,7 @@ def run_style_audit(
             )
 
         # 2. Paragraph-level parenthetical clustering
-        substantive_parens = 0
-        for p_line_text in para.splitlines():
-            if _is_header_or_meta_line(p_line_text):
-                continue
-            for m in PAREN_ZH.finditer(p_line_text):
-                inner = m.group(1).strip()
-                if inner and not is_standard_paren(inner, p_line_text, cjk_doc, allowed_parens):
-                    substantive_parens += 1
+        substantive_parens = _count_substantive_parens(para, cjk_doc, allowed_parens)
         if substantive_parens >= 3:
             add_line_finding(
                 findings, path, p_line, "parenthetical-cluster",
@@ -1613,6 +1905,49 @@ def run_style_audit(
 
     emit_pruned_ngrams(en_ngram_paras, "en")
     emit_pruned_ngrams(zh_ngram_paras, "zh")
+
+    ref_prof = ref_baseline.get("profile") if isinstance(ref_baseline, dict) else None
+    if isinstance(ref_prof, dict):
+        has_enough_target = (not cjk_doc and target_en >= 120) or (cjk_doc and target_zh >= 200)
+        if has_enough_target and ref_prof.get("language") == ("zh" if cjk_doc else "en"):
+            t_prof = compute_prose_profile(
+                masked, cjk_doc=cjk_doc, is_tex=is_tex, allowed_parens=allowed_parens
+            )
+            r_sent = ref_prof["sentence_length"]["mean"]
+            t_sent = t_prof["sentence_length"]["mean"]
+            if ref_prof["sentences"] >= 5 and t_prof["sentences"] >= 3 and r_sent > 0:
+                if t_sent >= 1.45 * r_sent or t_sent <= 0.60 * r_sent:
+                    unit_lbl = "chars" if cjk_doc else "words"
+                    add_line_finding(
+                        findings, path, 1, "ref-style-drift",
+                        f"mean sentence length {t_sent:.1f} {unit_lbl} vs ref {r_sent:.1f} {unit_lbl}",
+                        1, "warn",
+                    )
+            for metric_key, label_name, min_zero_rate in (
+                ("parens", "substantive parentheticals", 5.0),
+                ("dashes", "em/double dashes", 4.0),
+            ):
+                t_cnt = t_prof["counts"][metric_key]
+                t_rate = t_prof["rates_per_1k"][metric_key]
+                r_rate = ref_prof["rates_per_1k"][metric_key]
+                if t_cnt >= 3 and ((r_rate == 0.0 and t_rate >= min_zero_rate) or (r_rate > 0.0 and t_rate >= 2.5 * r_rate)):
+                    add_line_finding(
+                        findings, path, 1, "ref-style-drift",
+                        f"{label_name} rate {t_rate:.2f}/1k ({t_cnt}x) vs ref {r_rate:.2f}/1k",
+                        1, "warn",
+                    )
+            r_hedge_cnt = ref_prof["counts"]["hedges"]
+            r_hedge_rate = ref_prof["rates_per_1k"]["hedges"]
+            t_hedge_cnt = t_prof["counts"]["hedges"]
+            t_hedge_rate = t_prof["rates_per_1k"]["hedges"]
+            if r_hedge_cnt >= 3 and r_hedge_rate > 0.0:
+                if t_hedge_rate <= 0.35 * r_hedge_rate or (t_hedge_cnt >= 3 and t_hedge_rate >= 2.5 * r_hedge_rate):
+                    add_line_finding(
+                        findings, path, 1, "ref-style-drift",
+                        f"hedging rate {t_hedge_rate:.2f}/1k ({t_hedge_cnt}x) vs ref {r_hedge_rate:.2f}/1k",
+                        1, "warn",
+                    )
+
     return findings
 
 
@@ -1911,6 +2246,53 @@ def run_compare(
     a_tokens = re.findall(r"[A-Za-z0-9]+|[\u4e00-\u9fff]", a_prose.lower())
     similarity = difflib.SequenceMatcher(None, b_tokens, a_tokens).ratio() if (b_tokens or a_tokens) else 1.0
 
+    b_prof = compute_prose_profile(b_prose, is_tex=before_is_tex)
+    a_prof = compute_prose_profile(a_prose, is_tex=after_is_tex)
+    b_conn = Counter(b_prof["markers"]["connectors"])
+    a_conn = Counter(a_prof["markers"]["connectors"])
+    conn_removed, conn_added = _counter_diff(b_conn, a_conn)
+
+    b_tier = Counter(b_prof["markers"]["tier1"]) + Counter(b_prof["markers"]["tier2"])
+    a_tier = Counter(a_prof["markers"]["tier1"]) + Counter(a_prof["markers"]["tier2"])
+    tier_removed, tier_added = _counter_diff(b_tier, a_tier)
+
+    b_sent_mean = b_prof["sentence_length"]["mean"]
+    a_sent_mean = a_prof["sentence_length"]["mean"]
+    b_parens = b_prof["counts"]["parens"]
+    a_parens = a_prof["counts"]["parens"]
+    b_dashes = b_prof["counts"]["dashes"]
+    a_dashes = a_prof["counts"]["dashes"]
+
+    candidate_rules: list[str] = []
+    if b_dashes >= 2 and a_dashes == 0:
+        candidate_rules.append("Author removed all em/double dashes -> consider `no_em_dash: true` or prose clauses.")
+    elif b_dashes - a_dashes >= 2:
+        candidate_rules.append(f"Author cut dashes ({b_dashes} -> {a_dashes}) -> keep dashes sparse.")
+    if b_parens - a_parens >= 2:
+        candidate_rules.append(f"Author unpacked substantive parentheticals ({b_parens} -> {a_parens}) -> weave details into main clauses.")
+    if conn_removed:
+        removed_list = ", ".join(f"{k} (-{v})" for k, v in conn_removed.items())
+        candidate_rules.append(f"Author pruned stock connectors: {removed_list}.")
+    if tier_removed:
+        removed_t = ", ".join(f"{k} (-{v})" for k, v in tier_removed.items())
+        candidate_rules.append(f"Author removed elevated/AI-leaning terms: {removed_t} -> consider adding to project `forbid`/`watch`.")
+    if assertive_delta["delta"] < 0 and hedge_delta["delta"] >= 0:
+        candidate_rules.append("Author softened assertive verbs toward hedged evidence framing.")
+    if b_prof["sentences"] >= 3 and a_prof["sentences"] >= 3 and b_sent_mean > 0:
+        rel_shift = (a_sent_mean - b_sent_mean) / b_sent_mean
+        if abs(rel_shift) >= 0.20:
+            direction = "shorter" if rel_shift < 0 else "longer"
+            candidate_rules.append(f"Author shifted toward {direction} sentences (mean {b_sent_mean:.1f} -> {a_sent_mean:.1f}).")
+
+    style_deltas = {
+        "sentence_mean": {"before": b_sent_mean, "after": a_sent_mean, "delta": round(a_sent_mean - b_sent_mean, 2)},
+        "parens": {"before": b_parens, "after": a_parens, "delta": a_parens - b_parens},
+        "dashes": {"before": b_dashes, "after": a_dashes, "delta": a_dashes - b_dashes},
+        "connectors": {"removed": conn_removed, "added": conn_added},
+        "style_markers": {"removed": tier_removed, "added": tier_added},
+        "candidate_rules": candidate_rules,
+    }
+
     return {
         "mode": "compare",
         "hard_gate_passed": hard_pass,
@@ -1927,6 +2309,7 @@ def run_compare(
             "assertive": assertive_delta,
             "flags": advisory_flags,
         },
+        "style_deltas": style_deltas,
     }
 
 
@@ -1952,6 +2335,13 @@ def format_compare_markdown(report: dict, before_name: str, after_name: str) -> 
         lines.append("Advisory Checks (verify semantic intent):")
         for f in flags:
             lines.append(f"- [ADVISORY] {f}")
+
+    candidate_rules = report.get("style_deltas", {}).get("candidate_rules", [])
+    if candidate_rules:
+        lines.append("")
+        lines.append("Style & Preference Deltas (candidates for STYLE-PROFILE / .manuscript_lint.json):")
+        for rule in candidate_rules:
+            lines.append(f"- [LEARN] {rule}")
     return "\n".join(lines)
 
 
@@ -1971,6 +2361,186 @@ def load_config(config_path: str | None) -> dict:
     if not isinstance(data, dict):
         raise ValueError("Config file must be a JSON object")
     return data
+
+
+def build_style_profile_report(
+    ref_inputs: list[str],
+    *,
+    section_query: str | None = None,
+    target_path: Path | None = None,
+    target_section: str | None = None,
+) -> dict | None:
+    """Build a quantitative style-benchmark report and optional target contrastive delta."""
+    baseline = build_ref_baseline(ref_inputs, section_query=section_query)
+    if not baseline:
+        return None
+
+    target_profile: dict | None = None
+    target_headings: list[str] = []
+    contrastive_deltas: list[dict[str, object]] = []
+
+    if target_path is not None:
+        t_text, t_err = read_text(target_path)
+        if t_err and not t_text:
+            raise ValueError(t_err)
+        t_tex = target_path.suffix.lower() == ".tex"
+        effective_sec = target_section if target_section is not None else section_query
+        if effective_sec:
+            extracted, target_headings = _extract_section_text(t_text, effective_sec, is_tex=t_tex)
+            if extracted.strip():
+                t_text = extracted
+        t_masked, t_cjk = _mask_for_style(t_text, is_tex=t_tex)
+        target_profile = compute_prose_profile(t_masked, cjk_doc=t_cjk, is_tex=t_tex)
+
+        ref_prof: dict = baseline["profile"]  # type: ignore[assignment]
+        metrics_to_compare = [
+            ("Sentence length mean", ref_prof["sentence_length"]["mean"], target_profile["sentence_length"]["mean"]),
+            ("Sentences per paragraph", ref_prof["mean_sents_per_para"], target_profile["mean_sents_per_para"]),
+            ("Substantive parens / 1k", ref_prof["rates_per_1k"]["parens"], target_profile["rates_per_1k"]["parens"]),
+            ("Dashes / 1k", ref_prof["rates_per_1k"]["dashes"], target_profile["rates_per_1k"]["dashes"]),
+            ("Semicolons / 1k", ref_prof["rates_per_1k"]["semicolons"], target_profile["rates_per_1k"]["semicolons"]),
+            ("Hedging cues / 1k", ref_prof["rates_per_1k"]["hedges"], target_profile["rates_per_1k"]["hedges"]),
+            ("Assertive verbs / 1k", ref_prof["rates_per_1k"]["assertives"], target_profile["rates_per_1k"]["assertives"]),
+            ("Reporting verbs / 1k", ref_prof["rates_per_1k"]["reporting_verbs"], target_profile["rates_per_1k"]["reporting_verbs"]),
+        ]
+        for label, r_val, t_val in metrics_to_compare:
+            contrastive_deltas.append({
+                "metric": label,
+                "benchmark": r_val,
+                "target": t_val,
+                "delta": round(float(t_val) - float(r_val), 2),
+            })
+
+    return {
+        "mode": "profile",
+        "section_query": section_query,
+        "sources": baseline["sources"],
+        "profile": baseline["profile"],
+        "target": {
+            "path": str(target_path),
+            "matched_headings": target_headings,
+            "profile": target_profile,
+        } if target_path is not None else None,
+        "contrastive_deltas": contrastive_deltas,
+    }
+
+
+def format_style_profile_markdown(report: dict) -> str:
+    prof: dict = report["profile"]
+    unit_lbl = "chars" if prof["language"] == "zh" else "words"
+    sec_label = report.get("section_query") or "All body prose"
+    lines = [
+        "# Controlled Style Profile (STYLE-PROFILE)",
+        "",
+        "> **Scope & boundary:** Style, pacing, and rhetorical tendencies only. Adopting this profile does **not** authorize citing the benchmark papers or importing their facts, mechanisms, limitations, or sentence skeletons.",
+        "",
+        "## 1. Benchmark Sources",
+        f"- Section scope: `{sec_label}`",
+        f"- Corpus scale: {prof['unit_scale']} {unit_lbl}, {prof['paragraphs']} paragraphs, {prof['sentences']} sentences",
+    ]
+    for src in report.get("sources", []):
+        hd = ", ".join(src["matched_headings"]) if src["matched_headings"] else "full body"
+        lines.append(f"- `{src['path']}` ({hd})")
+
+    sl = prof["sentence_length"]
+    rates = prof["rates_per_1k"]
+    lines.extend([
+        "",
+        "## 2. Quantitative Baseline",
+        "| Metric | Benchmark |",
+        "| --- | ---: |",
+        f"| Sentence length ({unit_lbl}, mean ± SD) | {sl['mean']:.1f} ± {sl['stdev']:.1f} |",
+        f"| Sentence length (p25 / p75 / max) | {sl['p25']:.1f} / {sl['p75']:.1f} / {sl['max']} |",
+        f"| Sentences per paragraph (mean) | {prof['mean_sents_per_para']:.1f} |",
+        f"| Substantive parens / 1k {unit_lbl} | {rates['parens']:.2f} |",
+        f"| Dashes / 1k {unit_lbl} | {rates['dashes']:.2f} |",
+        f"| Semicolons / 1k {unit_lbl} | {rates['semicolons']:.2f} |",
+        f"| Hedging cues / 1k {unit_lbl} | {rates['hedges']:.2f} |",
+        f"| Assertive verbs / 1k {unit_lbl} | {rates['assertives']:.2f} |",
+        f"| Reporting verbs / 1k {unit_lbl} | {rates['reporting_verbs']:.2f} |",
+    ])
+
+    conn_rates = prof.get("connector_rates_per_1k", {})
+    tier2_rates = prof.get("tier2_rates_per_1k", {})
+    if conn_rates or tier2_rates:
+        lines.extend(["", "## 3. Connector & Lexical Baselines (per 1k)"])
+        if conn_rates:
+            top_c = ", ".join(f"`{k}` ({v:.2f})" for k, v in list(conn_rates.items())[:8])
+            lines.append(f"- Stock connectors: {top_c}")
+        if tier2_rates:
+            top_t = ", ".join(f"`{k}` ({v:.2f})" for k, v in list(tier2_rates.items())[:8])
+            lines.append(f"- Tier-2 academic markers: {top_t}")
+
+    target_info = report.get("target")
+    deltas = report.get("contrastive_deltas", [])
+    if target_info and deltas:
+        lines.extend([
+            "",
+            f"## 4. Target vs. Benchmark Contrastive Delta (`{target_info['path']}`)",
+            "| Metric | Benchmark | Target Draft | Delta |",
+            "| --- | ---: | ---: | ---: |",
+        ])
+        for row in deltas:
+            lines.append(
+                f"| {row['metric']} | {row['benchmark']:.2f} | {row['target']:.2f} | {row['delta']:+.2f} |"
+            )
+
+    lines.extend([
+        "",
+        "## 5. Qualitative Transferable Tendencies (Author-Controlled)",
+        "- **Paragraph opening & hook**: <!-- How fast the section reaches the observation/question -->",
+        "- **Evidence-to-claim pacing**: <!-- Granularity of inference; when independent lines of evidence combine -->",
+        "- **Literature & comparison timing**: <!-- Where prior work enters relative to author findings -->",
+        "- **Hedging & causal calibration**: <!-- Conditions under which stronger vs. hedged verbs appear -->",
+        "- **Paragraph closure**: <!-- Local synthesis, boundary, or transition to the next question -->",
+        "",
+        "## 6. Contrastive Deltas & Anti-Patterns",
+        "- **Avoid**: <!-- e.g., broad framing openers, dense parenthetical explanations, stock connector clustering -->",
+        "- **Prefer**: <!-- e.g., direct observation-first openings, inline qualification -->",
+        "",
+        "## 7. Author Revision Preferences (from compare diffs)",
+        "- <!-- Confirmed preferences distilled from author edits and .manuscript_lint.json -->",
+    ])
+    return "\n".join(lines)
+
+
+def _main_profile(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="manuscript_lint.py profile",
+        description="Extract a quantitative style-benchmark profile and optional target delta",
+    )
+    parser.add_argument("refs", nargs="+", help="Reference files or directories")
+    parser.add_argument("--section", default=None, help="Extract only matching section (e.g. Discussion, Introduction)")
+    parser.add_argument("--target", default=None, help="Optional target draft file for contrastive delta")
+    parser.add_argument("--target-section", default=None, help="Section to extract from --target (defaults to --section)")
+    parser.add_argument("--out", default=None, help="Optional path to write Markdown profile (e.g. STYLE-PROFILE.md)")
+    parser.add_argument("--json", action="store_true", help="Output JSON")
+    args = parser.parse_args(argv)
+
+    try:
+        report = build_style_profile_report(
+            args.refs,
+            section_query=args.section,
+            target_path=Path(args.target) if args.target else None,
+            target_section=args.target_section,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"profile error: {exc}", file=sys.stderr)
+        return 1
+
+    if not report:
+        detail = f" matching section {args.section!r}" if args.section else ""
+        print(f"profile error: no readable reference prose found{detail}", file=sys.stderr)
+        return 1
+
+    rendered_md = format_style_profile_markdown(report)
+    if args.out:
+        Path(args.out).write_text(rendered_md + "\n", encoding="utf-8")
+    if args.json:
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    else:
+        print(rendered_md)
+    return 0
 
 
 def _main_compare(argv: list[str]) -> int:
@@ -2009,6 +2579,8 @@ def main(argv: list[str] | None = None) -> int:
     args_list = sys.argv[1:] if argv is None else argv
     if args_list[:1] == ["compare"]:
         return _main_compare(args_list[1:])
+    if args_list[:1] == ["profile"]:
+        return _main_profile(args_list[1:])
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", help="text files or directories to scan, default: current directory")
@@ -2037,6 +2609,11 @@ def main(argv: list[str] | None = None) -> int:
         help="author-selected reference files or directories for normalized baseline comparison under --style-audit",
     )
     parser.add_argument(
+        "--ref-section",
+        default=None,
+        help="extract only matching section from --ref papers (e.g. Discussion, Introduction)",
+    )
+    parser.add_argument(
         "--unit-variants",
         action="append",
         default=[],
@@ -2061,10 +2638,15 @@ def main(argv: list[str] | None = None) -> int:
     watch_terms = list(cfg.get("watch", [])) + list(args.watch)
     ignore_terms = list(cfg.get("ignore", [])) + list(args.ignore)
     ref_paths = list(cfg.get("ref", [])) + list(args.ref)
+    ref_section = args.ref_section if args.ref_section is not None else cfg.get("ref_section")
     unit_groups = parse_unit_groups(list(cfg.get("unit_variants", [])) + list(args.unit_variants))
 
     target_paths = iter_paths(args.paths)
-    ref_baseline = build_ref_baseline(ref_paths) if (style_audit and ref_paths) else None
+    ref_baseline = (
+        build_ref_baseline(ref_paths, section_query=ref_section, allowed_parens=allowed_parens or None)
+        if (style_audit and ref_paths)
+        else None
+    )
     all_findings: list[Finding] = []
     all_metrics: list[dict] = []
     for path in target_paths:

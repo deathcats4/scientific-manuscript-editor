@@ -446,6 +446,106 @@ We measured **high porosity** in sandstone cores.
         )
         self.assertTrue(cmp_moved["hard_gate_passed"])
 
+    def test_section_extraction_and_profile_generation(self):
+        ref_md = self.write_doc(
+            "ref_paper.md",
+            """# Reference Paper
+
+## 1. Introduction
+However, previous models overlooked fluid mixing. This gap persists in deep basins.
+
+## 4. Discussion
+Pyrite morphology indicates two distinct mineralization stages (Smith, 2020). Fluid inclusions show modest salinity across all samples. This pattern likely reflects progressive cooling along fault zones. Early grains preserve pristine cores, whereas late rims record sulfur loss. Consequently, isotope fractionation remained buffered during late alteration.
+
+## References
+- Smith, A., 2020. Pyrite stages. Journal 1, 1-10.
+""",
+        )
+        ref_tex = self.write_doc(
+            "ref_tex.tex",
+            r"""\section{Introduction}
+Intro text that should not enter discussion profile.
+\section{Discussion}
+Trace element ratios suggest rapid precipitation under reducing conditions. The observed trend may indicate localized sulfate reduction.
+\begin{thebibliography}{9}
+\bibitem{smith2020} Smith 2020.
+\end{thebibliography}
+""",
+        )
+        extracted_md, matched_md = ml._extract_section_text(ref_md.read_text(encoding="utf-8"), "Discussion")
+        self.assertEqual(["4. Discussion"], matched_md)
+        self.assertIn("Pyrite morphology", extracted_md)
+        self.assertNotIn("previous models overlooked", extracted_md)
+
+        extracted_tex, matched_tex = ml._extract_section_text(ref_tex.read_text(encoding="utf-8"), "Discussion", is_tex=True)
+        self.assertEqual(["Discussion"], matched_tex)
+        self.assertIn("Trace element ratios", extracted_tex)
+        self.assertNotIn("should not enter", extracted_tex)
+
+        target_md = self.write_doc(
+            "target_draft.md",
+            """## Discussion
+We observed complex pyrite zoning—with three distinct generations—across the core (collected from deep intervals; heated in vacuum; measured twice) and moreover the trend proves rapid mixing. Furthermore, however, the signal shows high variance (mostly due to local alteration; see notes; repeated across five intervals) in every zone.
+""",
+        )
+        out_profile = self.root / "STYLE-PROFILE.md"
+        rc = ml.main([
+            "profile",
+            str(ref_md),
+            str(ref_tex),
+            "--section",
+            "Discussion",
+            "--target",
+            str(target_md),
+            "--out",
+            str(out_profile),
+        ])
+        self.assertEqual(0, rc)
+        rendered = out_profile.read_text(encoding="utf-8")
+        self.assertIn("# Controlled Style Profile", rendered)
+        self.assertIn("Target vs. Benchmark Contrastive Delta", rendered)
+        self.assertIn("`Discussion`", rendered)
+
+    def test_ref_style_drift_and_compare_preference_learning(self):
+        ref_clean = self.write_doc(
+            "ref_clean.md",
+            """## Discussion
+Quartz solubility decreases with cooling across the upper sandstone unit. Fluid mixing remains limited along low-permeability barriers. Iron sulfides precipitate slowly when sulfate supply stays low. Local redox gradients control mineral zonation across beds. Isotope ratios confirm limited thermal overprinting in deeper cores. Pore connectivity drops sharply near cemented fractures.
+""",
+        )
+        drifty_target = self.write_doc(
+            "drifty_target.md",
+            """## Discussion
+This section—which covers every single sample from the deep core—highlights how permeability drops (observed in twenty cores; measured under dry air; tested across four cycles) while porosity stays low—even when temperature rises—across the entire upper horizon (unlike adjacent units; see supplementary notes; tested at room pressure) and shows strong heterogeneity (measured across five slices; verified twice; compared against regional controls) in the matrix.
+In addition, the cementation pattern—observed in thin sections—indicates rapid precipitation across multiple stages without sustained mixing in any of the tested intervals.
+More specifically, grain coatings thicken along microfractures where fluid velocity slows near clay-rich laminae during late diagenetic burial across the basin.
+Furthermore, dissolution pores remain isolated inside quartz overgrowths where reactive fluids could not penetrate dense carbonate patches during peak burial stages.
+""",
+        )
+        baseline = ml.build_ref_baseline([str(ref_clean)], section_query="Discussion")
+        self.assertIsNotNone(baseline)
+        findings, _ = ml.scan_file(drifty_target, [], style_audit=True, ref_baseline=baseline)
+        drift_details = " | ".join(f.detail for f in findings if f.kind == "ref-style-drift")
+        self.assertIn("mean sentence length", drift_details)
+        self.assertIn("substantive parentheticals", drift_details)
+        self.assertIn("em/double dashes", drift_details)
+
+        before_ai = (
+            "However, the sample—which was heated—showed a crucial shift (collected in summer; dried overnight) "
+            "and proved dissolution (tested twice; see notes). Moreover, this underscores the mechanism."
+        )
+        after_author = (
+            "The sample was heated and showed a shift after summer collection and overnight drying, "
+            "which may indicate dissolution. This mechanism fits the field data."
+        )
+        cmp_res = ml.run_compare(before_ai, after_author)
+        rules_text = " | ".join(cmp_res["style_deltas"]["candidate_rules"])
+        self.assertIn("no_em_dash", rules_text)
+        self.assertIn("parentheticals", rules_text)
+        self.assertIn("connectors", rules_text)
+        self.assertIn("crucial", rules_text)
+        self.assertIn("softened assertive", rules_text)
+
 
 if __name__ == "__main__":
     unittest.main()

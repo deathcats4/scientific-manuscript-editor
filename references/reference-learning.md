@@ -53,11 +53,43 @@ picking style benchmarks, propose 3–5 candidates rather than selecting silentl
    dash/parenthetical clutter, evidence-to-claim pacing) plus any genre caveat.
 3. **Let the author decide** which 1–3 benchmarks to adopt (or whether to use
    an approved section of the current manuscript or no external reference), and
-   record the choice in `MANUSCRIPT-CONTEXT.md`.
+   record the choice in `MANUSCRIPT-CONTEXT.md` (or a reusable `STYLE-PROFILE.md`).
 4. **Keep content citations and style benchmarks separate**: adopting a paper
-   as a style benchmark does not authorize citing it in the manuscript, and
-   `scripts/manuscript_lint.py --style-audit --ref <path>` can compare
-   connector and style-word rates against the selected section texts.
+   as a style benchmark does not authorize citing it in the manuscript. Run
+   `scripts/manuscript_lint.py --style-audit --ref <path> --ref-section <Section>`
+   to compare connector, Tier-2 lexical, sentence-length, punctuation-density,
+   and hedging rates against the selected section texts rather than diluting the
+   signal across unrelated sections.
+
+## Build a controlled style profile and extract contrastively
+
+When the author wants a reusable benchmark across sessions or papers (for a
+target journal, section, or their own published voice), create a controlled
+`STYLE-PROFILE.md` lazily rather than starting from scratch every session:
+
+1. **Generate the quantitative baseline first** with
+   `scripts/manuscript_lint.py profile <refs...> --section <Section> --out STYLE-PROFILE.md`
+   (adding `--target <draft>` when the author also provides a rough or AI-heavy
+   draft). This extracts objective baselines—sentence length mean/SD/percentiles,
+   sentences per paragraph, dash/parenthetical/semicolon rates, hedging and
+   reporting-verb rates, and top connectors—without importing any facts.
+2. **Use contrastive extraction when a draft exists**: compare the author's
+   draft against the 1–3 benchmark passages to record concrete paired deltas
+   (e.g., "draft opens three paragraphs with broad framing; benchmark opens with
+   sample-specific constraints or discrepancies") and explicit anti-patterns to
+   avoid.
+3. **Fill qualitative tendencies at an abstract level** inside the profile:
+   paragraph opening behavior, inferential granularity, literature timing,
+   hedging calibration, and paragraph closure. Keep source-specific facts,
+   mechanisms, limitations, novelty claims, and recognizable sentence skeletons
+   strictly outside the profile.
+4. **Distill preferences from author revision diffs**: when the author edits an
+   AI-assisted draft into an accepted final version (or supplies `before` and
+   `after` files), run `scripts/manuscript_lint.py compare <before> <after>` to
+   inspect the `Style & Preference Deltas` summary (removed connectors/markers,
+   unpacked parentheticals, dash cuts, modality shifts, and sentence-length
+   direction). Propose recurring preferences concisely to the author and record
+   only author-confirmed items in `STYLE-PROFILE.md` or `.manuscript_lint.json`.
 
 ## Separate access from manuscript use
 

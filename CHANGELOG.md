@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-07 — Added manuscript_lint.py profile subcommand, --ref-section multi-dimensional style drift checks, controlled STYLE-PROFILE.md workflow, and revision-diff preference extraction in compare.
 - 2026-12-05 — Broadened style-audit reporting-verb clustering to match all 'consistent with' variants without requiring 'is'.
 
 ## 1.14.0 — 2026-12-05

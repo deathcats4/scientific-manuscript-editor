@@ -21,7 +21,7 @@
 | **1. 普通润色 / 中英互译，同时防 AI 乱加花活** | `帮我润色这段话，不要用长破折号、正文加粗和括号堆数据，保留原有科学结论和引用。` | 默认基线自动防浮夸、禁默认 `—`/装饰性加粗、数据融入主句 |
 | **2. 只查 AI 味儿与跨段套话（不改正文）** | `只做一次 AI 味与句式重复扫描，列出具体位置和原因，先别改写我的正文。` | `manuscript_lint.py --style-audit`（查破折号/括号扎堆、句尾分词、跨段重复） |
 | **3. 改完长文后，核对有没有顺手改丢数字或引文** | `对比修改前后的两份文件，检查有没有漏掉任何数字、参考文献或图表引用。` | `manuscript_lint.py compare`（跨 `.md`/`.tex`/`.docx` 硬核对数字、引文、图号） |
-| **4. 拿 1–2 篇目标期刊实刊原文对齐写法** | `先分析这几篇目标期刊范文的连接词密度和论证节奏，再按这个基线润色我的 Discussion。` | `--ref` 实刊基线对照（只学密度与表达习惯，绝不抄范文事实与结论） |
+| **4. 拿 1–2 篇目标期刊实刊原文对齐写法** | `先分析这几篇目标期刊范文 Discussion 的句长、连接词密度和论证节奏，生成一份 STYLE-PROFILE.md，再按这个基线润色我的 Discussion。` | `profile` / `--ref --ref-section` 实刊基线档案与多维对照（只学节奏、密度与表达习惯，绝不抄范文事实与结论） |
 | **5. 给当前论文项目配一套专属机械体检门槛** | `按目标期刊要求，帮我在当前项目生成一份 .manuscript_lint.json 体检配置。` | 自定义摘要字数上限、禁长破折号、禁 `~`、严格防括号或项目禁词 |
 
 ## 怎么开始
@@ -212,16 +212,19 @@ python scripts/manuscript_lint.py manuscript.tex
 python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
 python scripts/manuscript_lint.py manuscript.md --strict-parens --no-em-dash --no-tilde --max-abstract-words 250 --forbid "TBD_TERM"
 
-# 3) 文风与参考基线审计（整节/全文改写建议默认随同运行；屏蔽代码块、表格、公式、引文与参考文献列表，定位破折号/括号聚集、符号链、Tier-1/2 风格词、套话支架及跨段 N-gram 重复）
+# 3) 文风与参考基线审计（整节/全文改写建议默认随同运行；屏蔽代码块、表格、公式、引文与参考文献列表，定位破折号/括号聚集、符号链、Tier-1/2 风格词、套话支架、跨段 N-gram 重复及相对参考稿的多维漂移）
 python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
   --unit-variants 'mg/L|mg L−1|mg l-1' `
-  --ref references_selected/ `
+  --ref references_selected/ --ref-section Discussion `
   --ignore robust
 
-# 4) 改后保真门控（大段重写后默认随同运行；支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
+# 4) 提取可复用受控风格档案（支持按章节提取 + 与自己初稿正反对照）
+python scripts/manuscript_lint.py profile references_selected/ --section Discussion --target manuscript.md --out STYLE-PROFILE.md
+
+# 5) 改后保真门控与改稿偏好提取（大段重写后默认随同运行；支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移与候选写作偏好）
 python scripts/manuscript_lint.py compare before.docx after.docx
 ```
 
 不同载体的读取范围：对 `.docx` 仅做只读 XML 提取（读取正文段落、表格、脚注与尾注，自动跳过修订删除 `<w:del>`、域指令代码和审阅批注，并将公式占位以免误报，不会修改原文件，也不在合并单元格表格上误报列数）；对 `.tex` 会自动屏蔽 `\begin{document}` 前的导言区、`%` 注释、公式环境与引用命令，若文内含 `\begin{thebibliography}` 还会核对 `\cite` 与 `\bibitem` 一一对应（外部 `.bib` 需由 TeX 工具链编译核对）；`.doc`、`.pdf`、`.odt`、`.rtf` 等非直接支持格式需先导出为 `.docx` / `.md` / `.txt` 再扫描。
 
-扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref` 时按千词/千字归一化频率过滤参考稿中同样常见的词汇并标出异常暴增项，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。
+扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref`（可选 `--ref-section` 仅抽目标章节）时按千词/千字归一化频率对比参考稿的 Tier-2 词、连接词、句长均值、括号/破折号密度与弱化词密度，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。

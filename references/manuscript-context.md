@@ -3,7 +3,10 @@
 Use this reference when a project has a `MANUSCRIPT-CONTEXT.md` file, or when
 the work is multi-section, manuscript-wide, repeated across sessions, or the
 author asks for a persistent context. The file is a compact project artifact,
-not a second manuscript and not a session log.
+not a second manuscript and not a session log. Keep reusable journal or author
+style tendencies in a separate `STYLE-PROFILE.md` (without copying source
+facts) so scientific observations, claim boundaries, and paper-specific
+decisions remain isolated here.
 
 ## When to create or read it
 
