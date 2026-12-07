@@ -1072,8 +1072,16 @@ def extract_abstract(text: str) -> tuple[str | None, int]:
         )
     if not m:
         return None, 1
+    body = re.sub(
+        r"^(?:\*\*)?(?:Keywords|Key\s*words|关键词)(?:\*\*)?[:：]?[^\n]*(?:\n|$)",
+        "",
+        m.group(1).strip(),
+        flags=re.IGNORECASE | re.MULTILINE,
+    ).strip()
+    if not body:
+        return None, 1
     line_no = text.count("\n", 0, m.start(1)) + 1
-    return m.group(1).strip(), line_no
+    return body, line_no
 
 
 def _is_header_or_meta_line(line: str) -> bool:
@@ -2070,8 +2078,7 @@ _TABLE_NOTE_LINE_RE = re.compile(
     re.IGNORECASE,
 )
 _PDF_SUPERSCRIPT_NOTE_RE = re.compile(
-    r"^[a-f*†‡]\s+[A-Z][a-z]{2,}.*\b(?:determined|measured|reported|below detection|not detected|n\.d\.|mean|SD|abbreviat|standard|analytical|total)\b",
-    re.IGNORECASE,
+    r"^[a-f*†‡]\s+[A-Z][a-z]{2,}.*\b(?i:determined|measured|reported|below detection|not detected|n\.d\.|mean|SD|abbreviat|standard|analytical|total)\b"
 )
 
 

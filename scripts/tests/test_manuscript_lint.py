@@ -903,6 +903,8 @@ Fig. 1. Overview of (a) pore networks and (b) mineral phases. Qtz = quartz; Py =
         self.assertIsNone(ml._format_pdf_heading("10 K PARTICLES ~ 168 min", 12.0, True, 10.0))
         self.assertIsNone(ml._format_pdf_heading("method.", 10.0, False, 10.0))
         self.assertEqual("## Abstract", ml._format_pdf_heading("A B S T R A C T", 11.0, True, 10.0))
+        self.assertIsNone(ml._PDF_SUPERSCRIPT_NOTE_RE.match("A typical sample was scanned for total porosity."))
+        self.assertIsNotNone(ml._PDF_SUPERSCRIPT_NOTE_RE.match("b Reported in this study for total porosity."))
 
         paper_other = self.write_doc(
             "other_sec.md",
