@@ -1,32 +1,79 @@
-# 作者主导的学术论文编辑
+<p align="right">
+  <strong>简体中文</strong> · <a href="./README.en.md">English</a>
+</p>
 
-`scientific-manuscript-editor` 用于中英文科研论文的起草、修改、翻译和审查。
-它会同时处理语言、论证和段落组织，并保留作者对科学判断的控制。
+[![GitHub Stars](https://img.shields.io/github/stars/deathcats4/scientific-manuscript-editor?style=flat-square&color=1b2a4a&label=Stars)](https://github.com/deathcats4/scientific-manuscript-editor/stargazers) [![Version](https://img.shields.io/badge/version-1.14.0-525c64?style=flat-square)](./CHANGELOG.md) [![Workflow Stage](https://img.shields.io/badge/科研工作流-04_论文写作与审改-b83b32?style=flat-square)](https://github.com/deathcats4) [![License: MIT](https://img.shields.io/badge/license-MIT-60675f?style=flat-square)](./LICENSE)
 
-## 适合做什么
+<p align="center">
+  <img src="./assets/readme/hero.webp" width="100%" alt="Scientific Manuscript Editor：把论证和判断留给作者，把改稿与核验交给流程。右侧展示 Discussion 段落的红笔证据强度拦截、可对照核验的推理摘要，以及 1 秒级 manuscript_lint.py 改后数字与引文保真比对。">
+</p>
 
-- 翻译、润色、术语统一和句子修改；
-- 检查结果是否支持解释，修复证据到结论之间的推理；
-- 起草或重组 Introduction、Methods、Results、Discussion；
-- 阅读参考文献，提取事实、术语、推理方式或写作特点；
-- 检查全文的术语、数字、论断强度、图表引用和交叉引用；
-- 按段落协作，或在投稿前做一次整体检查。
+**`scientific-manuscript-editor`** 是一个面向中英文科研论文起草、修改、翻译、去 AI 味与投稿前审查的 **Agent Skill**。它同时处理语言自然度、证据到结论的推理链和跨章节一致性，并把科学判断、因果归因与论断强度的控制权始终留给作者。
 
-## 新手功能速览：除了润色改稿，直接就能用的 5 项能力
+**兼容生态：** 提供标准 `SKILL.md`，适用于 **Claude Code、Codex、Cursor、Antigravity、ZCode** 等支持 Skills 规范的 Agent；内置本地只读校验脚本 [manuscript_lint.py](./scripts/manuscript_lint.py)，支持 `.md`、`.tex` 与 `.docx`。
 
-很多新用户只把它当“改英语语法的工具”，其实下面 5 个内置能力都可以**一句话直接触发**（本地校验脚本单次耗时通常在 1 秒以内，改稿时也会自动兜底）：
+---
 
-| 你想解决什么问题 | 对着 AI 直接复制这句就行 | 底层配套能力 |
-|---|---|---|
-| **1. 普通润色 / 中英互译，同时防 AI 乱加花活** | `帮我润色这段话，不要用长破折号、正文加粗和括号堆数据，保留原有科学结论和引用。` | 默认基线自动防浮夸、禁默认 `—`/装饰性加粗、数据融入主句 |
-| **2. 只查 AI 味儿与跨段套话（不改正文）** | `只做一次 AI 味与句式重复扫描，列出具体位置和原因，先别改写我的正文。` | `manuscript_lint.py --style-audit`（查破折号/括号扎堆、句尾分词、跨段重复） |
-| **3. 改完长文后，核对有没有顺手改丢数字或引文** | `对比修改前后的两份文件，检查有没有漏掉任何数字、参考文献或图表引用。` | `manuscript_lint.py compare`（跨 `.md`/`.tex`/`.docx` 硬核对数字、引文、图号） |
-| **4. 拿 1–2 篇目标期刊实刊原文对齐写法** | `先分析这几篇目标期刊范文的连接词密度和论证节奏，再按这个基线润色我的 Discussion。` | `--ref` 实刊基线对照（只学密度与表达习惯，绝不抄范文事实与结论） |
-| **5. 给当前论文项目配一套专属机械体检门槛** | `按目标期刊要求，帮我在当前项目生成一份 .manuscript_lint.json 体检配置。` | 自定义摘要字数上限、禁长破折号、禁 `~`、严格防括号或项目禁词 |
+## 除了润色改稿，直接就能用的 5 项能力
 
-## 怎么开始
+不必先背内部术语，下面 5 个高频科研场景都可以**一句话直接触发**（本地校验脚本单次耗时通常在 1 秒以内，实质改稿时也会自动兜底）：
 
-直接描述你的任务，不必先记住 skill 的内部术语。例如：
+| 你想解决什么问题 | 直接复制这句话发给 Agent | 底层配套能力 |
+| --- | --- | --- |
+| **1. 普通润色 / 中英互译，防 AI 加花活** | `帮我润色这段话，不要用长破折号、正文加粗和括号堆数据，保留原有科学结论和引用。` | 默认基线自动防浮夸、禁默认 `—` 与装饰性加粗、数据融入主句 |
+| **2. 只查 AI 味与跨段套话（先不改正文）** | `只做一次 AI 味与句式重复扫描，列出具体位置和原因，先别改写我的正文。` | `manuscript_lint.py --style-audit`（定位破折号/括号聚集、句尾分词与跨段重复） |
+| **3. 大段改完后，核对有没有改丢数字或引文** | `对比修改前后的两份文件，检查有没有漏掉任何数字、参考文献或图表引用。` | `manuscript_lint.py compare`（跨 `.md` / `.tex` / `.docx` 硬核对数字、引文、图号） |
+| **4. 拿 1–2 篇目标期刊实刊原文对齐写法** | `先分析这几篇目标期刊范文的连接词密度和论证节奏，再按这个基线润色我的 Discussion。` | `--ref` 实刊基线对照（只学频率与表达习惯，绝不抄范文事实与结论） |
+| **5. 给当前论文项目配专属机械体检门槛** | `按目标期刊要求，帮我在当前项目生成一份 .manuscript_lint.json 体检配置。` | 自定义摘要字数上限、禁长破折号、禁 `~`、严格防括号或项目禁词 |
+
+---
+
+## 三档按需深度与确定性脚本护栏
+
+技能会先读你提供的正文、图表、方法、笔记和已确认决定，再按任务需要选用**最轻的处理深度**，避免“只改一句语法却顺手重写整段”：
+
+<p align="center">
+  <img src="./assets/readme/workflow-proof.webp" width="100%" alt="三档按需处理深度（01 局部语言编辑、02 实质性论证改写、03 全文投稿级综合）与 manuscript_lint.py 四类确定性脚本护栏（默认硬检查、--style-audit、--ref 实刊对照、compare 改后保真比对）。">
+</p>
+
+### 三条核心护栏
+
+- **先交「推理摘要」，再落改写稿**：对实质性段落或章节修改，默认先给出一份简短、可对照原文/图表核对的推理摘要（读者终点、证据角色、必要推论、逐句桥接关系）。它不是模型私密思维链，而是供作者逐项验收的论证记录；若你明确要求“只给修改稿”，则隐藏摘要但内部照常执行同等逻辑检查。
+- **作者主权与状态分离**：多章节或跨会话任务可维护轻量 `MANUSCRIPT-CONTEXT.md`，明确区分当前稿件立场（`working`）、作者正式确认（`accepted`）和待确认建议（`provisional`）。缺少关键证据支撑时明确停下，不私自脑补机制或数据。
+- **改稿与自然度分两阶段检查**：起草时按科学功能组织段落（不为了“去模板化”强行删掉有用的主题句或过渡），成稿后再从跨句、跨段尺度扫描高频表达与重复骨架；投稿级或因果机制任务可主动要求「双轴审查」（分别核查科学忠实度与表达质量）。
+
+---
+
+## 安装与快速上手
+
+### 1. 克隆到你的 Agent Skills 目录
+
+**Codex（Windows PowerShell / macOS & Linux）：**
+
+```powershell
+git clone https://github.com/deathcats4/scientific-manuscript-editor.git "$env:USERPROFILE\.codex\skills\scientific-manuscript-editor"
+```
+
+```bash
+git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.codex/skills/scientific-manuscript-editor
+```
+
+**通用 `.agents` 规范（Antigravity / Claude Code / ZCode 等）：**
+
+```bash
+# 通用用户级（Antigravity 等）
+git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.agents/skills/scientific-manuscript-editor
+
+# Claude Code
+git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.claude/skills/scientific-manuscript-editor
+
+# ZCode
+git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcode/skills/scientific-manuscript-editor
+```
+
+安装后重启客户端或重新加载 Skills 即可直接使用。
+
+### 2. 直接用自然语言开始
 
 ```text
 把这段 Discussion 改得更清楚，保持我的科学判断和引用不变。
@@ -40,188 +87,75 @@
 只改语言，不改变数字、引用、论断强度和段落结构。
 ```
 
-如果你不知道该怎么提问，可以这样说：
+如果不确定该从哪一步下手，可以直接问：
 
 ```text
-我不知道这段适合怎么处理。请给我三种相关路线、各自会交付什么，
-再给出下一条最有效的请求。
+我不知道这段适合怎么处理。请给我三种相关路线、各自会交付什么，再给出下一条最有效的请求。
 ```
 
-技能会根据已有材料给出相关路线。任务已经明确时直接执行；只有描述了处境却没有
-交付目标时，才先推荐路线并等你选择。
+---
 
-对于实质性段落或章节修改，默认会先给出一份简短的“推理摘要”：读者终点、证据角色、
-证据到结论之间的必要推论，以及逐句之间的真实关系。它不是模型私密思维链，而是可以对照
-原文、图表和文献逐项核对的论证记录。只有你明确说“只给修改稿”或要求 manuscript-only 输出时，
-才不把摘要放进交付结果；同样的逻辑检查仍会执行。
+## 本地机械体检与保真比对（`manuscript_lint.py`）
 
-自然度规则也分两个阶段使用：起草时约束段落角色、句式和证据对应的措辞，成稿后再检查跨句、跨段才会出现的重复表达和重复结构。
-
-常见入口：
-
-| 你的问题 | 适合的处理 |
-| --- | --- |
-| “这句话英文不自然” | 局部语言编辑 |
-| “这段机制解释是否过度” | 证据与论断强度审查 |
-| “帮我写 Discussion” | 恢复论证基础后起草 |
-| “用这篇论文学习写法” | 确认文献角色后提取可迁移的写法 |
-| “全文投稿前检查” | 跨章节一致性和交付前检查 |
-
-## 工作方式
-
-技能先阅读你提供的正文、图表、方法、笔记和已确认的修改决定，再选择处理深度：
-
-| 深度 | 适用情况 |
-| --- | --- |
-| 局部编辑 | 句子、段落、翻译、术语或图表引用 |
-| 实质性修改 | 重建推理、组织证据、重写段落或章节 |
-| 全文综合 | 投稿检查、跨章节一致性、标题—摘要—结论协调 |
-
-如果材料足够，直接完成任务。材料恢复后仍有会改变交付内容的科学选择，才会询问作者。
-问题会分轮提出，并说明每种选择的后果。
-
-对于多章节、全文、跨会话或作者明确要求保留上下文的任务，可以在论文项目中维护一个
-轻量的 `MANUSCRIPT-CONTEXT.md`。它把观察、解释和作者决定分开记录，并保留来源：
-当前稿件的立场记为 `working`，作者明确接受的判断才记为 `accepted`，未接受的建议记为
-`provisional`。作者接受某个解释不等于证据已核实。普通编辑仍按当前稿件执行，不需要逐条重新确认。
-文件只保留影响后续修改的术语、科学状态、证据角色、论断边界和未决选择，不替代原始材料。
-
-普通任务仍使用一次整合审查。对于机制或因果解释、摘要或结论修改、全文或投稿级任务，
-技能内部会先过证据闸门，再分别检查科学忠实度与论证/体裁质量，最后整合复核。你也可以直接说：
-“请做双轴审查，分别检查科学忠实度和表达质量。”这时结果会分成两个部分；不要求时不会增加额外的
-agent 或重复流程。
-
-作者决定机制、因果关系、证据角色、结论强度和贡献定位。技能负责整理论证和表达，
-不会把参考文献中的事实、机制或结构直接写成作者自己的内容。
-
-写作组织服从科学内容、读者需要以及作者或期刊的明确要求。技能仍要求讲清研究理由、
-识别核心发现和证据角色、逐句检查证据—推论—结论链条、检查段落是否推进理解，并用论证图安排顺序；这些规划不要求
-每段套用相同的开头、展开和收尾。有作用的主题句、过渡、总结和并列结构可以保留，
-不会为了“去模板化”而强制删去或刻意换句式。图表标题和图注遵循 Results 中的专门规范。
-
-重写整个小节时，还会检查高频表达、句式骨架、段落角色和收尾方式是否形成重复模板。
-例如 `is consistent with` 只有在表达“相容/一致”关系时才使用，不能作为所有推论的通用替代；
-如果多个段落都重复“总起—数据—推论—总结”，优先调整段落的科学任务和推进关系，而不是机械替换同义词。
-
-## 文献和检索
-
-一篇参考文献可以作为：
-
-- 事实或引文支持；
-- 术语和概念来源；
-- 推理参考；
-- 写作风格样本；
-- 作者指定的比较对象。
-
-新文献检索需要明确授权。获得授权后，会核对来源的可比性、记录状态和具体结论；
-有争议的机制也会检索可能削弱或限定该机制的证据。没有检索授权时，文字保持在已核实材料的范围内。
-
-## 大段起草和全文翻译
-
-句子、单段和局部翻译通常在一个上下文中完成。多章节、投稿级修改或长对话中的大任务，
-也不按篇幅自动拆分。只有旧稿或过程信息会干扰当前起草、相互依赖的证据或跨章节决定需要
-单独协调，或作者明确要求独立写作与审查时，才拆成规划、写作和审查。只要求提纲或检查点时，
-先交付该内容，不自动启动写作。
-
-多章节或全文翻译交付前，会检查术语和模态统一、标题—摘要—结论一致，以及图表和交叉引用。
-作者要求逐段确认时，按段落推进。
-
-## 交付前检查
-
-- 句子级：含义、术语、数字、引用和模态；
-- 段落或章节级：证据关系、必要推理、段落承接和重复；
-- 全文级：术语、数字、论断强度、图表和交叉引用；
-- 删除或合并后：图表、公式、补充材料、脚注、附录、标签和题注仍然有效。
-
-段落和小节以完成科学功能为准，不要求每段加总结句。处理重复内容时，先看当前作者立场和
-证据正确性，再看术语一致性，最后才用具体程度决定取舍；无法判定的冲突会保留并说明。
-
-如果你要求“只给修改稿”，只返回修改后的文本，除非存在一个必须回答的阻塞问题。
-
-完整规则见：
-
-- [作者意图访谈](references/author-intent-interview.md)
-- [科学推理](references/manuscript-reasoning.md)
-- [推理摘要与逐句桥接审查](references/reasoning-trace.md)
-- [科学完整性](references/scientific-integrity.md)
-- [文献学习](references/reference-learning.md)
-- [交接式起草](references/handoff-drafting.md)
-- [持久化论文上下文](references/manuscript-context.md)
-- [论文跨会话交接](references/manuscript-session-handoff.md)
-- [科学审查双轴](references/scientific-review-axes.md)
-- [自然度与 AI 风格检查](references/academic-naturalness.md)
-
-如果你希望对一个方案进行连续、尖锐的压力测试，请明确说“请像 Grill Me 一样挑战这个方案”。
-普通论文任务不会自动进入完整 Grill。
-
-## 仓库说明
-
-`SKILL.md`、`references/` 和 `agents/` 是技能本体。`AGENTS.md`、`scripts/`、
-`.githooks/` 和 `CHANGELOG.md` 是仓库自身的维护协议（变更记录、提交规范、
-部署脚本），与技能的使用无关。
-
-## 安装
-
-### Codex
-
-PowerShell：
+需要独立运行只读机械检查、文风扫描或改后保真核验时，可直接执行 [scripts/manuscript_lint.py](./scripts/manuscript_lint.py)（通常 1 秒内完成，支持 `.md`、`.qmd`、`.rmd`、`.txt`、`.rst`、`.tex` 与 `.docx`）：
 
 ```powershell
-git clone https://github.com/deathcats4/scientific-manuscript-editor.git "$env:USERPROFILE\.codex\skills\scientific-manuscript-editor"
-```
-
-macOS 或 Linux：
-
-```bash
-git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.codex/skills/scientific-manuscript-editor
-```
-
-### ZCode
-
-PowerShell：
-
-```powershell
-git clone https://github.com/deathcats4/scientific-manuscript-editor.git "$env:USERPROFILE\.zcode\skills\scientific-manuscript-editor"
-```
-
-macOS 或 Linux：
-
-```bash
-git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcode/skills/scientific-manuscript-editor
-```
-
-安装后重新启动工具，或重新加载 skills。
-
-仓库内的 `scripts/save.sh` 会把已提交版本同步到存在的 `~/.agents/skills/`、
-`~/.codex/skills/`、`~/.zcode/skills/` 和
-`~/.gemini/config/plugins/academic-pack/skills/` 目录。保存前需要 Python 3.9+ 和 PyYAML，
-会检查本次待提交版本的 YAML 元数据、description 长度和本地 Markdown 链接。
-校验失败会在修改变更记录、暂存、提交和部署前停止；这些检查不评估实际写作效果。
-
-### 机械卫生扫描
-
-需要对稿件做只读的机械体检、文风信号扫描或改后保真核验时，可以运行 [manuscript_lint.py](scripts/manuscript_lint.py)（通常 1 秒内完成，已适配 Windows 默认控制台 UTF-8 输出）。脚本支持 `.md`、`.qmd`、`.rmd`、`.txt`、`.rst`、`.tex` 与 `.docx`（自动跳过 Word 临时锁文件 `~$*.docx` 及文末 CRediT 作者贡献声明中的姓名/分工括号）：
-
-```powershell
-# 1) 默认跨学科通用硬检查（含正文装饰性加粗 / 段首加粗冒号 warn 提醒；支持 Markdown、LaTeX 与 Word .docx）
+# 1) 默认跨学科通用硬检查（正文装饰性加粗、占位符、引文/图表号检查）
 python scripts/manuscript_lint.py manuscript.md
 python scripts/manuscript_lint.py manuscript.docx
 python scripts/manuscript_lint.py manuscript.tex
 
-# 2) 叠加期刊与作者风格开关，或读取单篇论文的项目配置文件
+# 2) 叠加期刊/项目风格门槛或读取配置文件
 python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
 python scripts/manuscript_lint.py manuscript.md --strict-parens --no-em-dash --no-tilde --max-abstract-words 250 --forbid "TBD_TERM"
 
-# 3) 文风与参考基线审计（整节/全文改写建议默认随同运行；屏蔽代码块、表格、公式、引文与参考文献列表，定位破折号/括号聚集、符号链、Tier-1/2 风格词、套话支架及跨段 N-gram 重复）
+# 3) 文风与实刊基线审计（屏蔽代码块、表格、公式与参考文献列表）
 python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
   --unit-variants 'mg/L|mg L−1|mg l-1' `
   --ref references_selected/ `
   --ignore robust
 
-# 4) 改后保真门控（大段重写后默认随同运行；支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移）
+# 4) 改后保真门控（支持 .docx 与 .md 跨格式互比，硬核对数字、引文与图号）
 python scripts/manuscript_lint.py compare before.docx after.docx
 ```
 
-不同载体的读取范围：对 `.docx` 仅做只读 XML 提取（读取正文段落、表格、脚注与尾注，自动跳过修订删除 `<w:del>`、域指令代码和审阅批注，并将公式占位以免误报，不会修改原文件，也不在合并单元格表格上误报列数）；对 `.tex` 会自动屏蔽 `\begin{document}` 前的导言区、`%` 注释、公式环境与引用命令，若文内含 `\begin{thebibliography}` 还会核对 `\cite` 与 `\bibitem` 一一对应（外部 `.bib` 需由 TeX 工具链编译核对）；`.doc`、`.pdf`、`.odt`、`.rtf` 等非直接支持格式需先导出为 `.docx` / `.md` / `.txt` 再扫描。
+<details>
+<summary>展开查看：各载体读取边界、完整 18 份规则索引与仓库维护说明</summary>
 
-扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref` 时按千词/千字归一化频率过滤参考稿中同样常见的词汇并标出异常暴增项，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。
+### 不同载体的读取边界
+
+- **`.docx`**：只读 XML 提取正文段落、表格、脚注与尾注，自动跳过修订删除 `<w:del>`、域指令代码、审阅批注、Word 临时锁文件 `~$*.docx` 及 CRediT 作者贡献括号；不会修改原文件。
+- **`.tex`**：自动屏蔽 `\begin{document}` 前导言区、`%` 注释、公式环境与引用命令；文内含 `\begin{thebibliography}` 时核对 `\cite` 与 `\bibitem` 对应关系（外部 `.bib` 需由 TeX 工具链编译核对）。
+- **其他格式**：`.doc`、`.pdf`、`.odt`、`.rtf` 需先导出为 `.docx` / `.md` / `.txt` 再扫描。
+- **告警分级**：默认区分 `error` 与 `warn`（占位符默认 `warn`，投稿门禁可加 `--fail-on-placeholders`；`--style-audit` 仅输出线索不阻塞，加 `--strict` 将全部 `warn` 视为失败）。单位变体需显式提供候选组，脚本只报告共存形式，不替代科学逻辑审阅。
+
+### 完整内置规则索引（`references/`）
+
+- 论证与意图：[作者意图访谈](./references/author-intent-interview.md) · [科学推理](./references/manuscript-reasoning.md) · [推理摘要与逐句桥接](./references/reasoning-trace.md) · [科学完整性](./references/scientific-integrity.md) · [科学审查双轴](./references/scientific-review-axes.md)
+- 章节指南：[Introduction](./references/introduction.md) · [Methods](./references/methods.md) · [Results](./references/results.md) · [Discussion](./references/discussion.md) · [全文综合](./references/synthesis.md) · [连贯与一致性](./references/continuity-and-consistency.md)
+- 风格与协作：[自然度与 AI 风格检查](./references/academic-naturalness.md) · [学术文本保护](./references/academic-protection.md) · [风格来源契约](./references/style-source-contract.md) · [文献学习](./references/reference-learning.md) · [交接式起草](./references/handoff-drafting.md) · [持久化上下文](./references/manuscript-context.md) · [跨会话交接](./references/manuscript-session-handoff.md)
+
+### 仓库结构与维护说明
+
+`SKILL.md`、`references/`、`agents/` 与 `scripts/manuscript_lint.py` 是技能本体；`AGENTS.md`、`scripts/save.sh`、`scripts/validate.py`、`.githooks/` 和 `CHANGELOG.md` 属于仓库自身维护协议。需要针对方案做尖锐压力测试时，可明确说“请像 Grill Me 一样挑战这个方案”（普通改稿不会自动触发）。
+
+</details>
+
+---
+
+## 在科研工作流中的位置
+
+| 环节 | 对应仓库 | 衔接关系 |
+| --- | --- | --- |
+| **上游 · 精读与核验** | [notebooklm-research-workflow](https://github.com/deathcats4/notebooklm-research-workflow) | 先把跨文献参数表与一手实证过三道审稿门禁，再带入论文写作 |
+| **本仓库 · 论文写作** | **scientific-manuscript-editor** | 作者主导的中英文起草、论证审查、去 AI 味与改后保真核验 |
+| **同级 · 图件重建** | [reconstruct-editable-figure](https://github.com/deathcats4/reconstruct-editable-figure) | 返修需要改字、换色或拆分旧科研图件时，忠实重建为可编辑 SVG |
+| **下游 · 学术汇报** | [scholar-ppt-cn](https://github.com/deathcats4/scholar-ppt-cn) | 定稿论文直接转为保留原科研图的可编辑中文学术 PPTX |
+
+[查看「阿杜与猫」全部 9 个开源科研工作流 Skill →](https://github.com/deathcats4) · [B站实测频道 →](https://space.bilibili.com/13878648)
+
+---
+
+## 许可证
+
+本项目采用 [MIT License](./LICENSE)。

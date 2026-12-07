@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="560" viewBox="0 0 1200 560"
+     role="img" aria-labelledby="title desc">
+  <title id="title">三档按需处理深度与四类确定性体检护栏</title>
+  <desc id="desc">左侧展示局部语言编辑、实质性论证改写、全文投稿综合三档按需处理深度；右侧展示 manuscript_lint.py 跨 Markdown、LaTeX 与 Word 的四类确定性检查能力。</desc>
+
+  <!-- Warm manuscript canvas -->
+  <rect x="1" y="1" width="1198" height="558" rx="22" fill="#FAF8F4" stroke="#DDD9CE" stroke-width="2"/>
+
+  <!-- Header -->
+  <text x="52" y="54" font-family="'Noto Serif SC', Georgia, serif" font-size="30" font-weight="600" fill="#171B1E">按需分级的三档深度与确定性脚本护栏</text>
+  <text x="1148" y="52" text-anchor="end" font-family="'Noto Sans SC', sans-serif" font-size="16" fill="#5D676F">小改不乱动结构 · 大改先出推理摘要并过脚本核对</text>
+  <line x1="52" y1="74" x2="1148" y2="74" stroke="#171B1E" stroke-width="1.6"/>
+
+  <!-- ================= LEFT COLUMN: 3 DEPTHS (UNBOXED EDITORIAL LIST) ================= -->
+  <g transform="translate(52 108)">
+    <text x="0" y="0" font-family="Consolas, Menlo, monospace" font-size="14" font-weight="700" fill="#1B2A4A" letter-spacing="1.2">A · 按任务范围自动匹配最轻深度</text>
+
+    <!-- Depth 01 -->
+    <g transform="translate(0 30)">
+      <text x="0" y="26" font-family="Georgia, serif" font-size="34" font-weight="700" fill="#1E5F54">01</text>
+      <text x="56" y="20" font-family="'Noto Serif SC', serif" font-size="21" font-weight="700" fill="#171B1E">局部语言编辑</text>
+      <text x="200" y="20" font-family="Consolas, Menlo, monospace" font-size="14" fill="#6B757D">句子 · 段落 · 翻译 · 术语</text>
+      <text x="56" y="48" font-family="'Noto Sans SC', sans-serif" font-size="16" fill="#4A545C">保持原有科学命题、数字、引用和段落结构不变，</text>
+      <text x="56" y="72" font-family="'Noto Sans SC', sans-serif" font-size="16" fill="#4A545C">只修复表达自然度与术语统一，不扩大改写范围。</text>
+    </g>
+
+    <line x1="0" y1="122" x2="516" y2="122" stroke="#E2DED4" stroke-width="1"/>
+
+    <!-- Depth 02 -->
+    <g transform="translate(0 144)">
+      <text x="0" y="26" font-family="Georgia, serif" font-size="34" font-weight="700" fill="#9A5B2C">02</text>
+      <text x="56" y="20" font-family="'Noto Serif SC', serif" font-size="21" font-weight="700" fill="#171B1E">实质性论证改写</text>
+      <text x="218" y="20" font-family="Consolas, Menlo, monospace" font-size="14" fill="#6B757D">Intro · Results · Discussion</text>
+      <text x="56" y="48" font-family="'Noto Sans SC', sans-serif" font-size="16" fill="#4A545C">先交「推理摘要」核对证据角色与逐句桥接关系，</text>
+      <text x="56" y="72" font-family="'Noto Sans SC', sans-serif" font-size="16" fill="#4A545C">缺关键支撑材料时明确停下，绝不脑补机制或数据。</text>
+    </g>
+
+    <line x1="0" y1="236" x2="516" y2="236" stroke="#E2DED4" stroke-width="1"/>
+
+    <!-- Depth 03 -->
+    <g transform="translate(0 258)">
+      <text x="0" y="26" font-family="Georgia, serif" font-size="34" font-weight="700" fill="#B83B32">03</text>
+      <text x="56" y="20" font-family="'Noto Serif SC', serif" font-size="21" font-weight="700" fill="#171B1E">全文投稿级综合</text>
+      <text x="218" y="20" font-family="Consolas, Menlo, monospace" font-size="14" fill="#6B757D">跨章节一致性 · 审稿回复</text>
+      <text x="56" y="48" font-family="'Noto Sans SC', sans-serif" font-size="16" fill="#4A545C">对齐标题—摘要—结论论断强度、图表号与交叉引用，</text>
+      <text x="56" y="72" font-family="'Noto Sans SC', sans-serif" font-size="16" fill="#4A545C">可选双轴审查（科学忠实度 / 表达质量）与上下文留档。</text>
+    </g>
+
+    <!-- Bottom note strip -->
+    <line x1="0" y1="358" x2="0" y2="404" stroke="#1B2A4A" stroke-width="3"/>
+    <text x="16" y="378" font-family="'Noto Sans SC', sans-serif" font-size="15.5" font-weight="600" fill="#1B2A4A">上下文留档：MANUSCRIPT-CONTEXT.md</text>
+    <text x="16" y="401" font-family="'Noto Sans SC', sans-serif" font-size="15" fill="#525C64">严格区分 working / accepted / provisional，AI 建议未确认不算定论。</text>
+  </g>
+
+  <!-- Subtle vertical divider -->
+  <line x1="598" y1="100" x2="598" y2="516" stroke="#DDD9CE" stroke-width="1.2"/>
+
+  <!-- ================= RIGHT COLUMN: 4 DETERMINISTIC LINT GATES ================= -->
+  <g transform="translate(632 108)">
+    <text x="0" y="0" font-family="Consolas, Menlo, monospace" font-size="14" font-weight="700" fill="#B83B32" letter-spacing="1.2">B · manuscript_lint.py 跨载体确定性护栏（&lt; 1 秒）</text>
+
+    <!-- Gate 1 -->
+    <g transform="translate(0 28)">
+      <rect x="0" y="0" width="516" height="82" rx="4" fill="#FFFFFF" stroke="#E0DBD0" stroke-width="1"/>
+      <line x1="0" y1="0" x2="516" y2="0" stroke="#1B2A4A" stroke-width="2.5"/>
+      <text x="18" y="30" font-family="'Noto Serif SC', serif" font-size="18.5" font-weight="700" fill="#171B1E">默认机械硬检查</text>
+      <text x="498" y="29" text-anchor="end" font-family="Consolas, Menlo, monospace" font-size="13.5" fill="#1B2A4A">.md · .tex · .docx</text>
+      <text x="18" y="58" font-family="'Noto Sans SC', sans-serif" font-size="15.5" fill="#4A545C">自动识别正文装饰性加粗、占位符、引文与图号断裂（Word 只读 XML）</text>
+    </g>
+
+    <!-- Gate 2 -->
+    <g transform="translate(0 124)">
+      <rect x="0" y="0" width="516" height="82" rx="4" fill="#FFFFFF" stroke="#E0DBD0" stroke-width="1"/>
+      <line x1="0" y1="0" x2="516" y2="0" stroke="#B83B32" stroke-width="2.5"/>
+      <text x="18" y="30" font-family="'Noto Serif SC', serif" font-size="18.5" font-weight="700" fill="#171B1E">结构化 AI 味扫描（只查不改）</text>
+      <text x="498" y="29" text-anchor="end" font-family="Consolas, Menlo, monospace" font-size="13.5" fill="#B83B32">--style-audit</text>
+      <text x="18" y="58" font-family="'Noto Sans SC', sans-serif" font-size="15.5" fill="#4A545C">定位长破折号/括号扎堆、句尾分词、高频套话与跨段 N-gram 重复</text>
+    </g>
+
+    <!-- Gate 3 -->
+    <g transform="translate(0 220)">
+      <rect x="0" y="0" width="516" height="82" rx="4" fill="#FFFFFF" stroke="#E0DBD0" stroke-width="1"/>
+      <line x1="0" y1="0" x2="516" y2="0" stroke="#9A5B2C" stroke-width="2.5"/>
+      <text x="18" y="30" font-family="'Noto Serif SC', serif" font-size="18.5" font-weight="700" fill="#171B1E">目标期刊实刊基线对照</text>
+      <text x="498" y="29" text-anchor="end" font-family="Consolas, Menlo, monospace" font-size="13.5" fill="#9A5B2C">--ref papers/</text>
+      <text x="18" y="58" font-family="'Noto Sans SC', sans-serif" font-size="15.5" fill="#4A545C">按千词/千字频率过滤学科正常用词，只对齐文风密度、绝不抄范文事实</text>
+    </g>
+
+    <!-- Gate 4 -->
+    <g transform="translate(0 316)">
+      <rect x="0" y="0" width="516" height="88" rx="4" fill="#FFFFFF" stroke="#E0DBD0" stroke-width="1"/>
+      <line x1="0" y1="0" x2="516" y2="0" stroke="#1E5F54" stroke-width="2.5"/>
+      <text x="18" y="30" font-family="'Noto Serif SC', serif" font-size="18.5" font-weight="700" fill="#171B1E">改后跨载体保真比对</text>
+      <text x="498" y="29" text-anchor="end" font-family="Consolas, Menlo, monospace" font-size="13.5" fill="#1E5F54">compare v1 v2</text>
+      <text x="18" y="56" font-family="'Noto Sans SC', sans-serif" font-size="15.5" fill="#4A545C">大段重写后硬核对数字、引文与图表号，软提示否定/方向/情态偏移，</text>
+      <text x="18" y="77" font-family="'Noto Sans SC', sans-serif" font-size="15" fill="#636D75">支持 .docx 与 .md 跨格式互比，可配 .manuscript_lint.json 门槛</text>
+    </g>
+  </g>
+</svg>
