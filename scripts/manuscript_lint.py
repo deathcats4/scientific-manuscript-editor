@@ -529,7 +529,9 @@ PDF_LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ff
 
 def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: float) -> str | None:
     s = re.sub(r"\s+", " ", text).strip()
-    if not s or len(s) > 160 or s.endswith((",", ";")):
+    if re.fullmatch(r"(?:[A-Za-z]\s+){3,}[A-Za-z]", s):
+        s = s.replace(" ", "").title()
+    if not s or len(s) > 160 or s.endswith((",", ";")) or "~" in s or "=" in s:
         return None
     words = s.split()
     if len(words) > 18:
@@ -540,6 +542,8 @@ def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: fl
     m_num = PDF_NUMBERED_HEADING_RE.match(s)
     if m_num:
         num_part, title_part = m_num.group(1), m_num.group(2).strip()
+        if "." not in num_part and int(num_part) >= 10 and not s.startswith(num_part + "."):
+            return None
         if re.search(r"\b(?:of|in|to|the|and|or|a|an)$", title_part, re.I):
             return None
         if title_part.endswith(".") and not PDF_KNOWN_SECTION_RE.match(s):
@@ -554,6 +558,8 @@ def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: fl
         level = 2 if "." not in num_part else min(4, 2 + num_part.count("."))
         return f"{'#' * level} {s}"
 
+    if not re.match(r"^[A-Z\u4e00-\u9fff]", s) or s.endswith("."):
+        return None
     if PDF_KNOWN_SECTION_RE.match(s) and (is_bold or max_size >= body_size * 1.02 or len(words) <= 4):
         return f"## {s}"
     return None
@@ -790,6 +796,13 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None, str | None]:
                         prev_ln = None
                         continue
 
+                    m_inline_abs = re.match(r"^Abstract[:：]?\s+([A-Z].*)$", ln["text"]) if not para_buf else None
+                    if m_inline_abs:
+                        blocks_out.append("## Abstract")
+                        para_buf.append(m_inline_abs.group(1))
+                        prev_ln = ln
+                        continue
+
                     if prev_ln is not None and para_buf:
                         v_gap = ln["y0"] - prev_ln["y0"]
                         indented = (ln["x0"] - col_x0) >= 6.0 and bool(re.search(r"[.!?。！？\"”)]$", prev_ln["text"]))
@@ -811,6 +824,7 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None, str | None]:
             s = blk.strip()
             if not s:
                 continue
+            prev_is_cap = bool(merged) and bool(caption_start_re.match(merged[-1]))
             can_merge = (
                 bool(merged)
                 and not merged[-1].startswith("#")
@@ -819,7 +833,8 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None, str | None]:
                 and not caption_start_re.match(s)
                 and not re.search(r"[.!?。！？:：\"”\]]$", merged[-1])
                 and (
-                    bool(re.match(r"^(?:[a-z(,;)]|[\u4e00-\u9fff])", s))
+                    prev_is_cap
+                    or bool(re.match(r"^(?:[a-z(,;)]|[\u4e00-\u9fff])", s))
                     or bool(open_tail_re.search(merged[-1]))
                 )
             )
@@ -1045,7 +1060,7 @@ def split_sections(lines: list[str]) -> tuple[int, int]:
 def extract_abstract(text: str) -> tuple[str | None, int]:
     """Return (abstract_text, start_line_1based)."""
     m = re.search(
-        r"^##\s+(?:Abstract|摘要)\s*\n+(.+?)(?=\n+\*\*(?:Keywords|关键词)|\n+##\s|\Z)",
+        r"^#{1,3}\s+(?:Abstract|摘要)\s*\n+(.+?)(?=\n+(?:\*\*)?(?:Keywords|Key\s*words|关键词)|\n+#{1,3}\s|\Z)",
         text,
         re.MULTILINE | re.DOTALL | re.IGNORECASE,
     )
@@ -2005,7 +2020,7 @@ def compute_prose_profile(
 def _profile_source(
     path: Path, section: str | None, allowed_parens: set[str] | None = None
 ) -> tuple[dict, str, dict | None]:
-    source = {"path": str(path), "backend": None, "matched_headings": [], "section": section}
+    source = {"path": str(path), "backend": None, "matched_headings": [], "all_headings": [], "section": section}
     if not path.is_file():
         source["reason"] = "directory contains no supported references" if path.is_dir() else "file not found"
         return source, "", None
@@ -2016,6 +2031,20 @@ def _profile_source(
     is_tex = path.suffix.lower() == ".tex"
     if path.suffix.lower() == ".txt":
         text = "\n".join(_format_pdf_heading(line, 10, False, 10) or line for line in text.splitlines())
+    if is_tex:
+        source["all_headings"] = [
+            m.group(1).strip()
+            for ln in text.splitlines()
+            for m in [re.match(r"^\s*\\section\*?(?:\[[^\]]*\])?\{([^}]*)\}", ln)]
+            if m
+        ][:10]
+    else:
+        source["all_headings"] = [
+            m.group(1).strip()
+            for ln in text.splitlines()
+            for m in [re.match(r"^##\s+(.+?)\s*$", ln)]
+            if m and not _is_declaration_heading(m.group(1)) and not m.group(1).lower().startswith(("references", "参考文献", "figure captions", "图题"))
+        ][:10]
     if section:
         text, source["matched_headings"] = _extract_section_text(text, section, is_tex)
         if not source["matched_headings"]:
@@ -2040,6 +2069,21 @@ _TABLE_NOTE_LINE_RE = re.compile(
     r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：]|Abbreviations?\s*[:：])\s*\S",
     re.IGNORECASE,
 )
+_PDF_SUPERSCRIPT_NOTE_RE = re.compile(
+    r"^[a-f*†‡]\s+[A-Z][a-z]{2,}.*\b(?:determined|measured|reported|below detection|not detected|n\.d\.|mean|SD|abbreviat|standard|analytical|total)\b",
+    re.IGNORECASE,
+)
+
+
+def _guide_window(plain_text: str, keyword_pat: str, span: int = 420) -> str:
+    m = re.search(keyword_pat, plain_text, re.IGNORECASE)
+    if not m:
+        return ""
+    tail = plain_text[m.start() : m.start() + span]
+    stop = re.search(r"\n#{1,4}\s|\n[-*]\s+[A-Z][^\n]{1,40}:", tail[len(m.group(0)) :])
+    if stop:
+        return tail[: len(m.group(0)) + stop.start()]
+    return tail
 
 
 def _parse_guide_constraints(guide_path: Path) -> dict:
@@ -2047,26 +2091,29 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
     text, err, backend = _read_carrier(guide_path)
     if err and not text:
         raise ValueError(f"cannot read guide {guide_path}: {err}")
-    collapsed = re.sub(r"\s+", " ", text)
+    plain = re.sub(r"[*_`]+", "", text)
+    collapsed = re.sub(r"\s+", " ", plain)
     rules: dict[str, object] = {"path": str(guide_path), "backend": backend}
     notes: list[str] = []
 
+    abs_win = re.sub(r"\s+", " ", _guide_window(plain, r"(?:^|\n)\s*(?:#{1,4}\s+|[-*]\s+)?abstract\b"))
     m_abs = re.search(
-        r"\babstract\b[^.]{0,80}?(?:maximum|max(?:imum)?\s+of|up\s+to|limit(?:ed)?\s+to|no\s+more\s+than|exceed|under|<=|≤)?\s*(\d{2,4})\s*words\b",
-        collapsed,
+        r"(?:maximum|max(?:imum)?(?:\s+of)?|up\s+to|limit(?:ed)?\s+to|no\s+more\s+than|exceed|under|<=|≤|:)\s*(\d{2,4})\s*words\b",
+        abs_win,
         re.IGNORECASE,
-    ) or re.search(r"摘要[^。]{0,40}?(\d{2,4})\s*字", collapsed)
+    ) or re.search(r"摘要[^。\n]{0,60}?(\d{2,4})\s*字", collapsed)
     if m_abs:
         limit = int(m_abs.group(1))
         rules["abstract_word_limit"] = limit
         notes.append(f"Abstract limit: <= {limit} words/chars")
 
+    hl_win = re.sub(r"\s+", " ", _guide_window(plain, r"(?:^|\n)\s*(?:#{1,4}\s+|[-*]\s+)?highlights?\b"))
     m_hl = re.search(
-        r"\bhighlights?\b[^.]{0,100}?(\d+(?:\s*[-–to]+\s*\d+)?)\s*(?:bullet|points?|lines?|items?)",
-        collapsed,
+        r"(\d+(?:\s*[-–to]+\s*\d+)?)\s*(?:bullet|points?|lines?|items?)",
+        hl_win,
         re.IGNORECASE,
     )
-    m_hl_ch = re.search(r"\bhighlights?\b[^.]{0,120}?(\d{2,3})\s*characters", collapsed, re.IGNORECASE)
+    m_hl_ch = re.search(r"(\d{2,3})\s*characters", hl_win, re.IGNORECASE)
     if m_hl or m_hl_ch:
         hl_parts = []
         if m_hl:
@@ -2076,21 +2123,26 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         rules["highlights"] = ", ".join(hl_parts)
         notes.append(f"Highlights: {rules['highlights']}")
 
-    if re.search(r"\bdouble[- ]blind(?:ed)?\b", collapsed, re.IGNORECASE):
+    if re.search(r"\bdouble[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b", collapsed, re.IGNORECASE):
         rules["blinding"] = "double-blind"
-        notes.append("Review model: double-blind")
-    elif re.search(r"\bsingle[- ]blind(?:ed)?\b", collapsed, re.IGNORECASE):
+        notes.append("Review model: double-blind / double-anonymized")
+    elif re.search(r"\bsingle[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b", collapsed, re.IGNORECASE):
         rules["blinding"] = "single-blind"
-        notes.append("Review model: single-blind")
+        notes.append("Review model: single-blind / single-anonymized")
 
     if re.search(r"(?:no|avoid|disallow(?:ed)?|do\s+not\s+use)\s+em[- ]?dash|禁用长破折号", collapsed, re.IGNORECASE):
         rules["no_em_dash"] = True
         notes.append("Punctuation: avoid em-dashes")
 
-    if re.search(r"\b(?:American\s+English|US\s+(?:English|spelling))\b", collapsed, re.IGNORECASE):
+    has_us = bool(re.search(r"\b(?:American\s+English|US\s+(?:English|spelling))\b", collapsed, re.IGNORECASE))
+    has_uk = bool(re.search(r"\b(?:British\s+English|UK\s+(?:English|spelling))\b", collapsed, re.IGNORECASE))
+    if has_us and has_uk:
+        rules["spelling"] = "US or UK (consistent)"
+        notes.append("Spelling: US or UK English (must be consistent)")
+    elif has_us:
         rules["spelling"] = "US"
         notes.append("Spelling: US English")
-    elif re.search(r"\b(?:British\s+English|UK\s+(?:English|spelling))\b", collapsed, re.IGNORECASE):
+    elif has_uk:
         rules["spelling"] = "UK"
         notes.append("Spelling: UK English")
 
@@ -2106,6 +2158,7 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         ("CRediT", r"\bCRediT\b|author\s+contributions?"),
         ("Competing interest", r"competing\s+interests?|conflict\s+of\s+interest"),
         ("Data availability", r"data\s+availability"),
+        ("Generative AI declaration", r"generative\s+ai|ai[- ]assisted\s+technologies"),
         ("Acknowledgements", r"acknowledgements?"),
         ("Funding", r"\bfunding\b"),
     ):
@@ -2181,6 +2234,7 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
         ("CRediT", r"\bcredit\b|author\s+contribution"),
         ("Competing interest", r"competing\s+interest|conflict\s+of\s+interest"),
         ("Data availability", r"data\s+availability"),
+        ("Generative AI declaration", r"generative\s+ai|ai[- ]assisted\s+technologies"),
         ("Acknowledgements", r"acknowledg(?:e)?ment"),
         ("Funding", r"\bfunding\b"),
     ):
@@ -2207,8 +2261,8 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     table_note_styles: Counter[str] = Counter()
     for ln in lines:
         s = ln.strip()
-        if _TABLE_NOTE_LINE_RE.match(s):
-            if s.startswith("^"):
+        if _TABLE_NOTE_LINE_RE.match(s) or _PDF_SUPERSCRIPT_NOTE_RE.match(s):
+            if s.startswith("^") or _PDF_SUPERSCRIPT_NOTE_RE.match(s):
                 table_note_styles["superscript-letter"] += 1
             elif s.lower().startswith("abbreviations"):
                 table_note_styles["Abbreviations:"] += 1
@@ -2289,9 +2343,14 @@ def extract_format_snapshot(
             if len(note_samples) < 3:
                 note_samples.append({"source": p["name"], "text": smp})
 
-    fig_style = "Fig. N" if tot_fig_abbr >= tot_fig_full else "Figure N"
     if tot_fig_abbr == 0 and tot_fig_full == 0:
         fig_style = "unobserved"
+    elif tot_fig_abbr > 0 and tot_fig_full > 0:
+        fig_style = f"mixed: Fig. N ({tot_fig_abbr}) / Figure N ({tot_fig_full})"
+    elif tot_fig_abbr >= tot_fig_full:
+        fig_style = "Fig. N"
+    else:
+        fig_style = "Figure N"
     subpanel_style = "(a)" if tot_sub_lo >= tot_sub_hi else "(A)"
     if tot_sub_lo == 0 and tot_sub_hi == 0:
         subpanel_style = "unobserved"
@@ -2323,12 +2382,14 @@ def extract_format_snapshot(
         **({"ref_section": section_query} if section_query else {}),
         "style_audit": True,
     }
-    if (guide and guide.get("no_em_dash")) or (
+    if guide and guide.get("no_em_dash"):
+        suggested_config["no_em_dash"] = True
+    elif (
         prose_profile
         and prose_profile.get("unit_scale", 0) >= 1000
         and prose_profile["rates_per_1k"]["dashes"] == 0.0
     ):
-        suggested_config["no_em_dash"] = True
+        suggested_config["count_dashes"] = True
     if guide and guide.get("abstract_word_limit"):
         suggested_config["max_abstract_words"] = guide["abstract_word_limit"]
 
@@ -2425,6 +2486,7 @@ def run_style_audit(
     ignore_terms: list[str] | None = None,
     ref_baseline: dict[str, object] | None = None,
     is_tex: bool = False,
+    section_masked: str | None = None,
 ) -> list[Finding]:
     """Advisory scan for AI-style structural signals on masked prose."""
     findings: list[Finding] = []
@@ -2695,19 +2757,22 @@ def run_style_audit(
 
     ref_prof = ref_baseline.get("profile") if isinstance(ref_baseline, dict) else None
     if isinstance(ref_prof, dict):
-        has_enough_target = (not cjk_doc and target_en >= 120) or (cjk_doc and target_zh >= 200)
+        drift_text = section_masked if section_masked else masked
+        drift_en, drift_zh = _prose_scale(drift_text)
+        has_enough_target = (not cjk_doc and drift_en >= 120) or (cjk_doc and drift_zh >= 200)
         if has_enough_target and ref_prof.get("language") == ("zh" if cjk_doc else "en"):
             t_prof = compute_prose_profile(
-                masked, cjk_doc=cjk_doc, is_tex=is_tex, allowed_parens=allowed_parens
+                drift_text, cjk_doc=cjk_doc, is_tex=is_tex, allowed_parens=allowed_parens
             )
             r_sent = ref_prof["sentence_length"]["mean"]
             t_sent = t_prof["sentence_length"]["mean"]
+            sec_tag = f" [section {ref_baseline.get('section_query')!r}]" if (section_masked and ref_baseline.get("section_query")) else ""
             if ref_prof["sentences"] >= 5 and t_prof["sentences"] >= 3 and r_sent > 0:
                 if t_sent >= 1.45 * r_sent or t_sent <= 0.60 * r_sent:
                     unit_lbl = "chars" if cjk_doc else "words"
                     add_line_finding(
                         findings, path, 1, "ref-style-drift",
-                        f"mean sentence length {t_sent:.1f} {unit_lbl} vs ref {r_sent:.1f} {unit_lbl}",
+                        f"mean sentence length {t_sent:.1f} {unit_lbl} vs ref {r_sent:.1f} {unit_lbl}{sec_tag}",
                         1, "warn",
                     )
             for metric_key, label_name, min_zero_rate in (
@@ -2720,7 +2785,7 @@ def run_style_audit(
                 if t_cnt >= 3 and ((r_rate == 0.0 and t_rate >= min_zero_rate) or (r_rate > 0.0 and t_rate >= 2.5 * r_rate)):
                     add_line_finding(
                         findings, path, 1, "ref-style-drift",
-                        f"{label_name} rate {t_rate:.2f}/1k ({t_cnt}x) vs ref {r_rate:.2f}/1k",
+                        f"{label_name} rate {t_rate:.2f}/1k ({t_cnt}x) vs ref {r_rate:.2f}/1k{sec_tag}",
                         1, "warn",
                     )
             r_hedge_cnt = ref_prof["counts"]["hedges"]
@@ -2731,7 +2796,7 @@ def run_style_audit(
                 if t_hedge_rate <= 0.35 * r_hedge_rate or (t_hedge_cnt >= 3 and t_hedge_rate >= 2.5 * r_hedge_rate):
                     add_line_finding(
                         findings, path, 1, "ref-style-drift",
-                        f"hedging rate {t_hedge_rate:.2f}/1k ({t_hedge_cnt}x) vs ref {r_hedge_rate:.2f}/1k",
+                        f"hedging rate {t_hedge_rate:.2f}/1k ({t_hedge_cnt}x) vs ref {r_hedge_rate:.2f}/1k{sec_tag}",
                         1, "warn",
                     )
 
@@ -2909,6 +2974,11 @@ def scan_file(
 
     if style_audit:
         style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx, cap_idx=cap_idx)
+        section_masked = None
+        if isinstance(ref_baseline, dict) and ref_baseline.get("section_query"):
+            sec_raw, _ = _extract_section_text(text, str(ref_baseline["section_query"]), is_tex=is_tex)
+            if sec_raw.strip():
+                section_masked, _ = _mask_for_style(sec_raw, is_tex=is_tex)
         findings.extend(
             run_style_audit(
                 path,
@@ -2919,6 +2989,7 @@ def scan_file(
                 ignore_terms=ignore_terms,
                 ref_baseline=ref_baseline,
                 is_tex=is_tex,
+                section_masked=section_masked,
             )
         )
 
@@ -3171,10 +3242,17 @@ def build_style_profile_report(
     contrastive_deltas: list[dict[str, object]] = []
 
     raw_docs: list[tuple[Path, str, bool]] = []
-    for src in baseline["sources"]:
-        sp = Path(src["path"])
+    seen_doc_paths: set[str] = set()
+    for src in list(baseline["sources"]) + list(baseline.get("skipped_sources", [])):
+        spath = str(src["path"])
+        if spath in seen_doc_paths:
+            continue
+        sp = Path(spath)
+        if not sp.is_file():
+            continue
         txt, err, _ = _read_carrier(sp)
         if txt and not err:
+            seen_doc_paths.add(spath)
             raw_docs.append((sp, txt, sp.suffix.lower() == ".tex"))
     format_snapshot = extract_format_snapshot(
         raw_docs,
@@ -3253,8 +3331,9 @@ def format_style_profile_markdown(report: dict) -> str:
         if src["paragraph_issue"]:
             lines.append(f"  - Paragraph boundaries uncertain: {src['paragraph_issue']}")
     for sk in report.get("skipped_sources", []):
-        hd = ", ".join(sk["matched_headings"]) or "—"
-        lines.append(f"- Skipped `{sk['path']}` ({sk['backend'] or 'no backend'}, headings: {hd}, {sk['reason']})")
+        avail = sk.get("all_headings") or sk.get("matched_headings") or []
+        hd = " / ".join(avail[:6]) if avail else "—"
+        lines.append(f"- Skipped `{sk['path']}` ({sk['backend'] or 'no backend'}, available headings: {hd}, {sk['reason']})")
 
     if report["target"]:
         target = report["target"]

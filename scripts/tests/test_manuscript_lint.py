@@ -878,6 +878,81 @@ Fig. 1. Overview of (a) pore networks and (b) mineral phases. Qtz = quartz; Py =
         self.assertTrue(cfg["style_audit"])
         self.assertEqual("Results and discussion", cfg["ref_section"])
 
+    def test_qa_regressions_guide_multibullet_pdf_spaced_abstract_and_section_drift(self):
+        # 1. Guide with bold sub-bullets, Either US/UK, double-anonymized, Generative AI, no em-dash ban
+        guide_multi = self.write_doc(
+            "guide_multi.md",
+            """## Guide
+- **Abstract:** Concise summary of purpose and results.
+  - **Word limit:** Maximum **250 words** for research articles.
+- **Highlights:** Mandatory short summary.
+  - **3 to 5 bullet points** with maximum **85 characters** per bullet.
+- **Language:** Either **US English** or **UK English** is acceptable, provided spelling is consistent.
+- **Review:** Uses double-anonymized peer review and **Declaration of Generative AI**.
+""",
+        )
+        g_rules = ml._parse_guide_constraints(guide_multi)
+        self.assertEqual(250, g_rules["abstract_word_limit"])
+        self.assertIn("3 to 5 bullets", g_rules["highlights"])
+        self.assertIn("<= 85 chars/bullet", g_rules["highlights"])
+        self.assertEqual("US or UK (consistent)", g_rules["spelling"])
+        self.assertEqual("double-blind", g_rules["blinding"])
+        self.assertIn("Generative AI declaration", g_rules["required_declarations"])
+
+        # 2. Heading filter rejections + PDF degraded superscript note + spaced A B S T R A C T
+        self.assertIsNone(ml._format_pdf_heading("10 K PARTICLES ~ 168 min", 12.0, True, 10.0))
+        self.assertIsNone(ml._format_pdf_heading("method.", 10.0, False, 10.0))
+        self.assertEqual("## Abstract", ml._format_pdf_heading("A B S T R A C T", 11.0, True, 10.0))
+
+        paper_other = self.write_doc(
+            "other_sec.md",
+            """## Abstract
+Sample abstract text with several words.
+
+## 1. Introduction
+Intro text.
+
+## 3. Results
+Result text with Eq. (1) and Figure 1.
+
+b Reported in this study. Surface area is determined on mixed powder.
+
+## CRediT authorship contribution statement
+Bob Li: Data curation.
+""",
+        )
+        report = ml.build_style_profile_report(
+            [str(self.write_doc("has_disc.md", "## Abstract\nShort.\n\n## 4. Discussion\n" + " ".join(["This may suggest mild mixing."] * 220) + "\n")), str(paper_other)],
+            section_query="Discussion",
+            guide_path=guide_multi,
+        )
+        self.assertIsNotNone(report)
+        self.assertEqual(1, len(report["skipped_sources"]))
+        self.assertIn("1. Introduction", report["skipped_sources"][0]["all_headings"])
+        # Skipped paper still enters Track B format snapshot!
+        fmt_names = {p["name"] for p in report["format_snapshot"]["papers"]}
+        self.assertIn("other_sec.md", fmt_names)
+        self.assertEqual("superscript-letter", report["format_snapshot"]["conventions"]["table_note_style"])
+        # No explicit em-dash ban in guide -> advisory count_dashes, not hard no_em_dash
+        self.assertNotIn("no_em_dash", report["format_snapshot"]["suggested_config"])
+        self.assertTrue(report["format_snapshot"]["suggested_config"].get("count_dashes"))
+
+        # 3. --ref-section aligns target section in run_style_audit
+        ref_disc = self.write_doc(
+            "ref_disc.md",
+            "## Discussion\n" + " ".join(["This pattern may indicate local mixing and likely reflects cooling."] * 8),
+        )
+        target_mixed = self.write_doc(
+            "target_mixed.md",
+            "## 2. Methods\nWe may use standard cores and might filter slices and could repeat scans.\n\n"
+            "## 4. Discussion\n" + " ".join(["Porosity drops across every interval and proves channel blocking."] * 25),
+        )
+        baseline = ml.build_ref_baseline([str(ref_disc)], section_query="Discussion")
+        findings, _ = ml.scan_file(target_mixed, [], style_audit=True, ref_baseline=baseline)
+        drift = [f for f in findings if f.kind == "ref-style-drift" and "hedging rate" in f.detail]
+        self.assertTrue(drift)
+        self.assertIn("[section 'Discussion']", drift[0].detail)
+
 
 if __name__ == "__main__":
     unittest.main()
