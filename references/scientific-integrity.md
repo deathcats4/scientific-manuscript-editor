@@ -6,17 +6,12 @@ scientific position.
 
 ## Hard boundaries
 
-- Use only data, methods, observations, and sources supplied by the author or
-  actually inspected.
-- Preserve numbers, units, conditions, identifiers, terminology meaning,
-  formulas, citations, and figure or table references.
-- Keep observation, interpretation, and implication distinguishable.
-- Do not convert association, co-location, model fit, temporal order, or a
-  proxy into causation or mechanism without the necessary support.
-- Do not broaden a claim beyond the sampled object, population, condition,
-  spatial or temporal scale, or evidence type that supports it.
-- Do not present a plausible missing method, source, mechanism, or novelty claim
-  as fact.
+Enforce `SKILL.md`'s scientific boundaries: use only supplied or inspected
+material; preserve numbers, units, conditions, identifiers, formulas, citations,
+and display references; keep observation, interpretation, and implication
+distinct; never upgrade association, co-location, temporal order, model fit, or
+a proxy into causation/mechanism; never broaden scope beyond sampled evidence or
+present a plausible missing method, source, mechanism, or novelty claim as fact.
 
 ## Material sufficiency
 
@@ -172,13 +167,8 @@ made.
 
 ## Editorial action versus scientific commitment
 
-Apply the entrypoint's author-control boundary: ordinary editorial repairs
-proceed directly while the scientific proposition and evidence relationship stay
-unchanged; scientific alternatives and contribution framings are proposed freely
-in the collaboration and enter manuscript-ready prose only after the author
-accepts them.
-
-If the issue affects only one sentence or paragraph, continue safe work
-elsewhere. Ask one concrete question only when the affected manuscript text
-cannot be completed accurately without the decision or without material the
-sufficiency gate names.
+Under `SKILL.md`'s author-control rules, ordinary editorial repairs proceed
+directly while propositions and evidence relations stay unchanged; new
+scientific positions or framings are proposed and committed only after author
+acceptance. Continue safe work outside an affected span and ask one concrete
+question only when a decision or material-sufficiency gap blocks accuracy.

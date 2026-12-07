@@ -132,31 +132,17 @@ names the specific unresolved object of the study is content, not a template
 instance: if it is the only statement of that gap, removing it is a
 structural change outside a naturalness edit.
 
-A deletion verdict stays provisional until the edited passage is reread with
-the deletion applied: the passage must still perform its needed function,
-and any dependent text must still have the context or support it needs.
-A deletion that passes at sentence level can fail at paragraph or manuscript
-level; when it does, restore the content and repair the form instead.
-Include local cohesion in that reread: a demonstrative or connective whose
-antecedent was removed with the span (a stranded `This process` or
-`However`), a surviving sentence that now presupposes deleted information,
-and a citation the span carried. When the deleted span held the only
-citation of a source, surface the reference-list consequence rather than
-leaving a silent orphan or silently removing evidence support.
-
-After a deletion or a merge, the same reread checks the manuscript's
-apparatus dependencies: every `Fig.`, `Table`, `Eq.`, supplementary
-figure or table, footnote, and appendix reference in the edited scope
-still has its target; the deleted sentence was not the only place a
-display, equation, or supplement entered the manuscript;
-demonstratives such as `this figure`, `上述结果`, or `该过程` still have
-recoverable antecedents; citation keys, the reference list, labels, and
-captions still agree; and a merged sentence keeps the conditions, scope,
-modality, and evidence role its sources carried, not just their gist.
-Expand reading beyond the edited passage only when one of these checks
-finds a display, equation, supplementary, or cross-section dependency;
-otherwise the reread stays paragraph-local and never becomes a
-full-text scan by default.
+A deletion or merge verdict stays provisional until the edited passage is reread
+under [academic-protection.md](academic-protection.md)'s two-level deletion gate
+(paragraph movement + manuscript-level links and apparatus dependencies—displays,
+equations, supplements, footnotes, appendices, citations, labels, and captions).
+In the same reread, check local cohesion (stranded demonstratives or
+connectives, presupposed deleted facts), verify that a merged sentence keeps the
+conditions, scope, modality, and evidence role its sources carried (not just
+their gist), and surface the reference-list consequence when a deleted span held
+the sole citation of a source; if a needed function or link breaks, restore the
+content and repair the form instead. Expand reading beyond the edited passage
+only when a concrete cross-section or apparatus dependency is triggered.
 
 ## English checks
 

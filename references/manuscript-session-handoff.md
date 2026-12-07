@@ -35,18 +35,11 @@ source of truth.
 
 ## Recover the state before writing the handoff
 
-Reconcile information in this order:
-
-1. primary manuscript, data, figures, methods, and inspected source text for
-   facts, numbers, conditions, and citation support;
-2. the author's latest explicit accepted decision for interpretation,
-   terminology, scope, and claim strength;
-3. `MANUSCRIPT-CONTEXT.md` for the durable current state;
-4. the current session's notes for work completed and the next action.
-
-If these sources conflict, surface the conflict instead of choosing silently.
-Do not promote an agent proposal to accepted author state merely because it
-appears in the handoff.
+Reconcile conflicting sources using [manuscript-context.md](manuscript-context.md)'s
+precedence order (primary artifacts & inspected sources → author's latest
+explicit accepted decision → `MANUSCRIPT-CONTEXT.md` → current session notes).
+Surface material conflicts instead of choosing silently, and never promote an
+agent proposal to `accepted` merely because it appears in the handoff.
 
 ## Compile the continuation packet
 
@@ -60,9 +53,10 @@ Keep the packet short and actionable. Use this order:
    [manuscript-context.md](manuscript-context.md). Keep observations and
    interpretations separate; list unanswered choices under open decisions.
 4. **Evidence package.** Links or paths to the relevant manuscript spans,
-   displays, methods, inspected sources, and any active `VENUE-PROFILE.md`,
-   `AUTHOR-VOICE.md`, or `.manuscript_lint.json` config; identify missing
-   load-bearing material and its consequence.
+   displays, methods, inspected sources, active `draft-style-role`, and any
+   active `VENUE-PROFILE.md`, `AUTHOR-VOICE.md`, `.manuscript_lint.json`, or
+   `.manuscript_lint.baseline.json`; identify missing load-bearing material and
+   its consequence.
 5. **Completed work.** The exact files or sections changed and the checks that
    have actually run.
 6. **Open decisions.** The smallest remaining choices, their consequences,

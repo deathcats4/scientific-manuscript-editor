@@ -105,6 +105,28 @@ def link_errors(path, root, content):
     return errors
 
 
+def script_errors(root):
+    """Verify bundled Python scripts (e.g., manuscript_lint.py + lint_lib/) import cleanly in isolation."""
+    lint_script = root / "scripts" / "manuscript_lint.py"
+    if not lint_script.is_file():
+        return []
+    scripts_dir = str(lint_script.parent.resolve())
+    code = (
+        "import sys; sys.path = [sys.argv[1]] + [p for p in sys.path if p != '']; "
+        "import manuscript_lint"
+    )
+    res = subprocess.run(
+        [sys.executable, "-B", "-I", "-c", code, scripts_dir],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    if res.returncode != 0:
+        detail = (res.stderr or res.stdout).strip().splitlines()[-1:] or ["import failed"]
+        return [f"scripts/manuscript_lint.py: isolated import failed ({detail[0]})"]
+    return []
+
+
 def validate(root):
     root = Path(root).resolve()
     skill = root / "SKILL.md"
@@ -122,6 +144,7 @@ def validate(root):
         if path == skill:
             errors.extend(metadata_errors(content))
         errors.extend(link_errors(path, root, content))
+    errors.extend(script_errors(root))
     return errors
 
 

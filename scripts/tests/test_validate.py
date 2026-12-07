@@ -156,6 +156,18 @@ class PackageValidationTests(unittest.TestCase):
                 self.assertEqual(original_index, git(self.root, "ls-files", "--stage"))
                 self.assertEqual(original_changelog, (self.root / "CHANGELOG.md").read_bytes())
 
+    def test_candidate_rejects_broken_lint_script_missing_submodule(self):
+        write(self.root, "SKILL.md", HEADER)
+        write(self.root, "scripts/manuscript_lint.py", "import lint_lib\n")
+        init_repo(self.root)
+        # Candidate has manuscript_lint.py importing lint_lib without scripts/lint_lib/ committed
+        errors = validate.validate_candidate(self.root, ["scripts/manuscript_lint.py"])
+        self.assertTrue(any("isolated import failed" in e for e in errors), errors)
+
+        # Adding scripts/lint_lib/__init__.py to candidate passes validation
+        write(self.root, "scripts/lint_lib/__init__.py", "")
+        self.assertEqual([], validate.validate_candidate(self.root, ["scripts/manuscript_lint.py", "scripts/lint_lib/__init__.py"]))
+
 
 if __name__ == "__main__":
     unittest.main()

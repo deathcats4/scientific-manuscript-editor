@@ -22,29 +22,10 @@ question; otherwise keep the analysis to that role.
 
 ## Prioritize the style source explicitly
 
-For new drafting and substantive rewriting, do **not** silently assume the
-current draft is an approved human-written style anchor—many drafts start as
-AI-generated or rough text. Give the author a clear choice when the draft's
-style role is unsettled and would change the result:
-
-- **Treat the current draft as content-only (`content-only`)** (default
-  recommendation when the draft looks AI-generated or the author supplies style
-  benchmarks): preserve the draft's facts, numbers, and terminology, but discard
-  its phrasing in favor of the active `VENUE-PROFILE.md` section baseline (and
-  optional `AUTHOR-VOICE.md`) or neutral academic prose.
-- **Treat the current draft as an approved style anchor (`approved-anchor`)**:
-  preserve its existing voice while applying only targeted terminology or
-  reasoning improvements.
-
-For a local edit where surrounding prose is already author-approved, local
-continuity remains primary unless the author requests a style shift. When style
-provenance is uncertain, keep the draft role `unset` until the author chooses;
-in the absence of an explicit choice, keep unapproved sources outside the style
-anchor and describe the active basis in ordinary language.
-
-For the task-specific priority matrix, older-draft defaults, disclosure wording,
-and final acceptance gate, load
-[style-source-contract.md](style-source-contract.md).
+Never silently assume an AI-generated or rough draft is an approved style
+anchor. For the `content-only` vs. `approved-anchor` choice, task-by-task style
+priority matrix, older-draft defaults, disclosure wording, and final acceptance
+gate, follow [style-source-contract.md](style-source-contract.md).
 
 ## Separate lifecycles so long-term memory does not lock writing
 
@@ -145,7 +126,9 @@ Apply this priority order when learning format rules:
 2. **Use 1–3 recent target-venue benchmark papers for text-level micro-conventions**
    where the guide is silent (e.g., whether Results and Discussion merge,
    post-References Methods, caption opening style, inline abbreviation keys,
-   table-note markers, or `Fig.` vs. `Figure`).
+   table-note markers, or `Fig.` vs. `Figure`). Keep Track B format extraction
+   limited to target-venue papers—do not pool peer-venue PDFs into Track B
+   conventions, or label cross-venue benchmarks as Track A prose-only.
 3. **Retrieve an official guide online only with author authorization**: check
    local files first; when asked to look up a journal's official guide online,
    save a dated local snapshot with its exact source URL and mark unverified
@@ -153,6 +136,13 @@ Apply this priority order when learning format rules:
    walls, stop and report the block rather than bypassing it; ask the author to
    save the guide locally or rely on confirmed benchmark conventions while
    marking unretrieved rules open.
+4. **Resubmission venue switch (3 steps)**: when moving a manuscript to a new
+   journal, (a) replace `VENUE-PROFILE.md` with the new target venue's contract
+   and section baselines, (b) update venue-specific keys (`max_abstract_words`,
+   `no_em_dash`, `ref_baseline`) in `.manuscript_lint.json` while keeping
+   paper-specific `forbid` and `ignore` lists intact, and (c) rebuild
+   `.manuscript_lint.baseline.json` with `--force` so no stale venue baseline
+   carries over. `MANUSCRIPT-CONTEXT.md` and `AUTHOR-VOICE.md` stay intact.
 
 ## Separate access from manuscript use
 
@@ -214,8 +204,6 @@ author-appropriate organization.
 
 ## Scientific choices remain visible
 
-A reference can suggest a mechanism or framework without authorizing its
-adoption. A choice that would change the manuscript's mechanism, causal claim,
-evidence role, research gap, novelty, scope, or conclusion follows the
-entrypoint's author-control rules: propose it with its consequences and commit
-it only after the author accepts.
+A reference can suggest a mechanism, framework, gap, or scope shift without
+authorizing its adoption. Any such change follows `SKILL.md`'s author-control
+rules: propose it with consequences and commit only after author acceptance.

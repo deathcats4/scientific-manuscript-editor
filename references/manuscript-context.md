@@ -118,7 +118,7 @@ The context has seven parts:
 - Current manuscript scope:
 - Intended reader or venue constraint:
 - Active venue profile: <!-- e.g., VENUE-PROFILE.md (and optional AUTHOR-VOICE.md / .manuscript_lint.json) -->
-- Draft style role: <!-- approved-anchor (preserve draft voice) | content-only (AI/rough draft; use VENUE-PROFILE.md or neutral prose) -->
+- Draft style role: <!-- unset | approved-anchor (preserve draft voice) | content-only (AI/rough draft; use VENUE-PROFILE.md or neutral prose) -->
 
 ## Canonical terminology
 | Concept | Preferred term | Allowed variant | Do not merge with | Status/source |
@@ -157,7 +157,11 @@ The context has seven parts:
 
 The format is a starting point, not a checklist. Omit empty sections. Use the
 manuscript's own terminology and keep evidence links resolvable in the current
-project.
+project. In legacy projects whose regression guards also hold durable style
+bans (e.g., zero em-dashes or banned stock phrasing), gradually migrate
+cross-paper voice habits to `AUTHOR-VOICE.md` and mechanical literal bans to
+`.manuscript_lint.json` (`forbid` / `no_em_dash`) while keeping scientific
+regression guards here.
 
 ## Completion check
 

@@ -26,8 +26,9 @@ are:
 5. **Source role and authorization** — whether a supplied paper is being used
    for facts, citation support, terminology, reasoning, comparison, or style;
    and, for substantive rewriting when the current draft may be AI-generated or
-   rough, whether the current draft should be treated as a **style anchor** or
-   as **content-only** (replacing its expression with benchmark or neutral
+   rough, whether the current draft should be treated as an
+   **approved style anchor (`approved-anchor`)** or as **content-only
+   (`content-only`)** (replacing its expression with benchmark or neutral
    prose). Ask only when unrecoverable and consequential. Request new literature
    retrieval only when needed and not already authorized.
 6. **Delivery** — manuscript-only text, findings before rewriting, a proposed
@@ -58,26 +59,19 @@ After the author answers, update the working state and ask only the new
 frontier. Do not repeat settled decisions or turn the interview into a list of
 questions whose answers are already present in the manuscript.
 
-When a question would choose a mechanism, causal relation, or conclusion
-strength, present the supported options and their consequences. Keep a newly
-recommended scientific position provisional until the author accepts it;
-evidence determines whether it is defensible, and acceptance does not verify
-the evidence. Do not downgrade an existing supported working position merely
-because no separate acceptance record was recovered.
+When a question chooses a mechanism, causal relation, or conclusion strength,
+present the supported options and their consequences; follow
+[manuscript-context.md](manuscript-context.md)'s status rules (do not downgrade
+a supported `working` position merely because no separate acceptance record was
+recovered, and keep newly recommended positions `provisional` until accepted).
 
 ## Facts versus decisions
 
-Facts are the agent's job. Read the supplied text, figures, tables, methods,
-notes, and accessible source material before asking the author to restate them.
-The author's decisions are the author's job. Ask when an unresolved choice
-would change the mechanism, comparison, claim strength, or source role of the
-requested result. The current manuscript supplies the working position for
-ordinary editing; a missing explicit acceptance record alone is not a question.
-
-If a load-bearing fact or source is missing, report the concrete gap and why it
-changes the requested result. Do not use a plausible default to close it. The
-author may supply the material, authorize retrieval or analysis, or accept a
-visibly provisional draft with the gap marked.
+Facts are the agent's job: read all supplied materials before asking. Decisions
+are the author's job: ask only when an unresolved choice changes mechanism,
+comparison, claim strength, or source role. For missing load-bearing material,
+apply `SKILL.md`'s material-sufficiency gate (name the gap, bundle resolutions,
+never invent a plausible default).
 
 ## Route discovery and Grill boundary
 

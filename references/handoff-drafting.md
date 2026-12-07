@@ -87,11 +87,11 @@ nothing else:
    citations with their support status, terminology, and figure or table
    references that the draft must reproduce exactly.
 4. **Attachments.** The supplied spans the writer needs and nothing more:
-   surrounding approved prose as the style source (or the active `VENUE-PROFILE.md`
-   section block, `draft-style-role`, matching scoped rules from `AUTHOR-VOICE.md`,
-   and `.manuscript_lint.json` path when present), the display or data
-   content, inspected-source excerpts. Excess attachment defeats the
-   isolation.
+   surrounding approved prose as the style source and, when present,
+   `VENUE-PROFILE.md` (Sections 1–2 plus the active section block),
+   `draft-style-role`, matching scoped rules from `AUTHOR-VOICE.md`, and
+   `.manuscript_lint.json` path; plus the display or data content and
+   inspected-source excerpts. Excess attachment defeats the isolation.
 5. **Evidence closure.** For each load-bearing claim in the argument plan:
    the facts, displays, method conditions, limits, and citations it
    depends on; which attachments are must-read originals for those claims
@@ -106,6 +106,8 @@ nothing else:
 6. **Boundaries.** What the draft may not do: no facts, claims, or
    citations beyond the brief and attachments; no retrieval unless the
    brief authorizes it, and then under the citation-selection rules;
+   carry active `Superseded entries` / anti-regression guards from
+   `MANUSCRIPT-CONTEXT.md` so retired terms or mechanisms cannot re-enter;
    unsettled choices marked provisional; calibration in force wherever
    the brief's claims outrun their evidence.
 7. **Return channel.** How the writer reports brief defects: missing
@@ -126,20 +128,13 @@ fluent explanation built on an unstated condition.
 
 ## When not to split
 
-The default is one context with the recovered scientific basis; splitting
-earns its cost only under one of the three signals. Sentence-level work, single
-paragraphs, and local edits never split. Translation scales by scope: a sentence, a
-paragraph, or a local passage stays in one context; a multi-section or
-full-manuscript translation may be drafted without splitting—the three
-signals decide whether it does—but its delivery requires the continuity
-check: unified terminology and modality, Title–Abstract–Conclusion
-agreement, and cross-references that still resolve, rather than the
-local-edit rule; when the author asks to confirm passage by passage, run
-progressive review instead. When no isolation
-mechanism exists, the brief is still the artifact to show the author—it
-doubles as the instruction the author can inspect, correct, or forward to
-any agent—and the draft then follows it in the same context under the
-ordinary rules.
+Stay in one context unless one of the three opening signals fires; sentence,
+single-paragraph, and local edits never split, and multi-section or
+full-manuscript translations still enforce continuity checks
+([continuity-and-consistency.md](continuity-and-consistency.md)) before delivery
+(or progressive review when requested). When no isolation mechanism exists,
+deliver the brief for author inspection and draft from it in the same context
+under ordinary rules.
 
 ## Completion check
 

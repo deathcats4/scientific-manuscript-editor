@@ -42,12 +42,10 @@ Check the following in the supplied scope:
 - **Force and scope:** association remains distinct from causation; modality,
   spatial and temporal scope, comparison class, and conclusion strength do not
   become stronger or broader through editing.
-- **Author state:** working, accepted, provisional, and rejected interpretations
-  remain distinct, with observations and interpretations separately sourced.
-  The current manuscript is an editing baseline, not proof of explicit
-  acceptance or verified evidence. A recommendation or source interpretation
-  does not become an accepted position without authorization. Use the status
-  definitions in [manuscript-context.md](manuscript-context.md) when recording it.
+- **Author state:** keep `working`, `accepted`, `provisional`, and `rejected`
+  interpretations distinct from inspected observations under
+  [manuscript-context.md](manuscript-context.md); never promote an unaccepted
+  recommendation or source interpretation into committed prose.
 
 Classify a finding as a **scientific conflict**, **unsupported dependency**,
 **editorial inconsistency**, or **no finding**. A missing dependency is a gap,
@@ -110,16 +108,12 @@ or equivalent, report two clearly separated sections:
    consequence;
 2. **Argument and genre quality** — findings and reader-facing consequence.
 
-Then report the disposition: revised safely, retained as provisional, left
-unchanged because it is supported, or blocked pending author material or a
-scientific decision. Do not create two independent conclusions from different
-evidence packages. Independent agents are optional under the handoff rules for
-interdependent evidence, interfering planning residue, or an explicit isolation
-request; length alone does not require them.
-
-For substantive work, include the compact reasoning trace unless the author
-requests manuscript-only output. The trace is an evidence-and-relation record,
-not a transcript of private deliberation.
+Then report the disposition (revised safely, retained as provisional, left
+unchanged, or blocked pending material/decision) without creating separate
+evidence packages. Independent agents follow
+[handoff-drafting.md](handoff-drafting.md) triggers; substantive work includes
+the compact reasoning trace from [reasoning-trace.md](reasoning-trace.md) unless
+manuscript-only output is requested.
 
 ## Completion check
 

@@ -904,7 +904,7 @@ Fig. 1. Overview of (a) pore networks and (b) mineral phases. Qtz = quartz; Py =
         cfg = json.loads(out_cfg.read_text(encoding="utf-8"))
         self.assertEqual(250, cfg["max_abstract_words"])
         self.assertTrue(cfg["no_em_dash"])
-        self.assertTrue(cfg["style_audit"])
+        self.assertNotIn("style_audit", cfg)
         self.assertNotIn("ref", cfg)
         self.assertNotIn("ref_section", cfg)
         self.assertEqual(".manuscript_lint.baseline.json", cfg["ref_baseline"])
@@ -1227,6 +1227,239 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
         bad_ref = ml.build_ref_baseline([str(venue_file)], section_query="Discussion")
         self.assertEqual(0, bad_ref["success_count"])
         self.assertIn("skill profile/context artifact", bad_ref["skipped_sources"][0]["reason"])
+
+        # 5. --write-config merges non-destructively into existing .manuscript_lint.json
+        hand_cfg = self.root / "hand_lint.json"
+        hand_cfg.write_text(
+            json.dumps({
+                "strict_parens": True,
+                "no_em_dash": True,
+                "no_tilde": True,
+                "max_sentence_words": 70,
+                "forbid": ["coffinite", "C%("],
+                "ignore": ["pitchblende"],
+            }, indent=2),
+            encoding="utf-8",
+        )
+        ref_b = self.write_doc(
+            "ref_b.md",
+            "## 4. Discussion\n" + " ".join(["Pore connectivity limits acid migration across tight beds."] * 140) + "\n",
+        )
+        guide_b = self.write_doc("guide_b.md", "# Guide\n- Abstract must not exceed 250 words.\n")
+        rc_merge = ml.main([
+            "profile", str(ref_b), "--section", "Discussion",
+            "--guide", str(guide_b), "--write-config", str(hand_cfg),
+        ])
+        self.assertEqual(0, rc_merge)
+        merged_cfg = json.loads(hand_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(["coffinite", "C%("], merged_cfg["forbid"])
+        self.assertEqual(["pitchblende"], merged_cfg["ignore"])
+        self.assertTrue(merged_cfg["strict_parens"])
+        self.assertTrue(merged_cfg["no_em_dash"])
+        self.assertTrue(merged_cfg["no_tilde"])
+        self.assertEqual(70, merged_cfg["max_sentence_words"])
+        self.assertEqual(250, merged_cfg["max_abstract_words"])
+        # Because no_em_dash is already True, count_dashes must NOT be redundantly added
+        self.assertNotIn("count_dashes", merged_cfg)
+
+    def test_e2e_audit_regressions_iteration_1(self):
+        # 1. Chinese Body Scale uses CJK chars, inline 摘要:, dominant 图 N, space-delimited caption, & ## 表格 masking
+        zh_paper = self.write_doc(
+            "zh_real.md",
+            """# 砂岩型铀矿表征
+
+摘要：本文采用 TIMA 与 Micro-CT 分析了砂岩孔隙演化与铀矿化控制因素。
+
+## 0 引言
+如图 1 与图 2 所示，微孔隙与黏土矿物控制了流体运移（Fig. 1 英文对照）[1,2]。
+
+图1 不同微区孔隙分布特征
+
+## 1 材料与方法
+试验采用场发射扫描电镜观察微孔结构。在三个样品中，场发射扫描电镜显示微裂缝连通。
+
+## 2 结果与讨论
+场发射扫描电镜结果证实致密沥青铀矿包裹孔隙，沥青铀矿与黄铁矿共生，沥青铀矿富集于上部微区。
+
+## 参考文献
+[1] 张三. 页岩孔隙演化[J]. 石油学报, 2023.
+[2] 李四. 铀矿表征[J]. 矿床地质, 2024.
+
+## 表格
+**表 1.** 不同微区沥青铀矿与黏土矿物定量汇总（沥青铀矿、沥青铀矿、沥青铀矿）。
+""",
+        )
+        zh_rep = ml.build_style_profile_report([str(zh_paper)], section_query="Methods")
+        self.assertIsNotNone(zh_rep)
+        self.assertEqual(["1 材料与方法"], zh_rep["sources"][0]["matched_headings"])
+        fmt = zh_rep["format_snapshot"]
+        p0 = fmt["papers"][0]
+        self.assertGreater(p0["body_words"], 50)
+        self.assertGreater(p0["abstract_words"], 15)
+        self.assertEqual("图 N", fmt["conventions"]["figure_callout"])
+        self.assertEqual("图 N", fmt["conventions"]["caption_prefix"])
+
+        # ## 表格 back-matter and ignored Chinese terms do not leak broken sub-grams
+        zh_f, _ = ml.scan_file(zh_paper, [], style_audit=True, ignore_terms=["沥青铀矿"])
+        zh_rec = [f.detail for f in zh_f if f.kind == "phrase-recurrence"]
+        self.assertFalse(any("沥青铀" in d or "青铀矿" in d for d in zh_rec), zh_rec)
+        self.assertFalse(any("表 1" in d for d in zh_rec), zh_rec)
+
+        # 2. Numeric citations [1,9] in Markdown caught by check_citations_and_refs
+        bad_num_cite = self.write_doc(
+            "bad_num.md",
+            "## 1 引言\n已有研究报道了该现象[1,9]。\n\n## 参考文献\n[1] 张三. 2023.\n[2] 李四. 2024.\n",
+        )
+        num_f, num_m = ml.scan_file(bad_num_cite, [])
+        self.assertEqual(2, num_m["references_count"])
+        self.assertTrue(any(f.kind == "citation-missing-ref" and "[9]" in f.detail for f in num_f))
+        self.assertTrue(any(f.kind == "ref-uncited" and "[2]" in f.detail for f in num_f))
+
+        # 3. PDF spurious headings rejected + Methods synonym matching + Color online caption masked
+        self.assertIsNone(ml._format_pdf_heading("V. Cnudde: 0000-0002-3269-5914", 11.0, True, 10.0))
+        self.assertIsNone(ml._format_pdf_heading("10.51. The reaction order, n, was", 10.0, False, 10.0))
+        self.assertEqual("## 0 引言", ml._format_pdf_heading("0 引言", 10.0, False, 10.0))
+        meth_doc = self.write_doc(
+            "meth_syn.md",
+            "## 2. Methodology\nSamples were imaged using standard protocols.\n\n"
+            "## 4. Discussion\nFig. 16 (Color online) a Zone A; b Zone B; c Zone C; d Zone D.\n\n"
+            "Pore connectivity declines sharply across the upper cemented bed.\n",
+        )
+        m_sec, m_heads = ml._extract_section_text(meth_doc.read_text(encoding="utf-8"), "Methods")
+        self.assertEqual(["2. Methodology"], m_heads)
+        self.assertIn("standard protocols", m_sec)
+        disc_masked, _ = ml._mask_for_style(
+            ml._extract_section_text(meth_doc.read_text(encoding="utf-8"), "Discussion")[0]
+        )
+        self.assertEqual(0, ml.compute_prose_profile(disc_masked)["counts"]["semicolons"])
+
+        # 4. DOCX Normal-style 1. Introduction skips Abstract/Keywords in check_acronyms + spaced 摘　要
+        normal_docx_md = self.write_doc(
+            "normal_headings.md",
+            "## Abstract\nBSE and EDS reveal TIMA mineral textures.\n\n"
+            "Keywords: TIMA; ISR\n\n"
+            "1. Introduction\nAutomated mineralogy (TIMA) and backscattered electron (BSE) imaging quantify ores.\n",
+        )
+        acr_f, _ = ml.scan_file(normal_docx_md, [])
+        self.assertEqual([], [f for f in acr_f if f.kind.startswith("acronym-")])
+        self.assertEqual("## 摘要", ml._format_docx_paragraph("摘　要：", "Normal"))
+
+        # 5. Colon headings ## 摘要： / ## Abstract: and bilingual abstract_unit
+        biling = self.write_doc(
+            "biling.md",
+            "## 摘要：\n" + ("页岩孔隙演化规律研究。" * 4) + "\n\n## 1. Introduction\nSandstone porosity controls flow.\n",
+        )
+        b_f, b_m = ml.scan_file(biling, [], max_abstract_words=20)
+        self.assertEqual("c", b_m["abstract_unit"])
+        self.assertTrue(any(f.kind == "abstract-length" and "chars" in f.detail for f in b_f))
+        colon_en = self.write_doc("colon_en.md", "## Abstract:\nOne two three four five six.\n")
+        _, ce_m = ml.scan_file(colon_en, [], max_abstract_words=5)
+        self.assertEqual(6, ce_m["abstract_words"])
+
+        # 6. Incremental merge preserves --venue/--article-type/--guide, refuses failed overwrite, migrates legacy
+        ref_v = self.write_doc(
+            "ref_v.md",
+            "## 1. Introduction\nBackground prose for testing venue retention.\n\n"
+            "## 4. Discussion\nPore locking controls flow across the interval.\n",
+        )
+        guide_v = self.write_doc("guide_v.md", "# Guide\n- Abstract must not exceed 250 words.\n")
+        vp = self.root / "VENUE-MERGE.md"
+        ml.main([
+            "profile", str(ref_v), "--section", "Discussion",
+            "--venue", "Minerals Engineering", "--article-type", "Research Article",
+            "--guide", str(guide_v), "--out", str(vp),
+        ])
+        ml.main(["profile", str(ref_v), "--section", "Introduction", "--out", str(vp)])
+        vp_txt = vp.read_text(encoding="utf-8")
+        self.assertIn("- Target venue: Minerals Engineering", vp_txt)
+        self.assertIn("- Article type: Research Article", vp_txt)
+        self.assertIn("Abstract limit: <= 250", vp_txt)
+        self.assertNotIn("(`and`)", vp_txt)
+
+        # Failed run (missing section) must NOT wipe existing Discussion section
+        no_disc = self.write_doc("no_disc.md", "## 1. Introduction\nOnly intro here.\n")
+        rc_fail = ml.main(["profile", str(no_disc), "--section", "Discussion", "--out", str(vp)])
+        self.assertEqual(1, rc_fail)
+        self.assertIn("Pore locking" if False else "Per-Paper Dispersion", vp.read_text(encoding="utf-8"))
+
+        # Legacy STYLE-PROFILE migration injects VENUE-FORMAT block instead of dropping it
+        legacy_sp = self.write_doc("LEGACY-STYLE.md", "# Controlled Style Profile\n\n## 1. Benchmark Sources\n- old note\n")
+        ml.main(["profile", str(ref_v), "--section", "Discussion", "--out", str(legacy_sp)])
+        self.assertIn("<!-- VENUE-FORMAT:START -->", legacy_sp.read_text(encoding="utf-8"))
+
+        # 7. Corrupted config / baseline raises ValueError; ref_baseline drops legacy ref/ref_section
+        bad_json = self.write_doc("bad_cfg.json", "{invalid json")
+        with self.assertRaises(ValueError):
+            ml.write_lint_config(bad_json, {"max_abstract_words": 250})
+        with self.assertRaises(ValueError):
+            ml.write_baseline_cache(bad_json, {"section_query": "Discussion", "counts": {}})
+        legacy_cfg = self.write_doc(
+            "legacy_cfg.json",
+            json.dumps({"ref": ["old.pdf"], "ref_section": "Discussion", "forbid": ["coffinite"], "style_audit": False}),
+        )
+        updated_cfg = ml.write_lint_config(legacy_cfg, {"ref_baseline": ".base.json", "style_audit": True})
+        self.assertNotIn("ref", updated_cfg)
+        self.assertNotIn("ref_section", updated_cfg)
+        self.assertEqual(["coffinite"], updated_cfg["forbid"])
+        self.assertFalse(updated_cfg["style_audit"])
+
+        # 8. EN ignore covers compound/plural phrases; single-arrow A->B not symbol-chain; compare ignores DOI/2D/sample ID
+        en_ign = self.write_doc(
+            "en_ign.md",
+            "Pore-wall pitchblende contact dominates Zone C across micro-domains.\n\n"
+            "Pore-wall pitchblende contact persists across micro-domains in C_{A→B}.\n\n"
+            "Pore-wall pitchblende contact controls flow across micro-domains.\n",
+        )
+        ign_f, _ = ml.scan_file(en_ign, [], style_audit=True, ignore_terms=["pitchblende", "micro-domain"])
+        self.assertEqual([], [f for f in ign_f if f.kind in {"phrase-recurrence", "symbol-chain"}])
+
+        cmp_before = "## 1. Results\nSample ZK08-746.86 shows 14.08 vol% heavy phases.\n\n## References\n- Smith, A., 2020. doi:10.1016/j.mineng.2020.106500\n"
+        cmp_after = "# 2D-3D Study\n## 1. Results\nSample ZK08-746.86 (core ZK08-746.86) shows 14.08 vol% heavy phases.\n\n## References\n- Smith, A., 2020. https://doi.org/10.1016/j.mineng.2020.999999\n"
+        self.assertTrue(ml.run_compare(cmp_before, cmp_after)["hard_gate_passed"])
+
+        # 9. Non-baseline .json rejected by --ref; missing target exits 1; isolated ### 4.4 subsection not section_mismatch
+        non_base_json = self.write_doc("other.json", '{"max_abstract_words": 250}')
+        bad_json_ref = ml.build_ref_baseline([str(non_base_json)])
+        self.assertEqual(0, bad_json_ref["success_count"])
+        self.assertIn("non-baseline JSON", bad_json_ref["skipped_sources"][0]["reason"])
+        self.assertEqual(1, ml.main([str(self.root / "definitely_missing_file.md")]))
+
+        subsec = self.write_doc(
+            "subsec.md",
+            "### 4.4. Prototype calibration\nHowever, porosity fell. However, cement grew. However, pores closed. However, flow stopped.\n",
+        )
+        ref_base = ml.build_ref_baseline([str(ref_v)], section_query="Discussion")
+        sub_f, sub_m = ml.scan_file(subsec, [], style_audit=True, ref_baseline=ref_base)
+        self.assertIsNone(sub_m["ref_skip_reason"])
+        self.assertTrue(any(f.kind == "ref-excess" for f in sub_f))
+
+        # 10. Failed profile does not write dangling ref_baseline; hyphenated EN & partial-overlap ZH ignore; UTF-8 BOM config; CRLF blank-line line number
+        dangle_cfg = self.root / "dangle.json"
+        dangle_base = self.root / "dangle.baseline.json"
+        self.assertEqual(1, ml.main([
+            "profile", str(no_disc), "--section", "Discussion",
+            "--write-config", str(dangle_cfg), "--write-baseline", str(dangle_base),
+        ]))
+        self.assertFalse(dangle_base.exists())
+        self.assertNotIn("ref_baseline", json.loads(dangle_cfg.read_text(encoding="utf-8")))
+
+        hy_zh = self.write_doc(
+            "hy_zh.md",
+            "The upper pitchblende-enriched interval shows tight pores. 黄铁矿与沥青铀矿接触占比高。\n\n"
+            "The upper pitchblende-enriched interval limits flow. 黄铁矿与沥青铀矿接触占比显著。\n\n"
+            "The upper pitchblende-enriched interval seals fractures. 黄铁矿与沥青铀矿接触占比持续升高。\n",
+        )
+        hy_f, _ = ml.scan_file(hy_zh, [], style_audit=True, ignore_terms=["pitchblende", "沥青铀矿"])
+        hy_rec = [f.detail for f in hy_f if f.kind == "phrase-recurrence"]
+        self.assertFalse(any("pitchblende" in d for d in hy_rec), hy_rec)
+        self.assertFalse(any("沥青铀" in d or "青铀矿" in d for d in hy_rec), hy_rec)
+
+        bom_cfg = self.root / "bom.json"
+        bom_cfg.write_text('{"max_abstract_words": 200}', encoding="utf-8-sig")
+        self.assertEqual(200, ml.load_config(str(bom_cfg))["max_abstract_words"])
+
+        _, abs_ln = ml.extract_abstract("## 摘要：\r\n\r\n测试正文内容。\r\n")
+        self.assertEqual(3, abs_ln)
 
 
 if __name__ == "__main__":

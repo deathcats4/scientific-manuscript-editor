@@ -5,16 +5,13 @@ style coordination, or a task where the author selects a paper or older draft
 as a style source. A local edit needs it when the author requests style beyond
 the surrounding manuscript.
 
-Keep the contract as an internal decision record. Persist durable artifacts by
-lifecycle rather than mixing them in one file: venue submission rules, evidence
-thresholds, and per-section baselines live in `VENUE-PROFILE.md` (created/merged
-via `scripts/manuscript_lint.py profile`, never storing source facts or citation
-authorization); paper-specific terms and `draft-style-role` live in
-`MANUSCRIPT-CONTEXT.md`; optional cross-paper personal voice habits live in
-`AUTHOR-VOICE.md` (scoped by language/genre). Legacy `STYLE-PROFILE.md` files
-remain readable when present in existing projects. Explain the active style
-basis when it materially affects the result or the author asks for an audit; do
-not append that explanation to manuscript-only output.
+Keep the contract as an internal decision record; persist durable artifacts by
+lifecycle per the table in [reference-learning.md](reference-learning.md)
+(`VENUE-PROFILE.md` for venue rules & per-section baselines,
+`MANUSCRIPT-CONTEXT.md` for paper-specific state/terms, optional scoped
+`AUTHOR-VOICE.md` for cross-paper habits; legacy `STYLE-PROFILE.md` remains
+readable). Explain the active style basis when it materially affects the result
+or an audit is requested; omit that explanation in manuscript-only output.
 
 ## Build the contract before writing
 
@@ -77,58 +74,26 @@ unless the author explicitly overrides it. Otherwise, external reference
 tendencies supplement an approved local voice rather than replacing it unless a
 style transformation is requested.
 
-## Select and separate references
+## Select references and represent tendencies
 
-- The author designates the style role of a supplied paper. When the role is
-  ambiguous, ask one focused question before using it as an anchor.
-- Select references according to the active task and source role. Keep local
-  expression work focused; add section-level sources only when each contributes
-  a relevant tendency from the same field, venue, or section. Quantity is not a
-  target or a quality score.
-- Keep separate profiles for Introduction, Results, Discussion, Methods, and
-  other rhetorical jobs; each section keeps its own voice.
-- Within a section, pair passages by argumentative function. Record the two
-  passage locations and the reason for splitting or retaining a sentence.
-  A new inferential premise can require a split. A contrast whose two sides
-  depend on one qualifying condition can require a single sentence. Use
-  corpus rates to locate candidates for inspection.
-- Learn accepted scholarly conventions from published sources. Publication
-  status is not an authorship or detector signal.
-- Assign factual, terminological, reasoning, comparison, style, and
-  venue-format roles separately, and activate each role only when the request
-  supports it. For formatting and structural conventions, let an official Guide
-  for Authors or submission template override published PDF typesetting layout,
-  and use benchmark papers only for text-level conventions left open by the
-  guide.
+Reference role assignment, library screening, function-paired comparison,
+venue-guide priority, and `compare` diff provenance live in
+[reference-learning.md](reference-learning.md). Apply these contract rules when
+converting references into style guidance:
 
-## Represent tendencies without imitation
-
-Write the internal profile as abstract, corpus-supported tendencies, for
-example:
-
-- the paragraph reaches the observation before interpreting it;
-- evidence and interpretation are adjacent when the inference is non-obvious;
-- the central term is repeated rather than replaced with decorative synonyms;
-- transitions are sparse when the relationship is recoverable from the science;
-- uncertainty appears at the claim boundary rather than in a repeated disclaimer;
-- a Discussion paragraph closes by advancing the next question rather than by
-  restating its own conclusion.
-
-Represent tendencies at an abstract level: information density, inferential
-granularity, paragraph movement, and claim calibration. Keep distinctive
-phrases, exact templates, recognizable skeletons, and source-specific facts
-with the source. Treat each tendency as a soft preference supported by
-convergence across the selected corpus.
-Use these observations as adaptable preferences, not sentence-position rules
-or quotas (inspect per-paper ranges rather than matching pooled means, and never
-treat hedging frequency as a style quota). The author's scientific relationships
-and effective existing prose remain the basis for applying them. When recurring
-edits in `compare` diffs show stable author preferences, record editor
-provenance (author, collaborator, AI-assisted, or unknown) as a local
-observation first; promote a durable preference into optional `AUTHOR-VOICE.md`
-(with a language/genre tag such as `[EN/Research]`) or `.manuscript_lint.json`
-only after explicit author confirmation of future scope, and allow any paper to
-override or retire it.
+- Keep separate baselines per section (`Introduction`, `Methods`, `Results`,
+  `Discussion`, etc.); quantity of benchmark papers is not a quality score, and
+  publication status is not an authorship or detector signal.
+- Treat observed tendencies as adaptable soft preferences backed by convergence
+  across benchmarks—inspect per-paper ranges rather than matching pooled means,
+  and never treat hedging frequency as a style quota.
+- Keep source-specific facts, mechanisms, limitations, novelty claims,
+  distinctive wording, and recognizable whole-paragraph skeletons with the
+  source while allowing abstract disciplinary argumentative moves.
+- Record `compare` diff provenance (author, collaborator, AI-assisted, or
+  unknown) as a local observation first; promote durable habits to optional
+  `AUTHOR-VOICE.md` or `.manuscript_lint.json` only after explicit author
+  confirmation of future scope, and allow per-paper override or retirement.
 
 ## Disclosure to the author
 

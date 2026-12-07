@@ -25,16 +25,11 @@ Write from the current state as if it had been the starting point. Superseded
 states prevent regression; they are not manuscript content. Process records
 support continuity; they are not scientific evidence.
 
-For interpretation, terminology preference, and writing direction, the
-author's latest explicit accepted decision controls. For numbers, conditions,
-methods, and what a source actually reports, primary artifacts and inspected
-sources control. Recency or repeated mention does not override factual evidence.
-
-Record observations, interpretations, and explicit author decisions separately.
-Use the current manuscript as the working baseline for ordinary edits without
-promoting it to explicitly accepted or independently verified state. The status
-definitions and recording format live in
-[manuscript-context.md](manuscript-context.md).
+Follow the precedence and status definitions (`working`, `accepted`,
+`provisional`, `rejected`) in [manuscript-context.md](manuscript-context.md):
+primary artifacts and inspected sources control facts, numbers, and source
+reports; the author's latest explicit accepted decision controls interpretation,
+terminology preference, and writing direction; recency never overrides evidence.
 
 ## Terminology continuity
 
