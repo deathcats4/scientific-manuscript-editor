@@ -27,24 +27,36 @@ current draft is an approved human-written style anchor—many drafts start as
 AI-generated or rough text. Give the author a clear choice when the draft's
 style role is unsettled and would change the result:
 
-- **Treat the current draft as content-only** (default recommendation when the
-  draft looks AI-generated or the author supplies style benchmarks): preserve the
-  draft's facts, numbers, and terminology, but discard its phrasing in favor of
-  the selected reference profile (`STYLE-PROFILE.md`) or neutral academic prose.
-- **Treat the current draft as an approved style anchor**: preserve its existing
-  voice while applying only targeted terminology or reasoning improvements.
+- **Treat the current draft as content-only (`content-only`)** (default
+  recommendation when the draft looks AI-generated or the author supplies style
+  benchmarks): preserve the draft's facts, numbers, and terminology, but discard
+  its phrasing in favor of the active `VENUE-PROFILE.md` section baseline (and
+  optional `AUTHOR-VOICE.md`) or neutral academic prose.
+- **Treat the current draft as an approved style anchor (`approved-anchor`)**:
+  preserve its existing voice while applying only targeted terminology or
+  reasoning improvements.
 
 For a local edit where surrounding prose is already author-approved, local
 continuity remains primary unless the author requests a style shift. When style
-provenance is uncertain, follow the author's explicit choice; in its absence,
-keep unapproved sources outside the style anchor and describe that choice in
-ordinary language.
+provenance is uncertain, keep the draft role `unset` until the author chooses;
+in the absence of an explicit choice, keep unapproved sources outside the style
+anchor and describe the active basis in ordinary language.
 
-For the task-specific priority matrix, the older-draft question and defaults,
-reference selection, transferable features, author disclosure, and final
-acceptance checks, load [style-source-contract.md](style-source-contract.md) and
-treat it as an internal decision record rather than user-facing process
-terminology.
+For the task-specific priority matrix, older-draft defaults, disclosure wording,
+and final acceptance gate, load
+[style-source-contract.md](style-source-contract.md).
+
+## Separate lifecycles so long-term memory does not lock writing
+
+Do not combine venue mandates, paper-specific state, and personal cross-paper
+voice into one monolithic file:
+
+| Artifact | Lifecycle | What belongs here | What stays out |
+|---|---|---|---|
+| `VENUE-PROFILE.md` | **Target venue** (reuse across papers for the same journal; replace as one file on resubmission; compatible with `scientific-peer-reviewer` venue profiles) | Hard venue contract, venue evidence threshold, and independent per-section writing baselines (`Introduction`, `Methods`, `Results`, `Discussion`, `Abstract`) with per-paper dispersion and function-paired notes | Paper-specific facts/terms, citation authorization, and cross-paper personal voice rules |
+| `MANUSCRIPT-CONTEXT.md` | **Single manuscript** | Working/accepted science state, `draft-style-role`, canonical terminology & preferred units (including terms harvested from domain benchmarks), and optional verified source ledger | Reusable venue rules and unrelated papers' phrasing |
+| `.manuscript_lint.json` (+ optional `.manuscript_lint.baseline.json`) | **Fast machine checks** | Deterministic mechanical rules (`max_abstract_words` for EN words or ZH chars, `no_em_dash`, `ignore` whitelist, `unit_variants`, `forbid`) and optional cached `ref_baseline` JSON | Raw PDF paths that would re-parse on every edit, or a single hardcoded `ref_section` |
+| `AUTHOR-VOICE.md` (optional) | **Cross-paper author** (create only if the author confirms durable habits; keep <= ~10 rules) | Scoped personal preferences tagged by language and genre (e.g., `[EN/Research]`, `[ZH/Thesis]`), each with provenance and per-paper override/retirement | Unconfirmed AI-edit diffs, collaborator-only edits, or venue-specific formatting |
 
 ## Screen a large reference library for style candidates
 
@@ -60,86 +72,87 @@ picking style benchmarks, propose 3–5 candidates rather than selecting silentl
    dash/parenthetical clutter, evidence-to-claim pacing) plus any genre caveat.
 3. **Let the author decide** which 1–3 benchmarks to adopt (or whether to use
    an approved section of the current manuscript or no external reference), and
-   record the choice in `MANUSCRIPT-CONTEXT.md` (or a reusable `STYLE-PROFILE.md`).
+   record the active choice in `MANUSCRIPT-CONTEXT.md` (and venue/section
+   baselines in `VENUE-PROFILE.md`).
 4. **Keep content citations and style benchmarks separate**: adopting a paper
    as a style benchmark does not authorize citing it in the manuscript. Run
-   `scripts/manuscript_lint.py --style-audit --ref <path> --ref-section <Section>`
-   to compare connector, Tier-2 lexical, sentence-length, punctuation-density,
-   and hedging rates against the selected section texts rather than diluting the
-   signal across unrelated sections.
+   `scripts/manuscript_lint.py --style-audit --ref <papers-or-baseline.json> --ref-section <Section>`
+   to inspect connector, Tier-2 lexical, sentence-length, and punctuation-density
+   drift strictly within the matching section (never pass `VENUE-PROFILE.md` or
+   `STYLE-PROFILE.md` to `--ref`).
 
-## Build a controlled style profile and extract contrastively
+## Build a controlled venue profile and extract contrastively
 
-When the author wants a reusable benchmark across sessions or papers (for a
-target journal, section, or their own published voice), create a controlled
-`STYLE-PROFILE.md` lazily rather than starting from scratch every session:
+When the author wants a reusable venue and section benchmark across sessions or
+papers, create or incrementally update `VENUE-PROFILE.md` lazily:
 
-1. **Generate the quantitative baseline and format snapshot first** with
-   `scripts/manuscript_lint.py profile <refs...> --section <Section> --out STYLE-PROFILE.md`
-   (adding `--target <draft>` when the author provides a draft, `--guide <guide>`
-   when an official Guide for Authors file is available, and `--write-config
-   .manuscript_lint.json` when generating a project lint config). This extracts
-   both prose baselines (sentence length, punctuation, hedging, connectors) and
-   full-paper format/structure snapshots (section layout, caption and
-   table-footnote conventions, display/citation formatting, spelling, and
-   declarations) without importing any facts.
-2. **Use function-paired comparison.** Locate a draft paragraph and a
-   reference paragraph that perform the same task, such as comparing groups
-   under a shared condition or moving from observation to interpretation.
-   Record the two locations, shared task, evidence each reader needs, and
-   the sentence-boundary decision. Split a long sentence when the second
-   inference introduces a new scale, premise, or level of certainty that
-   needs its own explanation. Keep both sides of a contrast in one sentence
-   when separating them would obscure the shared denominator or condition.
-   If no matching passage is available, mark the pair as unavailable.
-3. **Fill qualitative tendencies at an abstract level** inside the profile:
-   paragraph opening behavior, inferential granularity, literature timing,
-   hedging calibration, and paragraph closure. Keep source-specific facts,
-   mechanisms, limitations, novelty claims, and recognizable sentence skeletons
-   strictly outside the profile.
-4. **Distill preferences from author revision diffs**: when the author edits an
-   AI-assisted draft into an accepted final version (or supplies `before` and
-   `after` files), run `scripts/manuscript_lint.py compare <before> <after>` to
-   inspect the `Style & Preference Deltas` summary (removed connectors/markers,
-   unpacked parentheticals, dash cuts, modality shifts, and sentence-length
-   direction). Record who made the edit and whether the author approved this
-   instance or explicitly wants the choice reused. AI-assisted and unattributed
-   diffs support observations about this revision. Promote a tendency into a
-   durable profile or configuration only after the author confirms its scope
-   for future work.
+1. **Generate or update the target section baseline non-destructively** with
+   `scripts/manuscript_lint.py profile <refs...> --section <Section> --out VENUE-PROFILE.md`
+   (adding `--venue`, `--article-type`, `--target <draft> --target-role <content-only|approved-anchor>`,
+   `--write-config .manuscript_lint.json`, and optionally `--write-baseline .manuscript_lint.baseline.json`).
+   Re-running `profile` for a new section updates only that section's block and
+   the venue format snapshot while preserving other sections and manual notes
+   (use `--force` only for a clean reset). Inspect **per-paper dispersion** (each
+   benchmark paper and min–max range) rather than treating a pooled mean as a
+   quota; treat hedging and assertive verb rates as informational evidence-strength
+   indicators, never as style targets.
+2. **Use function-paired comparison** inside that section's notes block. Locate
+   a draft paragraph and a reference paragraph that perform the same task, such
+   as comparing groups under a shared condition or moving from observation to
+   interpretation. Record locations, shared task, evidence each reader needs,
+   and the sentence-boundary decision (split when a second inference introduces
+   a new scale, premise, or certainty level; keep together when separating sides
+   obscures a shared denominator or condition). Mark unavailable when no match
+   exists.
+3. **Fill qualitative tendencies and venue evidence threshold at an abstract
+   level**: record opening altitude, evidence-to-claim stride, literature timing,
+   what orthogonal evidence licenses causal/mechanistic verbs in this venue, and
+   paragraph closure. Also harvest domain-standard terminology and preferred
+   units into `MANUSCRIPT-CONTEXT.md` (and mirror protected terms/units into
+   `.manuscript_lint.json` `ignore` / `unit_variants` to reduce false-positive
+   recurrence warnings). Keep source-specific facts, mechanisms, limitations,
+   novelty claims, and distinctive wording strictly outside `VENUE-PROFILE.md`.
+4. **Distill revision diffs conservatively**: when comparing author-edited
+   versions with `scripts/manuscript_lint.py compare <before> <after>`, treat
+   `Style & Preference Deltas` as local observations first and record editor
+   provenance (author vs. collaborator vs. AI-assisted). Never auto-promote
+   AI-assisted or single-reviewer-driven diffs. Promote a preference into
+   optional `AUTHOR-VOICE.md` (with language/genre tag such as `[EN/Research]`)
+   or `.manuscript_lint.json` only after explicit author confirmation of future
+   scope; any single manuscript may override or retire an entry.
 
 ## Extract venue format, structure, and guide rules
 
-Reference learning runs on two tracks: **Track A (prose & reasoning)** governs
-body expression, while **Track B (venue format & structure)** governs how the
-manuscript's non-body containers are built—macro section architecture (merged
-`Results and discussion` vs. separate sections, standalone `Conclusions`,
-post-References `Methods` / `Online Methods`, Arabic vs. IEEE Roman/lettered
-headings, and Chinese spaced/numeral headings), abstract and main-text length
-limits (word count for English, CJK char count for Chinese), figure/table/equation
-callouts (`Fig.` / `Figure` / `图 N`, `(a)` / `(A)`, `Eq.` / `式 (N)`), caption
-phrasing and abbreviation placement, table-footnote markers (`^{a}`, `*`,
-`Note:`, `注：`), citation format, US/UK spelling, and required declarations or
-deliverables (`CRediT`, competing interests, data availability, ethics, `TOC
-graphic` / graphical abstract).
+Reference learning feeds multiple modules across two tracks: **Track A (prose,
+argument, and evidence threshold)** informs section drafting and claim
+calibration (`introduction.md`, `methods.md`, `results.md`, `discussion.md`,
+`synthesis.md`, `scientific-integrity.md`), while **Track B (venue format &
+submission contract)** governs non-body containers (`results.md` captions/table
+notes, `synthesis.md` limits/Highlights, `continuity-and-consistency.md`
+blinding/declarations/callouts, and `.manuscript_lint.json` hard checks).
 
 Apply this priority order when learning format rules:
 
-1. **Official Guide for Authors or author/advisor submission template controls
-   delivery layout and hard limits** (single vs. double column, line spacing,
-   where figures and tables sit, blind review, abstract/Highlights limits, and
-   mandatory declarations). Never copy published PDF typesetting layout over a
-   submission guide's manuscript-delivery rules.
-2. **1–3 recent target-venue benchmark papers supply text-level micro-conventions**
+1. **Read official Guides for Authors directly with the author first**: an
+   official Guide or submission template controls delivery layout and hard limits
+   (columns, line numbers, figure placement, blinding, abstract/main-text/
+   Highlights limits, required declarations). Have the agent read the local guide
+   directly and summarize structured rules into `VENUE-PROFILE.md` for author
+   confirmation; treat `manuscript_lint.py profile --guide` only as a quick
+   pre-scan for common numeric/declaration markers, never as a complete parser.
+   Never copy published PDF typesetting layout over a submission guide's
+   manuscript-delivery rules.
+2. **Use 1–3 recent target-venue benchmark papers for text-level micro-conventions**
    where the guide is silent (e.g., whether Results and Discussion merge,
-   caption opening style, inline abbreviation keys, or `Fig.` vs. `Figure`).
-3. **Retrieve an official guide only with author request/authorization**: check
-   local files first; when asked to look up a journal's official Guide for
-   Authors online, save a dated local snapshot with its exact source URL and
-   mark unverified items explicitly. If publisher pages are gated by anti-bot
-   checks or login walls, stop and report the block rather than bypassing it;
-   ask the author to copy/save the guide locally or rely on confirmed benchmark
-   conventions while marking unretrieved rules open.
+   post-References Methods, caption opening style, inline abbreviation keys,
+   table-note markers, or `Fig.` vs. `Figure`).
+3. **Retrieve an official guide online only with author authorization**: check
+   local files first; when asked to look up a journal's official guide online,
+   save a dated local snapshot with its exact source URL and mark unverified
+   items explicitly. If publisher pages are gated by anti-bot checks or login
+   walls, stop and report the block rather than bypassing it; ask the author to
+   save the guide locally or rely on confirmed benchmark conventions while
+   marking unretrieved rules open.
 
 ## Separate access from manuscript use
 
@@ -167,16 +180,18 @@ Transfer only what the requested role permits. A style or reasoning model may
 inform:
 
 - how quickly a paragraph reaches its scientific point;
-- how much inference is made explicit;
-- how evidence types are combined;
-- when literature enters;
-- how claim strength matches support;
+- how much inference is made explicit and the stride from observation to claim;
+- how evidence types are combined and what evidence licenses causal verbs;
+- when literature enters and how competing explanations or limits are placed;
+- abstract disciplinary argumentative moves and paragraph rhythm;
 - how a paragraph closes or moves to the next question.
 
 Keep source-specific facts, mechanisms, conditions, limitations, novelty claims,
-distinctive wording, sentence count, connector placement, cadence, and
-recognizable structural skeletons with the source. Transfer only the abstract
-tendency authorized by the requested role.
+distinctive wording, verbatim phrasings, and recognizable whole-paragraph
+skeletons with the source. Do not over-restrict conventional disciplinary moves
+or standard scholarly transitions into sterile statistical mimicry—learn the
+abstract argumentative pattern, then rebuild the author's own material around
+its own scientific relationships.
 
 ## Use the source faithfully
 

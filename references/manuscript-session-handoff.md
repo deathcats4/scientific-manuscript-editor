@@ -16,6 +16,9 @@ Keep the three artifacts distinct:
   gaps. It may point to the context file instead of repeating it.
 - **`handoff-drafting.md`** is an intra-task planner–writer–reviewer split for
   one drafting or revision task. It is not a cross-session summary.
+- Keep target-venue contracts and per-section baselines in `VENUE-PROFILE.md`
+  (and optional cross-paper personal habits in `AUTHOR-VOICE.md`), referenced
+  by path rather than copied into the handoff packet.
 
 ## When to create or read it
 
@@ -57,8 +60,9 @@ Keep the packet short and actionable. Use this order:
    [manuscript-context.md](manuscript-context.md). Keep observations and
    interpretations separate; list unanswered choices under open decisions.
 4. **Evidence package.** Links or paths to the relevant manuscript spans,
-   displays, methods, and inspected sources; identify missing load-bearing
-   material and its consequence.
+   displays, methods, inspected sources, and any active `VENUE-PROFILE.md`,
+   `AUTHOR-VOICE.md`, or `.manuscript_lint.json` config; identify missing
+   load-bearing material and its consequence.
 5. **Completed work.** The exact files or sections changed and the checks that
    have actually run.
 6. **Open decisions.** The smallest remaining choices, their consequences,

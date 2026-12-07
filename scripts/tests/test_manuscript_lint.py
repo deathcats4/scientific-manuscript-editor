@@ -491,7 +491,7 @@ Trace element ratios suggest rapid precipitation under reducing conditions. The 
 We observed complex spatial zoning—with three distinct generations—across the core (collected from deep intervals; heated in vacuum; measured twice) and moreover the trend proves rapid mixing. Furthermore, however, the signal shows high variance (mostly due to local alteration; see notes; repeated across five intervals) in every zone.
 """,
         )
-        out_profile = self.root / "STYLE-PROFILE.md"
+        out_profile = self.root / "VENUE-PROFILE.md"
         rc = ml.main([
             "profile",
             str(ref_md),
@@ -500,24 +500,50 @@ We observed complex spatial zoning—with three distinct generations—across th
             "Discussion",
             "--target",
             str(target_md),
+            "--target-role",
+            "content-only",
+            "--venue",
+            "Journal of Earth Testing",
+            "--article-type",
+            "Research Article",
             "--out",
             str(out_profile),
         ])
         self.assertEqual(0, rc)
         rendered = out_profile.read_text(encoding="utf-8")
-        self.assertIn("# Controlled Style Profile", rendered)
+        self.assertIn("# Venue Profile (VENUE-PROFILE)", rendered)
+        self.assertIn("Journal of Earth Testing", rendered)
         self.assertIn("`content-only`", rendered)
         self.assertIn("Target vs. Benchmark Contrastive Delta", rendered)
+        self.assertIn("Per-Paper Dispersion & Pooled Baseline", rendered)
+        self.assertIn("Range (min–max)", rendered)
         self.assertIn("`Discussion`", rendered)
 
+        # Omitting --target-role keeps role 'unset' even when --target is supplied
+        unset_target_report = ml.build_style_profile_report(
+            [str(ref_md)],
+            section_query="Discussion",
+            target_path=target_md,
+        )
+        self.assertEqual("unset", unset_target_report["draft_style_role"])
+
+        # Canonical approved-anchor and legacy anchor alias both normalize to approved-anchor
         anchor_report = ml.build_style_profile_report(
+            [str(ref_md)],
+            section_query="Discussion",
+            target_path=target_md,
+            target_role="approved-anchor",
+        )
+        self.assertEqual("approved-anchor", anchor_report["draft_style_role"])
+        self.assertIn("`approved-anchor`", ml.format_style_profile_markdown(anchor_report))
+
+        alias_report = ml.build_style_profile_report(
             [str(ref_md)],
             section_query="Discussion",
             target_path=target_md,
             target_role="anchor",
         )
-        self.assertEqual("anchor", anchor_report["draft_style_role"])
-        self.assertIn("`anchor`", ml.format_style_profile_markdown(anchor_report))
+        self.assertEqual("approved-anchor", alias_report["draft_style_role"])
 
         unset_report = ml.build_style_profile_report([str(ref_md)], section_query="Discussion")
         self.assertEqual("unset", unset_report["draft_style_role"])
@@ -847,8 +873,9 @@ Fig. 1. Overview of (a) pore networks and (b) mineral phases. Qtz = quartz; Py =
 - Include CRediT, Declaration of competing interest, and Data availability.
 """,
         )
-        out_profile = self.root / "STYLE-PROFILE.md"
+        out_profile = self.root / "VENUE-PROFILE.md"
         out_cfg = self.root / ".manuscript_lint.json"
+        out_base = self.root / ".manuscript_lint.baseline.json"
         rc = ml.main([
             "profile",
             str(ref_paper),
@@ -860,11 +887,13 @@ Fig. 1. Overview of (a) pore networks and (b) mineral phases. Qtz = quartz; Py =
             str(out_profile),
             "--write-config",
             str(out_cfg),
+            "--write-baseline",
+            str(out_base),
         ])
         self.assertEqual(0, rc)
 
         profile_md = out_profile.read_text(encoding="utf-8")
-        self.assertIn("## 5. Venue Format & Structure Snapshot", profile_md)
+        self.assertIn("## 1. Venue Format & Submission Contract", profile_md)
         self.assertIn("Abstract limit: <= 250 words/chars", profile_md)
         self.assertIn("3 to 5 bullets, <= 85 chars/bullet", profile_md)
         self.assertIn("Fig. N", profile_md)
@@ -876,7 +905,10 @@ Fig. 1. Overview of (a) pore networks and (b) mineral phases. Qtz = quartz; Py =
         self.assertEqual(250, cfg["max_abstract_words"])
         self.assertTrue(cfg["no_em_dash"])
         self.assertTrue(cfg["style_audit"])
-        self.assertEqual("Results and discussion", cfg["ref_section"])
+        self.assertNotIn("ref", cfg)
+        self.assertNotIn("ref_section", cfg)
+        self.assertEqual(".manuscript_lint.baseline.json", cfg["ref_baseline"])
+        self.assertTrue(out_base.is_file())
 
     def test_qa_regressions_guide_multibullet_pdf_spaced_abstract_and_section_drift(self):
         # 1. Guide with bold sub-bullets, Either US/UK, double-anonymized, Generative AI, no em-dash ban
@@ -939,21 +971,25 @@ Bob Li: Data curation.
         self.assertNotIn("no_em_dash", report["format_snapshot"]["suggested_config"])
         self.assertTrue(report["format_snapshot"]["suggested_config"].get("count_dashes"))
 
-        # 3. --ref-section aligns target section in run_style_audit
+        # 3. --ref-section aligns target section in run_style_audit (and hedging no longer warns as drift)
         ref_disc = self.write_doc(
             "ref_disc.md",
             "## Discussion\n" + " ".join(["This pattern may indicate local mixing and likely reflects cooling."] * 8),
         )
         target_mixed = self.write_doc(
             "target_mixed.md",
-            "## 2. Methods\nWe may use standard cores and might filter slices and could repeat scans.\n\n"
-            "## 4. Discussion\n" + " ".join(["Porosity drops across every interval and proves channel blocking."] * 25),
+            "## 1. Introduction\nHowever, prior work varied. However, samples differed. However, models lagged. "
+            "This is crucial for mapping, crucial for scaling, and crucial for calibration.\n\n"
+            "## 4. Discussion\n" + " ".join(["Porosity drops across every interval and confirms channel blocking."] * 25),
         )
         baseline = ml.build_ref_baseline([str(ref_disc)], section_query="Discussion")
         findings, _ = ml.scan_file(target_mixed, [], style_audit=True, ref_baseline=baseline)
-        drift = [f for f in findings if f.kind == "ref-style-drift" and "hedging rate" in f.detail]
-        self.assertTrue(drift)
-        self.assertIn("[section 'Discussion']", drift[0].detail)
+        # Hedging rate must NOT emit ref-style-drift warnings (hedging reflects evidence strength)
+        hedge_drift = [f for f in findings if f.kind == "ref-style-drift" and "hedging rate" in f.detail]
+        self.assertEqual([], hedge_drift)
+        # Connectors / Tier-2 words in Introduction must NOT leak into Discussion ref-excess
+        ref_excess = [f for f in findings if f.kind == "ref-excess"]
+        self.assertEqual([], ref_excess)
 
     def test_broad_publisher_ieee_nature_and_cjk_format_support(self):
         # 1. IEEE Roman-numeral & lettered subheadings without false positives
@@ -1082,6 +1118,115 @@ Core floods were conducted at 60 C.
         self.assertIn("Ethics statement", nat_fmt["guide"]["required_declarations"])
         self.assertIn("Methods (post-ref)", nat_fmt["papers"][0]["top_headings"])
         self.assertEqual("Fig. N|", nat_fmt["conventions"]["caption_prefix"])
+
+    def test_plan_a_section_merge_cached_baseline_cjk_abstract_and_artifact_guards(self):
+        # 1. Non-destructive section-aware merge in VENUE-PROFILE.md preserves manual notes & other sections
+        ref_a = self.write_doc(
+            "ref_a.md",
+            """## 1. Introduction
+Sandstone aquifers control subsurface fluid migration across basins. Earlier studies reported bulk porosity.
+
+## 4. Discussion
+Pore connectivity decreases near cemented intervals. Microfractures sustain residual flow across tight layers.
+""",
+        )
+        venue_file = self.root / "VENUE-PROFILE.md"
+        base_file = self.root / ".manuscript_lint.baseline.json"
+        cfg_file = self.root / ".manuscript_lint.json"
+
+        rc1 = ml.main([
+            "profile", str(ref_a), "--section", "Discussion",
+            "--out", str(venue_file), "--write-baseline", str(base_file), "--write-config", str(cfg_file),
+        ])
+        self.assertEqual(0, rc1)
+
+        # Simulate manual author edits in Section 2 (Evidence Threshold) and Discussion SECTION-NOTES
+        txt = venue_file.read_text(encoding="utf-8")
+        txt = txt.replace(
+            "<!-- What orthogonal evidence or conditions license causal/mechanistic claims here -->",
+            "Requires orthogonal mineralogical + isotopic evidence before causal verbs.",
+        )
+        txt = txt.replace(
+            "<!-- How fast this section reaches the observation/question -->",
+            "Opens directly with the key pore-connectivity contrast in sentence 1.",
+        )
+        venue_file.write_text(txt, encoding="utf-8")
+
+        # Run profile for Introduction -> must add Introduction without deleting Discussion or manual notes
+        rc2 = ml.main([
+            "profile", str(ref_a), "--section", "Introduction",
+            "--out", str(venue_file), "--write-baseline", str(base_file),
+        ])
+        self.assertEqual(0, rc2)
+        merged = venue_file.read_text(encoding="utf-8")
+        self.assertIn("<!-- SECTION-PROFILE:START Discussion -->", merged)
+        self.assertIn("<!-- SECTION-PROFILE:START Introduction -->", merged)
+        self.assertIn("Requires orthogonal mineralogical + isotopic evidence", merged)
+        self.assertIn("Opens directly with the key pore-connectivity contrast", merged)
+
+        # Re-running Discussion must preserve Discussion's manual SECTION-NOTES
+        rc3 = ml.main(["profile", str(ref_a), "--section", "Discussion", "--out", str(venue_file)])
+        self.assertEqual(0, rc3)
+        remerged = venue_file.read_text(encoding="utf-8")
+        self.assertIn("Opens directly with the key pore-connectivity contrast", remerged)
+        self.assertIn("<!-- SECTION-PROFILE:START Introduction -->", remerged)
+
+        # --force resets from scratch
+        rc4 = ml.main(["profile", str(ref_a), "--section", "Discussion", "--out", str(venue_file), "--force"])
+        self.assertEqual(0, rc4)
+        forced = venue_file.read_text(encoding="utf-8")
+        self.assertNotIn("<!-- SECTION-PROFILE:START Introduction -->", forced)
+
+        # 2. Cached baseline JSON works after original reference file is removed
+        ref_a.unlink()
+        cached_disc = ml.build_ref_baseline([str(base_file)], section_query="Discussion")
+        self.assertEqual(1, cached_disc["success_count"])
+        cached_intro = ml.build_ref_baseline([str(base_file)], section_query="Introduction")
+        self.assertEqual(1, cached_intro["success_count"])
+
+        # Section mismatch: intro-only draft checked against Discussion baseline emits no ref-excess
+        intro_only = self.write_doc(
+            "intro_only.md",
+            "## 1. Introduction\nHowever, grain size varies. However, porosity drops. However, permeability shifts.\n",
+        )
+        rc_cfg = ml.main([str(intro_only), "--config", str(cfg_file), "--ref-section", "Discussion"])
+        self.assertEqual(0, rc_cfg)
+        f_mismatch, _ = ml.scan_file(intro_only, [], style_audit=True, ref_baseline=cached_disc)
+        self.assertEqual([], [f for f in f_mismatch if f.kind in {"ref-excess", "ref-style-drift"}])
+
+        # Discussion with excess connectors DOES trigger section-scoped ref-excess via cached JSON
+        disc_excess = self.write_doc(
+            "disc_excess.md",
+            "## 1. Introduction\nBackground context only.\n\n"
+            "## 4. Discussion\nHowever, porosity fell. However, cement grew. However, pores closed. However, flow stopped.\n",
+        )
+        f_hit, _ = ml.scan_file(disc_excess, [], style_audit=True, ref_baseline=cached_disc)
+        excess_hits = [f for f in f_hit if f.kind == "ref-excess"]
+        self.assertTrue(excess_hits)
+        self.assertIn("[section 'Discussion']", excess_hits[0].detail)
+
+        # 3. Chinese abstract char limit actively fires abstract-length error
+        zh_long_abs = self.write_doc(
+            "zh_abs.md",
+            "## 摘要\n" + ("页岩储层微孔隙演化特征与黏土矿物转化过程控制了深层流体运移路径。" * 6) + "\n\n## 1 引言\n正文内容。\n",
+        )
+        zh_findings, zh_metrics = ml.scan_file(zh_long_abs, [], max_abstract_words=100)
+        abs_errs = [f for f in zh_findings if f.kind == "abstract-length"]
+        self.assertEqual(1, len(abs_errs))
+        self.assertIn("chars (limit: 100)", abs_errs[0].detail)
+        self.assertGreater(zh_metrics["abstract_words"], 100)
+
+        # 4. Skill artifacts skipped in manuscript dir scan AND rejected if passed to --ref
+        self.write_doc("MANUSCRIPT-CONTEXT.md", "TODO: placeholder inside context artifact should be ignored in dir scan.\n")
+        self.write_doc("AUTHOR-VOICE.md", "TODO: placeholder inside voice artifact should be ignored in dir scan.\n")
+        dir_paths = [p.name for p in ml.iter_paths([str(self.root)])]
+        self.assertNotIn("VENUE-PROFILE.md", dir_paths)
+        self.assertNotIn("MANUSCRIPT-CONTEXT.md", dir_paths)
+        self.assertNotIn("AUTHOR-VOICE.md", dir_paths)
+
+        bad_ref = ml.build_ref_baseline([str(venue_file)], section_query="Discussion")
+        self.assertEqual(0, bad_ref["success_count"])
+        self.assertIn("skill profile/context artifact", bad_ref["skipped_sources"][0]["reason"])
 
 
 if __name__ == "__main__":

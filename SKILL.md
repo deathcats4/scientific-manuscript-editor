@@ -92,10 +92,11 @@ When the user asks what the skill can do or cannot frame a deliverable, offer up
 to three relevant routes, their outputs, and one copyable next request; when
 orienting a new user or setting up a project, briefly surface the optional fast
 checks they can invoke (mechanical hygiene, `--style-audit` structural AI-style
-scan, `compare` post-edit fidelity and revision-preference check, `profile` /
-`--ref --ref-section` style and venue-format calibration from 1–2 selected
-papers and an optional `--guide` into `STYLE-PROFILE.md`, and generating a
-project-local `.manuscript_lint.json` config via `--write-config`).
+scan, `compare` post-edit fidelity and revision-preference check, `profile` to
+build/update a venue-level `VENUE-PROFILE.md` with per-section baselines from
+1–3 selected papers and an author-reviewed guide, and generating a fast
+project-local `.manuscript_lint.json` via `--write-config` plus an optional
+cached section baseline via `--write-baseline`).
 If the task already clearly implies a route, state it briefly and proceed; omit
 the route note for manuscript-only output and bounded local edits. For a broad
 situation without an implied deliverable, recommend a route and wait for that
@@ -174,10 +175,14 @@ drafting, substantive rewriting, style coordination, or a designated style
 sample; it owns the source-priority matrix and disclosure rules.
 
 A supplied reference authorizes inspection. Its use for facts, citation support,
-terminology, reasoning, comparison, or style must be assigned or clearly implied
-by the request. Learn transferable tendencies and rebuild the author's own
-argument; source-specific facts, mechanisms, limitations, distinctive wording,
-and recognizable templates remain the source authors' content. Use
+terminology, reasoning, comparison, venue format, or style must be assigned or
+clearly implied by the request. Learn transferable tendencies and disciplinary
+argumentative moves, then rebuild the author's own argument; source-specific
+facts, mechanisms, limitations, distinctive wording, and recognizable whole-
+paragraph skeletons remain the source authors' content. Keep lifecycles
+separate—venue rules and section baselines in `VENUE-PROFILE.md`, paper-specific
+state and terms in `MANUSCRIPT-CONTEXT.md`, and optional scoped cross-paper
+preferences in `AUTHOR-VOICE.md`. Use
 [reference-learning.md](references/reference-learning.md) for supplied sources.
 
 Change prose inside its original carrier. Preserve LaTeX citation commands,
@@ -325,7 +330,34 @@ Perform one proportional final check after the requested edits:
 | Paragraph or section revision | Read the complete revised unit and affected sequence for evidence-to-claim links, necessary inference, paragraph progression, repetition, and register. For a subsection or three or more connected paragraphs, also run the section-scale pattern audit and pass `--style-audit` and `compare <before> <after>` on local file edits. |
 | Manuscript-wide or explicit cross-section work | Read the relevant supplied sections together for identity, numbers, claims, displays, scientific arc, and section-appropriate expression; check non-body zones (captions, table footnotes, equations, and supplementary materials) for label/unit consistency, journal-consistent formatting, and absence of local file paths or drafting boilerplate. Run [manuscript_lint.py](scripts/manuscript_lint.py) with `--style-audit` (plus any project `--config` or journal/author style flags) and `compare <before> <after>` for substantial rewrites, resolving errors and inspecting structural/bold warnings before delivery. |
 
-Whenever any edit is written to a local manuscript file—across Markdown/Quarto/R Markdown/plain text (`.md`, `.qmd`, `.rmd`, `.txt`, `.rst`), LaTeX (`.tex`), or Word (`.docx`), regardless of whether it is a single-sentence tweak, an Abstract trim, a section rewrite, or a full-manuscript pass—run [manuscript_lint.py](scripts/manuscript_lint.py) (with any project `--config` or active style flags) before delivery to catch parenthetical overload, broken display or citation links, acronym-order slips, mixed punctuation/micro symbols, report-style bolding warnings, and unresolved placeholders mechanically rather than relying on visual skimming alone. Because the local check typically finishes in under one second, include `--style-audit` by default on subsection, full-section, and manuscript-wide edits (alongside `compare <before> <after>` whenever prose is substantially rewritten) to verify numbers, citations, and display references remain intact and catch dash, parenthetical, or phrase clustering early; add `--ref` (and `--ref-section` when comparing a single section against full papers) when a benchmark corpus or `STYLE-PROFILE.md` baseline is selected. For `.docx`, the script inspects extracted body paragraphs, tables, footnotes, and endnotes read-only (ignoring `<w:del>` tracked deletions, raw field codes, and reviewer comments) without modifying Word markup; for `.tex`, it masks preambles, `%` comments, math environments, and citation commands while leaving LaTeX compilation/BibTeX resolution to the TeX toolchain; and for `.pdf` reference papers or explicit `.pdf` inputs (via `pymupdf`/`pypdf`), it reconstructs reading-order paragraphs, removes running headers/page numbers, and detects section headings for `--ref`, `profile`, and `compare` (directory scans still skip `.pdf` unless passed to `--ref` or `profile`). If an edit uses another carrier not directly readable by the script (such as `.odt`, `.rtf`, or an external/cloud editor), export or extract a plain-text/Markdown copy to run the same check before delivery. Skip the script only when no local manuscript file was modified (e.g., chat-only advice or pasted snippets).
+Whenever any edit is written to a local manuscript file (`.md`, `.qmd`, `.rmd`,
+`.txt`, `.rst`, `.tex`, or `.docx`), run
+[manuscript_lint.py](scripts/manuscript_lint.py) before delivery (skip only for
+chat-only advice or pasted snippets where no local file changed):
+
+- **Routine mechanical check (every edit, typically <1s):** run with any project
+  `--config .manuscript_lint.json` or active flags to catch parenthetical
+  overload, broken display or citation links, acronym-order slips, mixed
+  punctuation/micro symbols, abstract length limits (English words or Chinese
+  chars), report-style bolding warnings, and unresolved placeholders. Keep
+  `.manuscript_lint.json` limited to fast mechanical rules and optional cached
+  `ref_baseline` JSON so single edits never re-parse raw PDFs.
+- **Section-scale style audit & fidelity gate:** include `--style-audit` by
+  default on subsection, full-section, and manuscript-wide edits, plus
+  `compare <before> <after>` whenever prose is substantially rewritten to verify
+  numbers, citations, and display references remain intact.
+- **Benchmark drift comparison (`--ref` / `--ref-section`):** pass actual
+  benchmark paper files/directories or a cached baseline JSON generated by
+  `profile --write-baseline`—never pass `VENUE-PROFILE.md` or legacy
+  `STYLE-PROFILE.md` as `--ref`. Always pair `--ref-section <Section>` when
+  checking a single section against full papers or a multi-section baseline JSON.
+- **Carrier handling:** `.docx` is read-only XML extraction (body, tables,
+  footnotes, endnotes; skips `<w:del>`, field codes, and comments); `.tex` masks
+  preambles, `%` comments, math, and citation commands; `.pdf` uses layout-aware
+  reading for `--ref`, `profile`, and `compare` (directory scans skip `.pdf` and
+  skill artifacts such as `VENUE-PROFILE.md`, `MANUSCRIPT-CONTEXT.md`, and
+  `AUTHOR-VOICE.md`). For unsupported carriers (`.odt`, `.rtf`, cloud editors),
+  export a plain-text/Markdown copy to run the same check before delivery.
 
 After deletion or merging, preserve the removed span's needed function and
 check demonstratives, citation support, and apparatus dependencies under the

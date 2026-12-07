@@ -35,12 +35,18 @@ Modes:
      cross-paragraph N-gram recurrence, and normalized lexical/syntactic
      baseline drift against reference texts (reports locations/rates only).
   4. profile <refs...> [--section NAME] [--target DRAFT] [--guide GUIDE]
-     [--out STYLE-PROFILE.md] [--write-config .manuscript_lint.json]:
-     Extract a reusable quantitative style profile (sentence length, paragraph
-     pacing, dash/paren/semicolon density, hedging & reporting rates, top
-     connectors), full-paper structure & format snapshot (headings, captions,
-     table notes, display/citation conventions, declarations), optional
-     Target-vs-Benchmark contrastive deltas, and suggested .manuscript_lint.json.
+     [--venue NAME] [--article-type TYPE] [--out VENUE-PROFILE.md]
+     [--write-config .manuscript_lint.json] [--write-baseline .manuscript_lint.baseline.json]
+     [--force]:
+     Extract a reusable per-section writing profile (per-paper and pooled
+     sentence length, paragraph pacing, dash/paren/semicolon density,
+     informational hedging/reporting rates, top connectors), full-paper venue
+     format & submission snapshot (headings, captions, table notes, display/
+     citation conventions, declarations), optional Target-vs-Benchmark
+     contrastive deltas, fast mechanical .manuscript_lint.json, and optional
+     cached baseline JSON. Re-running on an existing VENUE-PROFILE.md updates
+     only the targeted section and format block while preserving other sections
+     and manual qualitative notes unless --force is passed.
   5. compare <before> <after>:
      Deterministic post-edit fidelity gate across any supported carriers
      (including .docx <-> .md/.tex), checking numbers, citations, display refs,
@@ -71,11 +77,13 @@ SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | WORD_EXTENSIONS
 REF_SUPPORTED_EXTENSIONS = SUPPORTED_EXTENSIONS | PDF_EXTENSIONS
 UNSUPPORTED_CARRIER_EXTENSIONS = {".doc", ".odt", ".rtf"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
-REF_DIR_SKIP_NAMES = {
+SKILL_ARTIFACT_NAMES = {
+    "venue-profile.md", "style-profile.md", "author-voice.md",
+    "manuscript-context.md", "manuscript-session-handoff.md",
+}
+REF_DIR_SKIP_NAMES = SKILL_ARTIFACT_NAMES | {
     "readme.md", "index.md", "changelog.md", "license.md", "skill.md",
-    "agents.md", "style-profile.md", "manuscript-context.md",
-    "manuscript-session-handoff.md", "task_manager.md", "project_context.md",
-    "research_log.md",
+    "agents.md", "task_manager.md", "project_context.md", "research_log.md",
 }
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -384,6 +392,8 @@ def iter_paths(inputs: list[str], *, include_pdf: bool = False) -> list[Path]:
                 if any(part in SKIP_DIRS for part in path.parts):
                     continue
                 if path.name.startswith("~$"):
+                    continue
+                if path.name.lower() in SKILL_ARTIFACT_NAMES:
                     continue
                 if include_pdf and path.name.lower() in REF_DIR_SKIP_NAMES:
                     continue
@@ -1852,19 +1862,26 @@ def _strip_section_number(title: str) -> str:
     return cleaned.strip() or norm
 
 
-def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -> tuple[str, list[str]]:
-    """Extract lines belonging to headings matching section_query from Markdown, DOCX-MD, or LaTeX."""
+def _extract_section_with_lines(
+    text: str, section_query: str, is_tex: bool = False
+) -> tuple[str, list[str], set[int], bool]:
+    """Extract lines and 1-based line numbers belonging to headings matching section_query.
+
+    Returns (section_text, matched_headings, matched_line_numbers, has_any_section_heading).
+    """
     q = section_query.strip().lower()
     if not q:
-        return text, []
+        return text, [], set(range(1, len(text.splitlines()) + 1)), False
     lines = text.splitlines()
     collected: list[str] = []
     matched: list[str] = []
+    line_nums: set[int] = set()
     active_level: int | None = None
+    has_any_heading = False
 
     if is_tex:
         tex_sec_re = re.compile(r"^\s*\\((?:sub)*section)\*?(?:\[[^\]]*\])?\{([^}]*)\}")
-        for line in lines:
+        for idx, line in enumerate(lines, start=1):
             stripped = line.strip()
             if active_level is not None and (
                 stripped.startswith("\\begin{thebibliography}") or stripped.startswith("\\end{document}")
@@ -1873,6 +1890,7 @@ def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -
                 continue
             m = tex_sec_re.match(line)
             if m:
+                has_any_heading = True
                 cmd, raw_title = m.group(1), m.group(2).strip()
                 level = 1 + cmd.count("sub")
                 title_plain = _strip_section_number(raw_title).lower()
@@ -1882,13 +1900,15 @@ def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -
                     active_level = level
                     matched.append(raw_title)
                     collected.append(line)
+                    line_nums.add(idx)
                     continue
             if active_level is not None:
                 collected.append(line)
-        return "\n".join(collected), matched
+                line_nums.add(idx)
+        return "\n".join(collected), matched, line_nums, has_any_heading
 
     md_head_re = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
-    for line in lines:
+    for idx, line in enumerate(lines, start=1):
         stripped = line.strip()
         heading = stripped if stripped.startswith("#") else _format_pdf_heading(stripped, 10, False, 10)
         m = md_head_re.match(heading or "")
@@ -1897,17 +1917,27 @@ def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -
             raw_title = m.group(2).strip()
             title_plain = _strip_section_number(raw_title).lower()
             is_back_matter = title_plain in {"references", "参考文献", "figure captions", "图题"} or _is_declaration_heading(line.strip())
+            if not is_back_matter and level >= 2:
+                has_any_heading = True
             if active_level is not None and (level <= active_level or is_back_matter):
                 active_level = None
             if active_level is None and not is_back_matter and q in title_plain:
                 active_level = level
                 matched.append(raw_title)
                 collected.append(heading)
+                line_nums.add(idx)
                 continue
         if active_level is not None:
             collected.append(heading if m else line)
+            line_nums.add(idx)
 
-    return "\n".join(collected), matched
+    return "\n".join(collected), matched, line_nums, has_any_heading
+
+
+def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -> tuple[str, list[str]]:
+    """Extract lines belonging to headings matching section_query from Markdown, DOCX-MD, or LaTeX."""
+    sec_text, matched, _, _ = _extract_section_with_lines(text, section_query, is_tex=is_tex)
+    return sec_text, matched
 
 
 def _count_substantive_parens(
@@ -2111,6 +2141,11 @@ def _profile_source(
     source = {"path": str(path), "backend": None, "matched_headings": [], "all_headings": [], "section": section}
     if not path.is_file():
         source["reason"] = "directory contains no supported references" if path.is_dir() else "file not found"
+        return source, "", None
+    if path.name.lower() in SKILL_ARTIFACT_NAMES:
+        source["reason"] = (
+            "skill profile/context artifact (pass benchmark papers or a cached baseline .json to --ref)"
+        )
         return source, "", None
     text, error, source["backend"] = _read_carrier(path)
     if error or not text.strip():
@@ -2457,6 +2492,7 @@ def extract_format_snapshot(
     section_query: str | None = None,
     guide_path: Path | None = None,
     prose_profile: dict | None = None,
+    baseline_config_ref: str | None = None,
 ) -> dict:
     """Aggregate structural/format conventions across reference papers and optional Guide."""
     papers = [_inspect_paper_format(p, txt, is_tex) for p, txt, is_tex in raw_docs]
@@ -2530,10 +2566,10 @@ def extract_format_snapshot(
         spelling_style = f"UK English ({tot_uk} vs {tot_us} US)"
 
     suggested_config: dict[str, object] = {
-        "ref": ref_inputs,
-        **({"ref_section": section_query} if section_query else {}),
         "style_audit": True,
     }
+    if baseline_config_ref:
+        suggested_config["ref_baseline"] = baseline_config_ref
     if guide and guide.get("no_em_dash"):
         suggested_config["no_em_dash"] = True
     elif (
@@ -2565,12 +2601,79 @@ def extract_format_snapshot(
     }
 
 
+def _load_cached_ref_baseline(cache_path: Path, section_query: str | None = None) -> dict | None:
+    """Load a cached baseline JSON created by `profile --write-baseline`."""
+    try:
+        data = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or "sections" not in data or not isinstance(data["sections"], dict):
+        return None
+    sections: dict = data["sections"]
+    target_key = (section_query or "__all__").strip()
+    matched_entry = None
+    for k, v in sections.items():
+        if isinstance(k, str) and k.strip().lower() == target_key.lower() and isinstance(v, dict):
+            matched_entry = v
+            break
+    if matched_entry is None:
+        avail = [k for k in sections if k != "__all__"]
+        avail_str = ", ".join(avail) if avail else "full-body only"
+        return {
+            "en_words": 0,
+            "zh_chars": 0,
+            "counts": Counter(),
+            "requested_count": 1,
+            "success_count": 0,
+            "section_query": section_query,
+            "sources": [],
+            "skipped_sources": [{
+                "path": str(cache_path),
+                "backend": "baseline-json",
+                "matched_headings": [],
+                "all_headings": avail,
+                "section": section_query,
+                "reason": f"cached baseline has no section matching {target_key!r} (available: {avail_str})",
+            }],
+            "profile": None,
+        }
+    restored = dict(matched_entry)
+    restored["counts"] = Counter(matched_entry.get("counts", {}))
+    return restored
+
+
+def write_baseline_cache(cache_path: Path, baseline: dict, *, force: bool = False) -> None:
+    """Merge a section baseline into a reusable JSON cache without dropping other sections."""
+    sec_key = (baseline.get("section_query") or "__all__").strip()
+    payload: dict[str, object] = {"format_version": 1, "sections": {}}
+    if cache_path.is_file() and not force:
+        try:
+            existing = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(existing, dict) and isinstance(existing.get("sections"), dict):
+                payload = existing
+        except (OSError, ValueError):
+            pass
+    sections: dict = payload.setdefault("sections", {})  # type: ignore[assignment]
+    for old_key in [k for k in sections if isinstance(k, str) and k.strip().lower() == sec_key.lower()]:
+        del sections[old_key]
+    entry = dict(baseline)
+    entry["counts"] = dict(baseline.get("counts", {}))
+    sections[sec_key] = entry
+    cache_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def build_ref_baseline(
     ref_inputs: list[str],
     section_query: str | None = None,
     allowed_parens: set[str] | None = None,
 ) -> dict:
-    """Compute normalized per-1000-unit rates and prose profile across reference texts."""
+    """Compute normalized per-1000-unit rates and prose profile across reference texts or cached JSON."""
+    if len(ref_inputs) == 1:
+        p0 = Path(ref_inputs[0])
+        if p0.is_file() and p0.suffix.lower() == ".json":
+            cached = _load_cached_ref_baseline(p0, section_query=section_query)
+            if cached is not None:
+                return cached
     ref_paths = set()
     for value in ref_inputs:
         ref_paths.update(iter_paths([value], include_pdf=True) or [Path(value)])
@@ -2593,6 +2696,17 @@ def build_ref_baseline(
             tex_chunks += 1
         total_en += source["en_words"]
         total_zh += source["zh_chars"]
+        source["metrics"] = {
+            "sentence_mean": source_profile["sentence_length"]["mean"],
+            "sentence_stdev": source_profile["sentence_length"]["stdev"],
+            "mean_sents_per_para": source_profile["mean_sents_per_para"],
+            "parens_per_1k": source_profile["rates_per_1k"]["parens"],
+            "dashes_per_1k": source_profile["rates_per_1k"]["dashes"],
+            "semicolons_per_1k": source_profile["rates_per_1k"]["semicolons"],
+            "hedges_per_1k": source_profile["rates_per_1k"]["hedges"],
+            "assertives_per_1k": source_profile["rates_per_1k"]["assertives"],
+            "reporting_per_1k": source_profile["rates_per_1k"]["reporting_verbs"],
+        }
         sources.append(source)
         for name, count in source_profile["markers"]["tier2"].items():
             counts[f"tier2:{name}"] += count
@@ -2639,10 +2753,12 @@ def run_style_audit(
     ref_baseline: dict[str, object] | None = None,
     is_tex: bool = False,
     section_masked: str | None = None,
+    section_lines: set[int] | None = None,
+    section_mismatch: bool = False,
 ) -> list[Finding]:
     """Advisory scan for AI-style structural signals on masked prose."""
     findings: list[Finding] = []
-    if ref_baseline is not None and ref_baseline.get("success_count") == 0:
+    if section_mismatch or (ref_baseline is not None and ref_baseline.get("success_count") == 0):
         ref_baseline = None
     ignored = {t.strip().lower() for t in (ignore_terms or []) if t.strip()}
     paragraphs = _split_paragraphs_with_offsets(masked)
@@ -2822,10 +2938,16 @@ def run_style_audit(
                     if gram_zh not in ignored:
                         zh_ngram_paras[gram_zh].append((p_idx, p_line))
 
-    target_en, target_zh = _prose_scale(masked)
+    ref_scope_text = section_masked if section_masked else masked
+    target_en, target_zh = _prose_scale(ref_scope_text)
     ref_counts: Counter[str] = ref_baseline["counts"] if ref_baseline else Counter()  # type: ignore[assignment]
     ref_en = int(ref_baseline["en_words"]) if ref_baseline else 0
     ref_zh = int(ref_baseline["zh_chars"]) if ref_baseline else 0
+    sec_tag = (
+        f" [section {ref_baseline.get('section_query')!r}]"
+        if (ref_baseline and section_masked and ref_baseline.get("section_query"))
+        else ""
+    )
 
     def _is_ref_excess(key: str, target_count: int, is_ascii: bool) -> tuple[bool, float, float]:
         t_rate = _norm_rate(target_count, target_en, target_zh, is_ascii)
@@ -2836,13 +2958,16 @@ def run_style_audit(
 
     for label, locs in sorted(tier2_hits.items()):
         if ref_baseline is not None:
-            is_excess, t_rate, r_rate = _is_ref_excess(f"tier2:{label}", len(locs), label.isascii())
+            scoped_locs = [loc for loc in locs if loc[0] in section_lines] if section_lines is not None else locs
+            if not scoped_locs:
+                continue
+            is_excess, t_rate, r_rate = _is_ref_excess(f"tier2:{label}", len(scoped_locs), label.isascii())
             if is_excess:
-                line, col = locs[0]
-                lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
+                line, col = scoped_locs[0]
+                lines_str = ", ".join(f"L{l}" for l, _ in scoped_locs[:5])
                 add_line_finding(
                     findings, path, line, "ref-excess",
-                    f"Tier-2 {label!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})",
+                    f"Tier-2 {label!r}: {len(scoped_locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str}){sec_tag}",
                     col, "warn",
                 )
 
@@ -2857,13 +2982,16 @@ def run_style_audit(
 
     for conn, locs in sorted(connector_hits.items()):
         if ref_baseline is not None:
-            is_excess, t_rate, r_rate = _is_ref_excess(f"conn:{conn}", len(locs), conn.isascii())
+            scoped_locs = [loc for loc in locs if loc[0] in section_lines] if section_lines is not None else locs
+            if not scoped_locs:
+                continue
+            is_excess, t_rate, r_rate = _is_ref_excess(f"conn:{conn}", len(scoped_locs), conn.isascii())
             if is_excess:
-                line, col = locs[0]
-                lines_str = ", ".join(f"L{l}" for l, _ in locs[:5])
+                line, col = scoped_locs[0]
+                lines_str = ", ".join(f"L{l}" for l, _ in scoped_locs[:5])
                 add_line_finding(
                     findings, path, line, "ref-excess",
-                    f"connector {conn!r}: {len(locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str})",
+                    f"connector {conn!r}: {len(scoped_locs)}x ({t_rate:.2f}/1k vs ref {r_rate:.2f}/1k; {lines_str}){sec_tag}",
                     col, "warn",
                 )
         elif len(locs) >= 3:
@@ -2938,17 +3066,6 @@ def run_style_audit(
                     add_line_finding(
                         findings, path, 1, "ref-style-drift",
                         f"{label_name} rate {t_rate:.2f}/1k ({t_cnt}x) vs ref {r_rate:.2f}/1k{sec_tag}",
-                        1, "warn",
-                    )
-            r_hedge_cnt = ref_prof["counts"]["hedges"]
-            r_hedge_rate = ref_prof["rates_per_1k"]["hedges"]
-            t_hedge_cnt = t_prof["counts"]["hedges"]
-            t_hedge_rate = t_prof["rates_per_1k"]["hedges"]
-            if r_hedge_cnt >= 3 and r_hedge_rate > 0.0:
-                if t_hedge_rate <= 0.35 * r_hedge_rate or (t_hedge_cnt >= 3 and t_hedge_rate >= 2.5 * r_hedge_rate):
-                    add_line_finding(
-                        findings, path, 1, "ref-style-drift",
-                        f"hedging rate {t_hedge_rate:.2f}/1k ({t_hedge_cnt}x) vs ref {r_hedge_rate:.2f}/1k{sec_tag}",
                         1, "warn",
                     )
 
@@ -3101,11 +3218,18 @@ def scan_file(
         check_acronyms(path, cm_lines, ref_idx, cap_idx, findings)
 
     abstract_text, abs_line = extract_abstract(code_math_masked)
-    abstract_words = len(abstract_text.split()) if (abstract_text and not cjk_doc) else None
+    if abstract_text:
+        abs_en, abs_zh = _prose_scale(abstract_text)
+        abstract_is_cjk = is_cjk_dominant(abstract_text)
+        abstract_words = abs_zh if abstract_is_cjk else len(abstract_text.split())
+    else:
+        abstract_is_cjk = cjk_doc
+        abstract_words = None
     if abstract_words is not None and max_abstract_words is not None and abstract_words > max_abstract_words:
+        abs_unit = "chars" if abstract_is_cjk else "words"
         add_line_finding(
             findings, path, abs_line, "abstract-length",
-            f"Abstract has {abstract_words} words (limit: {max_abstract_words})", 1, "error",
+            f"Abstract has {abstract_words} {abs_unit} (limit: {max_abstract_words})", 1, "error",
         )
 
     if not cjk_doc and max_sentence_words is not None:
@@ -3127,10 +3251,17 @@ def scan_file(
     if style_audit:
         style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx, cap_idx=cap_idx)
         section_masked = None
+        section_lines: set[int] | None = None
+        section_mismatch = False
         if isinstance(ref_baseline, dict) and ref_baseline.get("section_query"):
-            sec_raw, _ = _extract_section_text(text, str(ref_baseline["section_query"]), is_tex=is_tex)
-            if sec_raw.strip():
+            sec_raw, sec_matched, sec_line_set, has_other_headings = _extract_section_with_lines(
+                text, str(ref_baseline["section_query"]), is_tex=is_tex
+            )
+            if sec_matched and sec_raw.strip():
                 section_masked, _ = _mask_for_style(sec_raw, is_tex=is_tex)
+                section_lines = sec_line_set
+            elif has_other_headings:
+                section_mismatch = True
         findings.extend(
             run_style_audit(
                 path,
@@ -3142,6 +3273,8 @@ def scan_file(
                 ref_baseline=ref_baseline,
                 is_tex=is_tex,
                 section_masked=section_masked,
+                section_lines=section_lines,
+                section_mismatch=section_mismatch,
             )
         )
 
@@ -3381,13 +3514,16 @@ def build_style_profile_report(
     target_section: str | None = None,
     target_role: str | None = None,
     guide_path: Path | None = None,
+    venue: str | None = None,
+    article_type: str | None = None,
+    baseline_config_ref: str | None = None,
 ) -> dict | None:
-    """Build a quantitative style-benchmark report, format snapshot, and optional target delta."""
+    """Build a quantitative venue/section benchmark report, format snapshot, and optional target delta."""
     baseline = build_ref_baseline(ref_inputs, section_query=section_query)
     if not baseline:
         return None
 
-    effective_role = target_role or ("content-only" if target_path is not None else "unset")
+    effective_role = "approved-anchor" if target_role == "anchor" else (target_role or "unset")
     target_profile: dict | None = None
     target_info = None
     blocked = None if baseline["profile"] else "no usable benchmark prose for the requested scope"
@@ -3400,7 +3536,7 @@ def build_style_profile_report(
         if spath in seen_doc_paths:
             continue
         sp = Path(spath)
-        if not sp.is_file():
+        if not sp.is_file() or sp.name.lower() in SKILL_ARTIFACT_NAMES or sp.suffix.lower() == ".json":
             continue
         txt, err, _ = _read_carrier(sp)
         if txt and not err:
@@ -3412,6 +3548,7 @@ def build_style_profile_report(
         section_query=section_query,
         guide_path=guide_path,
         prose_profile=baseline["profile"],  # type: ignore[arg-type]
+        baseline_config_ref=baseline_config_ref,
     )
 
     if target_path is not None:
@@ -3429,8 +3566,8 @@ def build_style_profile_report(
             ("Substantive parens / 1k", ref_prof["rates_per_1k"]["parens"], target_profile["rates_per_1k"]["parens"]),
             ("Dashes / 1k", ref_prof["rates_per_1k"]["dashes"], target_profile["rates_per_1k"]["dashes"]),
             ("Semicolons / 1k", ref_prof["rates_per_1k"]["semicolons"], target_profile["rates_per_1k"]["semicolons"]),
-            ("Hedging cues / 1k", ref_prof["rates_per_1k"]["hedges"], target_profile["rates_per_1k"]["hedges"]),
-            ("Assertive verbs / 1k", ref_prof["rates_per_1k"]["assertives"], target_profile["rates_per_1k"]["assertives"]),
+            ("Hedging cues / 1k (info only)", ref_prof["rates_per_1k"]["hedges"], target_profile["rates_per_1k"]["hedges"]),
+            ("Assertive verbs / 1k (info only)", ref_prof["rates_per_1k"]["assertives"], target_profile["rates_per_1k"]["assertives"]),
             ("Reporting verbs / 1k", ref_prof["rates_per_1k"]["reporting_verbs"], target_profile["rates_per_1k"]["reporting_verbs"]),
         ]
         for label, r_val, t_val in metrics_to_compare:
@@ -3445,6 +3582,8 @@ def build_style_profile_report(
 
     return {
         "mode": "profile",
+        "venue": venue,
+        "article_type": article_type,
         "section_query": section_query,
         "draft_style_role": effective_role,
         "requested_count": baseline["requested_count"],
@@ -3452,6 +3591,7 @@ def build_style_profile_report(
         "comparison_blocked": blocked,
         "sources": baseline["sources"],
         "skipped_sources": baseline.get("skipped_sources", []),
+        "baseline": baseline,
         "profile": baseline["profile"],
         "format_snapshot": format_snapshot,
         "target": target_info,
@@ -3459,101 +3599,20 @@ def build_style_profile_report(
     }
 
 
-def format_style_profile_markdown(report: dict) -> str:
-    prof: dict = report["profile"]
-    sec_label = report.get("section_query") or "All body prose"
-    role_val = report.get("draft_style_role", "unset")
-    role_note = {
-        "content-only": "`content-only` (keep draft facts/terms only; replace AI/rough phrasing with benchmark or neutral style)",
-        "anchor": "`anchor` (preserve approved draft voice; apply benchmark only for targeted calibration)",
-    }.get(role_val, "`unset` (ask author before treating current draft prose as a style anchor)")
-    lines = [
-        "# Controlled Style Profile (STYLE-PROFILE)",
-        "",
-        "> **Scope & boundary:** Style, pacing, and rhetorical tendencies only. Adopting this profile does **not** authorize citing the benchmark papers or importing their facts, mechanisms, limitations, or sentence skeletons.",
-        "",
-        "## 1. Benchmark Sources",
-        f"- Section scope: `{sec_label}`",
-        f"- Draft style role: {role_note}",
-        f"- References used: {report['success_count']} / {report['requested_count']} requested",
-    ]
-    for src in report.get("sources", []):
-        hd = ", ".join(src["matched_headings"]) if src["matched_headings"] else "full body"
-        lines.append(f"- `{src['path']}` ({src['backend']}, {hd})")
-        if src["paragraph_issue"]:
-            lines.append(f"  - Paragraph boundaries uncertain: {src['paragraph_issue']}")
-    for sk in report.get("skipped_sources", []):
-        avail = sk.get("all_headings") or sk.get("matched_headings") or []
-        hd = " / ".join(avail[:6]) if avail else "—"
-        lines.append(f"- Skipped `{sk['path']}` ({sk['backend'] or 'no backend'}, available headings: {hd}, {sk['reason']})")
-
-    if report["target"]:
-        target = report["target"]
-        scope = ", ".join(target["matched_headings"]) or target["section"] or "full body"
-        lines.append(f"- Target `{target['path']}` ({target['backend'] or 'no backend'}, {scope})")
-        if target.get("paragraph_issue"):
-            lines.append(f"  - Sentences per paragraph unavailable: {target['paragraph_issue']}")
-    if report["comparison_blocked"]:
-        lines.append(f"- Comparison blocked: {report['comparison_blocked']}")
-    if prof is None:
-        return "\n".join(lines)
-
-    unit_lbl = "chars" if prof["language"] == "zh" else "words"
-    lines.append(f"- Corpus scale: {prof['unit_scale']} {unit_lbl}, {prof['sentences']} sentences")
-    para_mean = prof["mean_sents_per_para"]
-    para_label = f"{para_mean:.1f}" if para_mean is not None else f"Unavailable ({prof['paragraph_issue']})"
-    sl = prof["sentence_length"]
-    rates = prof["rates_per_1k"]
-    lines.extend([
-        "",
-        "## 2. Quantitative Baseline",
-        "| Metric | Benchmark |",
-        "| --- | ---: |",
-        f"| Sentence length ({unit_lbl}, mean ± SD) | {sl['mean']:.1f} ± {sl['stdev']:.1f} |",
-        f"| Sentence length (p25 / p75 / max) | {sl['p25']:.1f} / {sl['p75']:.1f} / {sl['max']} |",
-        f"| Sentences per paragraph (mean) | {para_label} |",
-        f"| Substantive parens / 1k {unit_lbl} | {rates['parens']:.2f} |",
-        f"| Dashes / 1k {unit_lbl} | {rates['dashes']:.2f} |",
-        f"| Semicolons / 1k {unit_lbl} | {rates['semicolons']:.2f} |",
-        f"| Hedging cues / 1k {unit_lbl} | {rates['hedges']:.2f} |",
-        f"| Assertive verbs / 1k {unit_lbl} | {rates['assertives']:.2f} |",
-        f"| Reporting verbs / 1k {unit_lbl} | {rates['reporting_verbs']:.2f} |",
-    ])
-
-    conn_rates = prof.get("connector_rates_per_1k", {})
-    tier2_rates = prof.get("tier2_rates_per_1k", {})
-    if conn_rates or tier2_rates:
-        lines.extend(["", "## 3. Connector & Lexical Baselines (per 1k)"])
-        if conn_rates:
-            top_c = ", ".join(f"`{k}` ({v:.2f})" for k, v in list(conn_rates.items())[:8])
-            lines.append(f"- Stock connectors: {top_c}")
-        if tier2_rates:
-            top_t = ", ".join(f"`{k}` ({v:.2f})" for k, v in list(tier2_rates.items())[:8])
-            lines.append(f"- Tier-2 academic markers: {top_t}")
-
-    target_info = report.get("target")
-    deltas = report.get("contrastive_deltas", [])
-    if target_info and deltas:
-        lines.extend([
-            "",
-            f"## 4. Target vs. Benchmark Contrastive Delta (`{target_info['path']}`)",
-            "| Metric | Benchmark | Target Draft | Delta |",
-            "| --- | ---: | ---: | ---: |",
-        ])
-        for row in deltas:
-            lines.append(
-                f"| {row['metric']} | {row['benchmark']:.2f} | {row['target']:.2f} | {row['delta']:+.2f} |"
-            )
-
+def _render_venue_format_block(report: dict) -> str:
     fmt = report.get("format_snapshot")
+    lines = [
+        "<!-- VENUE-FORMAT:START -->",
+        "## 1. Venue Format & Submission Contract",
+        "> **Priority:** Official Guide for Authors / submission template controls delivery layout and hard limits; benchmark papers supply text-level micro-conventions where the guide is silent. For complex or multi-tier author guides, review the guide directly with the author rather than relying on regex extraction alone.",
+    ]
+    if report.get("venue"):
+        lines.append(f"- Target venue: {report['venue']}")
+    if report.get("article_type"):
+        lines.append(f"- Article type: {report['article_type']}")
     if isinstance(fmt, dict):
         conv = fmt["conventions"]
         guide = fmt.get("guide")
-        lines.extend([
-            "",
-            "## 5. Venue Format & Structure Snapshot (Full Papers & Guide)",
-            "> **Priority:** Official Guide for Authors / submission template controls delivery layout and hard limits; benchmark papers supply text-level conventions (captions, table notes, section splits) where the guide is silent.",
-        ])
         if guide:
             g_notes = "; ".join(guide.get("notes") or ["no explicit numeric/format constraints matched"])
             lines.append(f"- Official guide (`{guide['path']}`): {g_notes}")
@@ -3592,38 +3651,211 @@ def format_style_profile_markdown(report: dict) -> str:
             for smp in fmt["table_note_samples"]:
                 lines.append(f"  - `{smp['source']}`: {smp['text']}")
         lines.extend([
-            "- Suggested `.manuscript_lint.json` baseline:",
+            "- Suggested fast `.manuscript_lint.json` baseline (mechanical checks only; pass `--ref-section` with a cached baseline JSON when running section drift):",
             "```json",
             json.dumps(fmt["suggested_config"], ensure_ascii=False, indent=2),
             "```",
         ])
+    lines.append("<!-- VENUE-FORMAT:END -->")
+    return "\n".join(lines)
 
-    lines.extend([
-        "",
-        "## 6. Qualitative Transferable Tendencies (Author-Controlled)",
-        "- **Paragraph opening & hook**: <!-- How fast the section reaches the observation/question -->",
-        "- **Evidence-to-claim pacing**: <!-- Granularity of inference; when independent lines of evidence combine -->",
+
+def _render_default_section_notes(sec_label: str) -> str:
+    return "\n".join([
+        f"<!-- SECTION-NOTES:START {sec_label} -->",
+        f"#### Qualitative Transferable Tendencies ({sec_label})",
+        "- **Paragraph opening & hook**: <!-- How fast this section reaches the observation/question -->",
+        "- **Evidence-to-claim stride**: <!-- Granularity of inference; when independent lines of evidence combine -->",
         "- **Literature & comparison timing**: <!-- Where prior work enters relative to author findings -->",
-        "- **Hedging & causal calibration**: <!-- Conditions under which stronger vs. hedged verbs appear -->",
+        "- **Causal & hedging threshold**: <!-- Conditions under which stronger vs. hedged verbs appear -->",
         "- **Paragraph closure**: <!-- Local synthesis, boundary, or transition to the next question -->",
         "",
-        "## 7. Function-paired comparison",
+        f"#### Function-paired comparison ({sec_label})",
         "Pair passages that perform the same argumentative task. Record locations and reasoning in your own words.",
         "| Shared function | Benchmark passage | Draft passage | Split or keep together, and why |",
         "| --- | --- | --- | --- |",
         "| | | | |",
         "Split where a change of evidence or scope needs a separate inference. Keep both sides of a comparison together when they share a condition or denominator.",
-        "",
-        "## 8. Revision provenance and author preferences",
-        "Record AI-assisted or unknown-origin diffs as local observations. For a durable preference, record the author's own edit or explicit confirmation, scope, and confirmation of future use.",
+        f"<!-- SECTION-NOTES:END {sec_label} -->",
     ])
+
+
+def _render_section_profile_block(report: dict, *, preserved_notes: str | None = None) -> str:
+    prof: dict | None = report["profile"]
+    sec_label = (report.get("section_query") or "All body prose").strip()
+    role_val = report.get("draft_style_role", "unset")
+    role_note = {
+        "content-only": "`content-only` (keep draft facts/terms only; replace AI/rough phrasing with benchmark or neutral style)",
+        "approved-anchor": "`approved-anchor` (preserve approved draft voice; apply benchmark only for targeted calibration)",
+    }.get(role_val, "`unset` (ask author before treating current draft prose as a style anchor)")
+
+    lines = [
+        f"<!-- SECTION-PROFILE:START {sec_label} -->",
+        f"### Section: {sec_label}",
+        f"- Section scope: `{sec_label}`",
+        f"- Draft style role: {role_note}",
+        f"- References used: {report['success_count']} / {report['requested_count']} requested",
+    ]
+    for src in report.get("sources", []):
+        hd = ", ".join(src["matched_headings"]) if src["matched_headings"] else "full body"
+        lines.append(f"- `{src['path']}` ({src['backend']}, {hd})")
+        if src["paragraph_issue"]:
+            lines.append(f"  - Paragraph boundaries uncertain: {src['paragraph_issue']}")
+    for sk in report.get("skipped_sources", []):
+        avail = sk.get("all_headings") or sk.get("matched_headings") or []
+        hd = " / ".join(avail[:6]) if avail else "—"
+        lines.append(f"- Skipped `{sk['path']}` ({sk['backend'] or 'no backend'}, available headings: {hd}, {sk['reason']})")
+
+    if report["target"]:
+        target = report["target"]
+        scope = ", ".join(target["matched_headings"]) or target["section"] or "full body"
+        lines.append(f"- Target `{target['path']}` ({target['backend'] or 'no backend'}, {scope})")
+        if target.get("paragraph_issue"):
+            lines.append(f"  - Sentences per paragraph unavailable: {target['paragraph_issue']}")
+    if report["comparison_blocked"]:
+        lines.append(f"- Comparison blocked: {report['comparison_blocked']}")
+
+    if prof is not None:
+        unit_lbl = "chars" if prof["language"] == "zh" else "words"
+        lines.append(f"- Corpus scale: {prof['unit_scale']} {unit_lbl}, {prof['sentences']} sentences")
+        para_mean = prof["mean_sents_per_para"]
+        para_label = f"{para_mean:.1f}" if para_mean is not None else f"Unavailable ({prof['paragraph_issue']})"
+        sl = prof["sentence_length"]
+        rates = prof["rates_per_1k"]
+
+        src_with_metrics = [s for s in report.get("sources", []) if isinstance(s.get("metrics"), dict)]
+        if src_with_metrics:
+            lines.extend([
+                "",
+                "#### Per-Paper Dispersion & Pooled Baseline",
+                f"| Source | Sent Len ({unit_lbl}) | Parens/1k | Dashes/1k | Semicolons/1k | Hedges/1k (info) | Assertives/1k (info) |",
+                "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            ])
+            for src in src_with_metrics:
+                m = src["metrics"]
+                lines.append(
+                    f"| `{Path(str(src['path'])).name}` | {m['sentence_mean']:.1f} ± {m['sentence_stdev']:.1f} | "
+                    f"{m['parens_per_1k']:.2f} | {m['dashes_per_1k']:.2f} | {m['semicolons_per_1k']:.2f} | "
+                    f"{m['hedges_per_1k']:.2f} | {m['assertives_per_1k']:.2f} |"
+                )
+            if len(src_with_metrics) >= 2:
+                def _rng(key: str, fmt_spec: str = ".2f") -> str:
+                    vals = [s["metrics"][key] for s in src_with_metrics]
+                    return f"{min(vals):{fmt_spec}}–{max(vals):{fmt_spec}}"
+                lines.append(
+                    f"| **Range (min–max)** | {_rng('sentence_mean', '.1f')} | {_rng('parens_per_1k')} | "
+                    f"{_rng('dashes_per_1k')} | {_rng('semicolons_per_1k')} | {_rng('hedges_per_1k')} | {_rng('assertives_per_1k')} |"
+                )
+
+        lines.extend([
+            "",
+            "#### Pooled Quantitative Baseline",
+            "> **Note:** Use dispersion and rates as orientation aids, not quotas. Hedging and assertive rates reflect evidence strength, not style targets.",
+            "| Metric | Benchmark |",
+            "| --- | ---: |",
+            f"| Sentence length ({unit_lbl}, mean ± SD) | {sl['mean']:.1f} ± {sl['stdev']:.1f} |",
+            f"| Sentence length (p25 / p75 / max) | {sl['p25']:.1f} / {sl['p75']:.1f} / {sl['max']} |",
+            f"| Sentences per paragraph (mean) | {para_label} |",
+            f"| Substantive parens / 1k {unit_lbl} | {rates['parens']:.2f} |",
+            f"| Dashes / 1k {unit_lbl} | {rates['dashes']:.2f} |",
+            f"| Semicolons / 1k {unit_lbl} | {rates['semicolons']:.2f} |",
+            f"| Hedging cues / 1k {unit_lbl} (info only) | {rates['hedges']:.2f} |",
+            f"| Assertive verbs / 1k {unit_lbl} (info only) | {rates['assertives']:.2f} |",
+            f"| Reporting verbs / 1k {unit_lbl} | {rates['reporting_verbs']:.2f} |",
+        ])
+
+        conn_rates = prof.get("connector_rates_per_1k", {})
+        tier2_rates = prof.get("tier2_rates_per_1k", {})
+        if conn_rates or tier2_rates:
+            lines.extend(["", "#### Connector & Lexical Baselines (per 1k)"])
+            if conn_rates:
+                top_c = ", ".join(f"`{k}` ({v:.2f})" for k, v in list(conn_rates.items())[:8])
+                lines.append(f"- Stock connectors: {top_c}")
+            if tier2_rates:
+                top_t = ", ".join(f"`{k}` ({v:.2f})" for k, v in list(tier2_rates.items())[:8])
+                lines.append(f"- Tier-2 academic markers: {top_t}")
+
+        target_info = report.get("target")
+        deltas = report.get("contrastive_deltas", [])
+        if target_info and deltas:
+            lines.extend([
+                "",
+                f"#### Target vs. Benchmark Contrastive Delta (`{target_info['path']}`)",
+                "| Metric | Benchmark | Target Draft | Delta |",
+                "| --- | ---: | ---: | ---: |",
+            ])
+            for row in deltas:
+                lines.append(
+                    f"| {row['metric']} | {row['benchmark']:.2f} | {row['target']:.2f} | {row['delta']:+.2f} |"
+                )
+
+    lines.append("")
+    lines.append(preserved_notes if preserved_notes is not None else _render_default_section_notes(sec_label))
+    lines.append(f"<!-- SECTION-PROFILE:END {sec_label} -->")
     return "\n".join(lines)
+
+
+def format_style_profile_markdown(report: dict) -> str:
+    lines = [
+        "# Venue Profile (VENUE-PROFILE)",
+        "",
+        "> **Scope & boundary:** Venue submission contract, section-level writing baselines, and evidence expectations only. Adopting this profile does **not** authorize citing the benchmark papers or importing their facts, mechanisms, limitations, or distinctive wording. Cross-paper personal preferences belong in an optional `AUTHOR-VOICE.md`, not here.",
+        "",
+        _render_venue_format_block(report),
+        "",
+        "## 2. Evidence Threshold & Venue Expectations (Author/LLM-Verified)",
+        "- **Aims & Scope fit**: <!-- Contribution types and audience prioritized by this venue -->",
+        "- **Evidence-to-claim threshold**: <!-- What orthogonal evidence or conditions license causal/mechanistic claims here -->",
+        "- **Delivery & blinding checklist**: <!-- Verified from official guide: column layout, line numbers, blinding, required files -->",
+        "",
+        "## 3. Section-Specific Writing Baselines",
+        "",
+        _render_section_profile_block(report),
+        "",
+        "## 4. Project Revision Provenance (Local Observations)",
+        "Record AI-assisted or unknown-origin `compare` diffs as local observations for this manuscript. Promote durable cross-paper preferences (with scope tags such as `[EN/Research]` or `[ZH/Thesis]`) to optional `AUTHOR-VOICE.md` only after explicit author confirmation of future use.",
+    ]
+    return "\n".join(lines)
+
+
+def merge_venue_profile_markdown(existing: str, report: dict) -> str:
+    """Update only the venue format block and active section block, preserving other sections and manual notes."""
+    updated = existing
+    fmt = report.get("format_snapshot")
+    has_fmt_data = isinstance(fmt, dict) and (bool(fmt.get("papers")) or bool(fmt.get("guide")))
+    fmt_pat = re.compile(r"<!-- VENUE-FORMAT:START -->.*?<!-- VENUE-FORMAT:END -->", re.DOTALL)
+    if has_fmt_data and fmt_pat.search(updated):
+        new_fmt = _render_venue_format_block(report)
+        updated = fmt_pat.sub(lambda _: new_fmt, updated, count=1)
+
+    sec_label = (report.get("section_query") or "All body prose").strip()
+    sec_pat = re.compile(
+        rf"<!-- SECTION-PROFILE:START {re.escape(sec_label)} -->.*?<!-- SECTION-PROFILE:END {re.escape(sec_label)} -->",
+        re.DOTALL | re.IGNORECASE,
+    )
+    existing_sec = sec_pat.search(updated)
+    if existing_sec:
+        notes_pat = re.compile(
+            rf"<!-- SECTION-NOTES:START {re.escape(sec_label)} -->.*?<!-- SECTION-NOTES:END {re.escape(sec_label)} -->",
+            re.DOTALL | re.IGNORECASE,
+        )
+        m_notes = notes_pat.search(existing_sec.group(0))
+        preserved_notes = m_notes.group(0) if m_notes else None
+        new_sec = _render_section_profile_block(report, preserved_notes=preserved_notes)
+        updated = sec_pat.sub(lambda _: new_sec, updated, count=1)
+        return updated
+
+    new_sec = _render_section_profile_block(report)
+    prov_match = re.search(r"(?m)^## 4\. Project Revision Provenance\b", updated)
+    if prov_match:
+        return updated[: prov_match.start()].rstrip() + "\n\n" + new_sec + "\n\n" + updated[prov_match.start() :]
+    return updated.rstrip() + "\n\n" + new_sec
 
 
 def _main_profile(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="manuscript_lint.py profile",
-        description="Extract a quantitative style-benchmark profile, format snapshot, and optional target delta",
+        description="Extract a reusable venue format snapshot, per-section writing profile, and optional target delta",
     )
     parser.add_argument("refs", nargs="+", help="Reference files or directories")
     parser.add_argument("--section", default=None, help="Extract only matching section (e.g. Discussion, Introduction)")
@@ -3631,15 +3863,31 @@ def _main_profile(argv: list[str]) -> int:
     parser.add_argument("--target-section", default=None, help="Section to extract from --target (defaults to --section)")
     parser.add_argument(
         "--target-role",
-        choices=("content-only", "anchor"),
+        choices=("content-only", "approved-anchor", "anchor"),
         default=None,
-        help="Whether --target is a content-only AI/rough draft or an approved style anchor",
+        help="Whether --target is a content-only AI/rough draft or an approved-anchor voice ('anchor' accepted as alias)",
     )
     parser.add_argument("--guide", default=None, help="Optional local Guide for Authors file (.md/.txt/.docx/.pdf)")
-    parser.add_argument("--out", default=None, help="Optional path to write Markdown profile (e.g. STYLE-PROFILE.md)")
-    parser.add_argument("--write-config", default=None, help="Optional path to write suggested .manuscript_lint.json")
+    parser.add_argument("--venue", default=None, help="Optional target journal or conference name")
+    parser.add_argument("--article-type", default=None, help="Optional article type (e.g. Research Article, Letter, Review)")
+    parser.add_argument("--out", default=None, help="Optional path to write/update Markdown profile (e.g. VENUE-PROFILE.md)")
+    parser.add_argument("--write-config", default=None, help="Optional path to write fast mechanical .manuscript_lint.json")
+    parser.add_argument("--write-baseline", default=None, help="Optional path to write/merge cached section baseline JSON (e.g. .manuscript_lint.baseline.json)")
+    parser.add_argument("--force", action="store_true", help="Overwrite --out / --write-baseline from scratch instead of merging by section")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
+
+    baseline_config_ref = None
+    if args.write_baseline:
+        if args.write_config:
+            cfg_parent = Path(args.write_config).resolve().parent
+            base_resolved = Path(args.write_baseline).resolve()
+            try:
+                baseline_config_ref = base_resolved.relative_to(cfg_parent).as_posix()
+            except ValueError:
+                baseline_config_ref = str(args.write_baseline)
+        else:
+            baseline_config_ref = str(args.write_baseline)
 
     try:
         report = build_style_profile_report(
@@ -3649,6 +3897,9 @@ def _main_profile(argv: list[str]) -> int:
             target_section=args.target_section,
             target_role=args.target_role,
             guide_path=Path(args.guide) if args.guide else None,
+            venue=args.venue,
+            article_type=args.article_type,
+            baseline_config_ref=baseline_config_ref,
         )
     except (OSError, ValueError) as exc:
         print(f"profile error: {exc}", file=sys.stderr)
@@ -3661,12 +3912,20 @@ def _main_profile(argv: list[str]) -> int:
 
     rendered_md = format_style_profile_markdown(report)
     if args.out:
-        Path(args.out).write_text(rendered_md + "\n", encoding="utf-8")
+        out_path = Path(args.out)
+        if out_path.is_file() and not args.force:
+            merged_md = merge_venue_profile_markdown(out_path.read_text(encoding="utf-8"), report)
+            out_path.write_text(merged_md.rstrip() + "\n", encoding="utf-8")
+        else:
+            out_path.write_text(rendered_md.rstrip() + "\n", encoding="utf-8")
+    if args.write_baseline and report.get("baseline") and report["baseline"].get("profile"):
+        write_baseline_cache(Path(args.write_baseline), report["baseline"], force=args.force)
     if args.write_config and isinstance(report.get("format_snapshot"), dict):
         cfg_text = json.dumps(report["format_snapshot"]["suggested_config"], ensure_ascii=False, indent=2) + "\n"
         Path(args.write_config).write_text(cfg_text, encoding="utf-8")
     if args.json:
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        json_out = {k: v for k, v in report.items() if k != "baseline"}
+        print(json.dumps(json_out, ensure_ascii=False, indent=2))
     else:
         print(rendered_md)
     return int(bool(report["comparison_blocked"]))
@@ -3768,14 +4027,25 @@ def main(argv: list[str] | None = None) -> int:
     ignore_terms = list(cfg.get("ignore", [])) + list(args.ignore)
     ref_paths = list(cfg.get("ref", [])) + list(args.ref)
     ref_section = args.ref_section if args.ref_section is not None else cfg.get("ref_section")
+    cfg_baseline = cfg.get("ref_baseline")
     unit_groups = parse_unit_groups(list(cfg.get("unit_variants", [])) + list(args.unit_variants))
 
     target_paths = iter_paths(args.paths)
-    ref_baseline = (
-        build_ref_baseline(ref_paths, section_query=ref_section, allowed_parens=allowed_parens or None)
-        if (style_audit and ref_paths)
-        else None
-    )
+    ref_baseline = None
+    if style_audit:
+        if ref_paths:
+            ref_baseline = build_ref_baseline(ref_paths, section_query=ref_section, allowed_parens=allowed_parens or None)
+        elif isinstance(cfg_baseline, str) and cfg_baseline.strip():
+            base_p = Path(cfg_baseline)
+            if not base_p.is_absolute() and args.config:
+                base_p = Path(args.config).resolve().parent / base_p
+            if base_p.is_file():
+                if ref_section:
+                    ref_baseline = _load_cached_ref_baseline(base_p, section_query=ref_section)
+                else:
+                    loaded_all = _load_cached_ref_baseline(base_p, section_query=None)
+                    if loaded_all and loaded_all.get("success_count"):
+                        ref_baseline = loaded_all
     all_findings: list[Finding] = []
     all_metrics: list[dict] = []
     for path in target_paths:
@@ -3819,7 +4089,8 @@ def main(argv: list[str] | None = None) -> int:
         for item in all_findings:
             print(f"[{item.severity.upper()}] {item.path}:{item.line}:{item.column}: {item.kind}: {item.detail}")
         for m in all_metrics:
-            abs_str = f"abstract={m['abstract_words']}w, " if m["abstract_words"] is not None else ""
+            abs_u = "c" if m["language"] == "zh" else "w"
+            abs_str = f"abstract={m['abstract_words']}{abs_u}, " if m["abstract_words"] is not None else ""
             print(
                 f"SUMMARY {m['path']} ({m['carrier']}/{m['language']}): {abs_str}parens={m['total_parens']}, "
                 f"refs={m['references_count']}, errors={m['errors']}, warnings={m['warnings']}"

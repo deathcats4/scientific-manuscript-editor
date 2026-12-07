@@ -19,6 +19,10 @@ contribution accurately:
 These are diagnostic roles to select for the component, not five required
 slots or a prescribed order. A title, abstract, and conclusion have different
 information needs; honor any author-requested or journal-required structure.
+When an active `VENUE-PROFILE.md` is present, apply its confirmed Title,
+Abstract, and Highlights length limits (words or CJK chars), title convention
+(descriptive vs. declarative), and whether the venue expects a standalone
+Conclusion.
 
 Compression may remove secondary detail, repeated context, and procedures that
 do not affect interpretation. It must not remove a qualifier that carries

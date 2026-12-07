@@ -3,10 +3,10 @@
 Use this reference when a project has a `MANUSCRIPT-CONTEXT.md` file, or when
 the work is multi-section, manuscript-wide, repeated across sessions, or the
 author asks for a persistent context. The file is a compact project artifact,
-not a second manuscript and not a session log. Keep reusable journal or author
-style tendencies in a separate `STYLE-PROFILE.md` (without copying source
-facts) so scientific observations, claim boundaries, and paper-specific
-decisions remain isolated here.
+not a second manuscript and not a session log. Keep reusable journal rules and
+per-section writing baselines in `VENUE-PROFILE.md` (and optional cross-paper
+personal habits in `AUTHOR-VOICE.md`) so scientific observations, paper-specific
+terminology, verified source records, and author decisions stay isolated here.
 
 ## When to create or read it
 
@@ -86,13 +86,20 @@ The context has seven parts:
 1. **Manuscript identity and scope** — working title, study object, section
    scope, sample/site naming, and the intended audience when it affects claims.
 2. **Canonical terminology** — preferred terms, allowed variants,
-   non-interchangeable terms, abbreviations, symbols, and units.
+   non-interchangeable terms, abbreviations, symbols, and units. Standard field
+   terms and unit spellings harvested from domain benchmark papers may be
+   confirmed here and mirrored into `.manuscript_lint.json` (`ignore` to avoid
+   false-positive `phrase-recurrence` on real terms; `unit_variants` to catch
+   mixed spellings).
 3. **Current author state** — individual interpretations and contribution
    decisions with their origins; mark each as `working`, `accepted`,
    `provisional`, or `rejected` using the definitions above.
-4. **Evidence roles** — the result, display, method condition, limitation, or
-   inspected source that supports each load-bearing claim; link to the source
-   or manuscript location rather than copying it.
+4. **Evidence roles (and optional verified source ledger)** — the result,
+   display, method condition, limitation, or inspected source that supports each
+   load-bearing claim; link to the source or manuscript location rather than
+   copying it. When the task integrates or compares multiple papers, add a
+   compact verified source ledger (strictly separate from style benchmarks) so
+   object, scale, condition, and limits stay checkable across sections.
 5. **Claim boundaries** — permitted causal force, scope, modality, comparison,
    and conclusion strength.
 6. **Open decisions** — unresolved choices that must stay outside committed
@@ -110,7 +117,8 @@ The context has seven parts:
 - Study object:
 - Current manuscript scope:
 - Intended reader or venue constraint:
-- Draft style role: <!-- approved-anchor (preserve draft voice) | content-only (AI/rough draft; use STYLE-PROFILE.md or neutral prose) -->
+- Active venue profile: <!-- e.g., VENUE-PROFILE.md (and optional AUTHOR-VOICE.md / .manuscript_lint.json) -->
+- Draft style role: <!-- approved-anchor (preserve draft voice) | content-only (AI/rough draft; use VENUE-PROFILE.md or neutral prose) -->
 
 ## Canonical terminology
 | Concept | Preferred term | Allowed variant | Do not merge with | Status/source |
@@ -127,6 +135,10 @@ The context has seven parts:
 - Claim or interpretation: ...
   - Supports: ... (location/source)
   - Limits: ... (location/source)
+
+## Verified source ledger (optional; for authorized literature integration only)
+| Citation / source | Object, scale & condition | Verified finding or claim | Stated boundary / limit | Status |
+| --- | --- | --- | --- | --- |
 
 ## Claim boundaries
 - Causal force:

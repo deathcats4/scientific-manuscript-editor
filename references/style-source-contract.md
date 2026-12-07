@@ -5,14 +5,16 @@ style coordination, or a task where the author selects a paper or older draft
 as a style source. A local edit needs it when the author requests style beyond
 the surrounding manuscript.
 
-Keep the contract as an internal decision record, or persist durable cross-session
-style tendencies and venue format conventions in a project-local `STYLE-PROFILE.md`
-(created via `scripts/manuscript_lint.py profile` and limited strictly to style,
-pacing, structural/caption conventions, and confirmed anti-patterns—never source
-facts or citation authorization). Explain
-the active style basis when it materially affects the result or the author asks
-for an audit or explanation; do not append that explanation to manuscript-only
-output.
+Keep the contract as an internal decision record. Persist durable artifacts by
+lifecycle rather than mixing them in one file: venue submission rules, evidence
+thresholds, and per-section baselines live in `VENUE-PROFILE.md` (created/merged
+via `scripts/manuscript_lint.py profile`, never storing source facts or citation
+authorization); paper-specific terms and `draft-style-role` live in
+`MANUSCRIPT-CONTEXT.md`; optional cross-paper personal voice habits live in
+`AUTHOR-VOICE.md` (scoped by language/genre). Legacy `STYLE-PROFILE.md` files
+remain readable when present in existing projects. Explain the active style
+basis when it materially affects the result or the author asks for an audit; do
+not append that explanation to manuscript-only output.
 
 ## Build the contract before writing
 
@@ -57,9 +59,9 @@ uncalibrated rough text, distinguish two draft roles explicitly:
 
 - **Content-only / cleanup draft (`content-only`)**: keep the draft's facts,
   numbers, citations, and accepted terminology, but do **not** inherit its
-  sentence molds, connector density, or voice; write/rewrite using the
-  author-selected reference profile (`STYLE-PROFILE.md`) or neutral
-  field-appropriate academic prose.
+  sentence molds, connector density, or voice; write/rewrite using the active
+  section baseline in `VENUE-PROFILE.md` (plus any matching scoped rules in
+  `AUTHOR-VOICE.md`) or neutral field-appropriate academic prose.
 - **Approved style anchor (`approved-anchor`)**: preserve the draft's existing
   voice and local cadence while improving clarity and reasoning.
 
@@ -68,9 +70,12 @@ substantive drafting or rewriting (for instance, when the draft shows AI-style
 clustering or the author supplies external style benchmarks), ask once using a
 compact choice (see [author-intent-interview.md](author-intent-interview.md))
 and record the answer in `MANUSCRIPT-CONTEXT.md`. When the author chooses
-`content-only`, any supplied reference profile outranks the draft's phrasing.
-Otherwise, a reference style supplements an approved local voice rather than
-replacing it unless a style transformation is requested.
+`content-only`, the active `VENUE-PROFILE.md` section baseline (and matching
+`AUTHOR-VOICE.md` preferences) outranks the draft's phrasing; if `AUTHOR-VOICE.md`
+conflicts with a target venue's hard contract, the venue hard contract controls
+unless the author explicitly overrides it. Otherwise, external reference
+tendencies supplement an approved local voice rather than replacing it unless a
+style transformation is requested.
 
 ## Select and separate references
 
@@ -115,14 +120,15 @@ phrases, exact templates, recognizable skeletons, and source-specific facts
 with the source. Treat each tendency as a soft preference supported by
 convergence across the selected corpus.
 Use these observations as adaptable preferences, not sentence-position rules
-or quotas. The author's scientific relationships and effective existing prose
-remain the basis for applying them. When recurring edits in `compare` diffs show
-stable author preferences (for instance, pruning stock connectors, removing
-dashes, or unpacking parentheticals), surface them as candidates for
-`STYLE-PROFILE.md` or `.manuscript_lint.json` and commit only those the author
-confirms for future use. Record whether the editor was the author, an AI
-assistant, or unknown, and distinguish approval of the passage from approval
-of a lasting preference. Keep the decision and its applicable scope together.
+or quotas (inspect per-paper ranges rather than matching pooled means, and never
+treat hedging frequency as a style quota). The author's scientific relationships
+and effective existing prose remain the basis for applying them. When recurring
+edits in `compare` diffs show stable author preferences, record editor
+provenance (author, collaborator, AI-assisted, or unknown) as a local
+observation first; promote a durable preference into optional `AUTHOR-VOICE.md`
+(with a language/genre tag such as `[EN/Research]`) or `.manuscript_lint.json`
+only after explicit author confirmation of future scope, and allow any paper to
+override or retire it.
 
 ## Disclosure to the author
 

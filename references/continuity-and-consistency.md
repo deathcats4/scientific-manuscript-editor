@@ -83,7 +83,10 @@ surface only decisions or conflicts that affect the requested text.
 
 During manuscript-wide or explicit submission work, inspect captions, table
 footnotes, equations, and supplementary tables, figures, and notes alongside the
-body. Check label, unit, numbering, reference, and formatting consistency, and
+body. Check label, unit, numbering, reference, and formatting consistency
+(and, when an active `VENUE-PROFILE.md` is present, verify double-blinding /
+anonymization, required back-matter declarations, citation/callout conventions,
+and US/UK spelling against the venue contract), and
 remove confirmed carrier residue such as local file paths, drafting headers,
 stray blockquote markers, literal `> Eq. (1):` prefixes, and broken table
 formatting. A suspected unit error, required conversion, encoding ambiguity, or

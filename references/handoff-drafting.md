@@ -87,7 +87,9 @@ nothing else:
    citations with their support status, terminology, and figure or table
    references that the draft must reproduce exactly.
 4. **Attachments.** The supplied spans the writer needs and nothing more:
-   surrounding approved prose as the style source, the display or data
+   surrounding approved prose as the style source (or the active `VENUE-PROFILE.md`
+   section block, `draft-style-role`, matching scoped rules from `AUTHOR-VOICE.md`,
+   and `.manuscript_lint.json` path when present), the display or data
    content, inspected-source excerpts. Excess attachment defeats the
    isolation.
 5. **Evidence closure.** For each load-bearing claim in the argument plan:

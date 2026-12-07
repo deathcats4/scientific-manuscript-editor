@@ -79,6 +79,9 @@ of the workflow so the method remains inspectable.
 - Keep substantive outcomes in Results; include a small outcome only when it
   explains a downstream methodological branch.
 - Keep identifiers, units, and method citations consistent with the manuscript.
+- When an active `VENUE-PROFILE.md` is present, align Methods placement
+  (in-body vs. post-References) and main-text vs. supplementary reporting
+  granularity with the venue contract and `Methods` baseline.
 
 ## Parameter and equipment overview tables
 

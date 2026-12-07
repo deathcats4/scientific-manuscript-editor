@@ -21,8 +21,8 @@
 | **1. 普通润色 / 中英互译，同时防 AI 乱加花活** | `帮我润色这段话，不要用长破折号、正文加粗和括号堆数据，保留原有科学结论和引用。` | 默认基线自动防浮夸、禁默认 `—`/装饰性加粗、数据融入主句 |
 | **2. 只查 AI 味儿与跨段套话（不改正文）** | `只做一次 AI 味与句式重复扫描，列出具体位置和原因，先别改写我的正文。` | `manuscript_lint.py --style-audit`（查破折号/括号扎堆、句尾分词、跨段重复） |
 | **3. 改完长文后，核对有没有顺手改丢数字或引文** | `对比修改前后的两份文件，检查有没有漏掉任何数字、参考文献或图表引用。` | `manuscript_lint.py compare`（跨 `.md`/`.tex`/`.docx` 硬核对数字、引文、图号） |
-| **4. 拿 1–2 篇目标期刊实刊原文对齐写法与格式** | `先分析这几篇目标期刊范文 Discussion 的句长、连接词密度，以及全篇章节结构、图题表注和引文体例（可附官方投稿指南），生成一份 STYLE-PROFILE.md 和建议配置；当前初稿是 AI 写的，只保留数据和术语、按范文基线重写。` | `profile`（支持 `--guide`、`--write-config` 与 `--target-role`）与 `--ref --ref-section` 双轨提取（学正文节奏 + 学实刊体例，不抄事实结论） |
-| **5. 给当前论文项目配一套专属机械体检门槛** | `按目标期刊要求，帮我在当前项目生成一份 .manuscript_lint.json 体检配置。` | `profile --write-config` 或按指南自定义摘要字数上限、禁长破折号、禁 `~`、严格防括号或项目禁词 |
+| **4. 拿 1–3 篇目标期刊实刊原文对齐体例与各节写法** | `先分析这几篇目标期刊范文 Discussion 的句长离散度、连接词基线，以及全篇章节结构、图题表注和引文体例（可附官方投稿指南），生成/更新一份 VENUE-PROFILE.md、快速体检配置和缓存基线；当前初稿是 AI 写的，只保留数据和术语、按目标刊物基线重写。` | `profile`（支持 `--venue`、`--article-type`、`--guide`、`--write-config`、`--write-baseline`、`--target-role`；按章节无损合并，不覆盖已有章节与手写笔记） |
+| **5. 给当前论文项目配一套专属机械体检门槛** | `按目标期刊要求，帮我在当前项目生成一份 .manuscript_lint.json 体检配置，并把我们的核心术语加入白名单。` | `profile --write-config` 或按指南自定义中/英文摘要字数上限、禁长破折号、禁 `~`、严格防括号、术语白名单与单位变体组 |
 
 ## 怎么开始
 
@@ -218,15 +218,15 @@ python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
   --ref references_selected/ --ref-section Discussion `
   --ignore robust
 
-# 4) 提取可复用受控风格与格式档案（支持按章节提取正文基线 + 全篇章节/图题/表注/引文结构快照 + 可选官方投稿指南 --guide 与导出建议配置 --write-config）
-python scripts/manuscript_lint.py profile references_selected/ --section Discussion --target manuscript.md --target-role content-only --guide GUIDE-FOR-AUTHORS.md --out STYLE-PROFILE.md --write-config .manuscript_lint.json
+# 4) 提取可复用期刊与分节档案（按章节无损合并到 VENUE-PROFILE.md，导出快速机械配置 .manuscript_lint.json 与可选缓存基线 .manuscript_lint.baseline.json；投稿指南建议同时由 AI 精读确认）
+python scripts/manuscript_lint.py profile references_selected/ --section Discussion --venue "Target Journal" --article-type "Research Article" --target manuscript.md --target-role content-only --guide GUIDE-FOR-AUTHORS.md --out VENUE-PROFILE.md --write-config .manuscript_lint.json --write-baseline .manuscript_lint.baseline.json
 
 # 5) 改后保真门控与改稿偏好提取（大段重写后默认随同运行；支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移与候选写作偏好）
 python scripts/manuscript_lint.py compare before.docx after.docx
 ```
 
-载体读取均为只读。`.docx` 通过 XML 读取段落、表格、脚注和尾注，跳过修订删除、域指令和审阅批注。`.tex` 屏蔽导言区、注释、公式和引用命令，内嵌文献表可核对引用键。外部 `.bib` 由 TeX 工具链核对。PDF 优先用 `pymupdf` 按版面重建阅读顺序，备用的 `pypdf` 按文本顺序合并断行。普通目录扫描跳过 PDF，`profile` 和 `--ref` 可读取 PDF 目录。`.doc`、`.odt`、`.rtf` 需先导出为支持的格式。
+载体读取均为只读。`.docx` 通过 XML 读取段落、表格、脚注和尾注，跳过修订删除、域指令和审阅批注。`.tex` 屏蔽导言区、注释、公式和引用命令，内嵌文献表可核对引用键。外部 `.bib` 由 TeX 工具链核对。PDF 优先用 `pymupdf` 按版面重建阅读顺序，备用的 `pypdf` 按文本顺序合并断行。普通目录扫描自动跳过 PDF 及技能产物文件（`VENUE-PROFILE.md`、`MANUSCRIPT-CONTEXT.md`、`AUTHOR-VOICE.md` 等），`profile` 和 `--ref` 可读取 PDF 目录或 `--write-baseline` 生成的缓存基线 JSON（不要把 `VENUE-PROFILE.md` 传给 `--ref`）。`.doc`、`.odt`、`.rtf` 需先导出为支持的格式。
 
-`profile` 逐篇列出提取后端、命中标题和排除原因，并汇总成功篇数与请求篇数；同时提取全篇结构与格式快照（各节标题树、摘要词数、是否合并 Results and discussion、图题/表注样式与样本、图号/公式/引文格式、英美拼写倾向、文末声明清单，以及结合 `--guide` 生成的建议 `.manuscript_lint.json`）。指定章节后，参考集全部缺节或目标稿缺节时会输出诊断、跳过差值并返回状态码 1。段界失真时，报告标明每段句数不可用。使用 `STYLE-PROFILE.md` 时按论证功能配对范文和草稿段落，记录拆句或保留同句比较的理由。长期偏好须由作者确认适用范围。
+`profile` 逐篇列出提取后端、命中标题、逐篇指标与离散区间，并按章节区块无损更新 `VENUE-PROFILE.md`（再次运行其他章节或同节重跑时保留其他章节与人工笔记，除非传 `--force`）；同时提取全篇结构与格式快照（各节标题树、摘要词/字数、是否合并 Results and discussion、图题/表注样式与样本、图号/公式/引文格式、英美拼写倾向、文末声明清单，以及只含快速机械规则的 `.manuscript_lint.json`）。官方投稿指南以 AI 直接阅读并与作者确认为主，`--guide` 仅作快捷预检。指定章节后，参考集全部缺节或目标稿缺节时会输出诊断、跳过差值并返回状态码 1；省略 `--target-role` 时保持 `unset`，不会静默假设初稿角色。段界失真时，报告标明每段句数不可用。使用 `VENUE-PROFILE.md` 时按论证功能配对范文和草稿段落，弱化词频率仅作信息参考（不触发风格漂移报警）；经作者明确确认适用范围的跨论文个人偏好可独立记入可选的 `AUTHOR-VOICE.md`。
 
-扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref`（可选 `--ref-section` 仅抽目标章节；支持直接传 PDF 文献或 PDF 文件夹）时按千词/千字归一化频率对比参考稿的 Tier-2 词、连接词、句长均值、括号/破折号密度与弱化词密度，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。
+扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--max-abstract-words` 同时支持英文词数与中文字符数校验；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref`（支持 PDF/文本范文或缓存基线 JSON）加 `--ref-section` 时，所有对比项（Tier-2 词、连接词、句长、括号/破折号密度）均严格限定在目标稿的对应章节范围内，不跨节误报；未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。

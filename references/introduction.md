@@ -137,6 +137,9 @@ logic.
   question and their findings or interpretations are genuinely in tension.
 - Reserve detailed findings for Results and interpretation for Discussion.
 - Set the study objective at the scale the evidence and analyses can answer.
+- When an active `VENUE-PROFILE.md` includes an `Introduction` baseline, use it
+  to calibrate opening altitude, background span, and whether closing sentences
+  preview headline findings (never override scientific support).
 
 ## Completion check
 

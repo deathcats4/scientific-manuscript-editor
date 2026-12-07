@@ -56,7 +56,9 @@ Use limited local interpretation when the reader needs it to understand what a
 result establishes. In a conventional separate Results section, reserve broader
 mechanism, theory, literature positioning, and field-level implications for
 Discussion. In a combined Results and Discussion section, follow the passage's
-actual function.
+actual function. When an active `VENUE-PROFILE.md` is present, check whether the
+venue merges Results and Discussion and use its `Results` baseline to calibrate
+in-text numerical density and permitted local interpretation.
 
 ## Figure and table captions
 
@@ -117,7 +119,7 @@ writing.
 
 Follow the journal's or the manuscript's established caption style when
 either is available (including caption samples and callout conventions
-extracted into `STYLE-PROFILE.md`); explicit journal requirements take
+extracted into `VENUE-PROFILE.md`); explicit journal requirements take
 precedence.
 
 ## Table economy and footnotes
@@ -129,7 +131,7 @@ precedence.
   Follow the target journal's or manuscript's established table style first
   (including required prefixes such as `Note:`, `Abbreviations:`, or `注：`,
   its marker scheme such as letters, asterisks, or un-marked lists, and
-  footnote patterns recorded in `STYLE-PROFILE.md`). When no
+  footnote patterns recorded in `VENUE-PROFILE.md`). When no
   convention is supplied, prefer compact footnotes that avoid restating
   Methods equations or rounding mechanics, define only symbols and
   abbreviations actually used in the table, spell out row labels where space

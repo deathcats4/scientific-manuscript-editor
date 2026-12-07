@@ -178,6 +178,11 @@ before extending a local result to a field-wide claim.
   interpretation or defines a real next test.
 - Keep a possible explanation at its stated level; place a necessary proof claim
   only where the evidence earns it.
+- When an active `VENUE-PROFILE.md` is present, consult its venue evidence
+  threshold and `Discussion` baseline for inferential stride, external
+  literature timing, causal-verb standards, and whether limitations are
+  embedded or grouped; check verified citations against any source ledger in
+  `MANUSCRIPT-CONTEXT.md`.
 - Make the interpretation and its necessary support and boundaries recoverable
   across the relevant passage. Let paragraph openings, order, and endings serve
   that reasoning; a closing inference or summary is useful when the reader

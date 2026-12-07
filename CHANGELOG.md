@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-07 — Separated venue contracts and per-section baselines into non-destructive VENUE-PROFILE.md (with optional AUTHOR-VOICE.md and cached baseline JSON), linked venue profiles across all section/handoff references, fixed section-scoped ref-excess, CJK abstract limits, approved-anchor defaults, and removed hedging-rate drift warnings.
 - 2026-12-07 — Add IEEE Roman/lettered headings, Nature/ACS post-ref Methods & limits, and Chinese journal format extraction.
 - 2026-12-07 — Fixed case-sensitive superscript table-note matching and stripped leading Keywords lines from extracted abstracts.
 - 2026-12-07 — Fixed multi-bullet --guide abstract/highlights/spelling parsing, spaced A B S T R A C T and PDF caption extraction, count_dashes default, skipped-paper format inclusion, and --ref-section target alignment.
