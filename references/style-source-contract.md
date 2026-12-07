@@ -6,9 +6,10 @@ as a style source. A local edit needs it when the author requests style beyond
 the surrounding manuscript.
 
 Keep the contract as an internal decision record, or persist durable cross-session
-style tendencies in a project-local `STYLE-PROFILE.md` (created via
-`scripts/manuscript_lint.py profile` and limited strictly to style, pacing, and
-confirmed anti-patterns—never source facts or citation authorization). Explain
+style tendencies and venue format conventions in a project-local `STYLE-PROFILE.md`
+(created via `scripts/manuscript_lint.py profile` and limited strictly to style,
+pacing, structural/caption conventions, and confirmed anti-patterns—never source
+facts or citation authorization). Explain
 the active style basis when it materially affects the result or the author asks
 for an audit or explanation; do not append that explanation to manuscript-only
 output.
@@ -88,8 +89,12 @@ replacing it unless a style transformation is requested.
   corpus rates to locate candidates for inspection.
 - Learn accepted scholarly conventions from published sources. Publication
   status is not an authorship or detector signal.
-- Assign factual, terminological, reasoning, comparison, and style roles
-  separately, and activate each role only when the request supports it.
+- Assign factual, terminological, reasoning, comparison, style, and
+  venue-format roles separately, and activate each role only when the request
+  supports it. For formatting and structural conventions, let an official Guide
+  for Authors or submission template override published PDF typesetting layout,
+  and use benchmark papers only for text-level conventions left open by the
+  guide.
 
 ## Represent tendencies without imitation
 

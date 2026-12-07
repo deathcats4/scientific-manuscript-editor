@@ -74,12 +74,15 @@ When the author wants a reusable benchmark across sessions or papers (for a
 target journal, section, or their own published voice), create a controlled
 `STYLE-PROFILE.md` lazily rather than starting from scratch every session:
 
-1. **Generate the quantitative baseline first** with
+1. **Generate the quantitative baseline and format snapshot first** with
    `scripts/manuscript_lint.py profile <refs...> --section <Section> --out STYLE-PROFILE.md`
-   (adding `--target <draft>` when the author also provides a rough or AI-heavy
-   draft). This extracts objective baselines—sentence length mean/SD/percentiles,
-   sentences per paragraph, dash/parenthetical/semicolon rates, hedging and
-   reporting-verb rates, and top connectors—without importing any facts.
+   (adding `--target <draft>` when the author provides a draft, `--guide <guide>`
+   when an official Guide for Authors file is available, and `--write-config
+   .manuscript_lint.json` when generating a project lint config). This extracts
+   both prose baselines (sentence length, punctuation, hedging, connectors) and
+   full-paper format/structure snapshots (section layout, caption and
+   table-footnote conventions, display/citation formatting, spelling, and
+   declarations) without importing any facts.
 2. **Use function-paired comparison.** Locate a draft paragraph and a
    reference paragraph that perform the same task, such as comparing groups
    under a shared condition or moving from observation to interpretation.
@@ -104,6 +107,35 @@ target journal, section, or their own published voice), create a controlled
    diffs support observations about this revision. Promote a tendency into a
    durable profile or configuration only after the author confirms its scope
    for future work.
+
+## Extract venue format, structure, and guide rules
+
+Reference learning runs on two tracks: **Track A (prose & reasoning)** governs
+body expression, while **Track B (venue format & structure)** governs how the
+manuscript's non-body containers are built—macro section architecture (merged
+`Results and discussion` vs. separate sections, standalone `Conclusions`,
+abstract length), figure/table callouts (`Fig.` vs. `Figure`, `(a)` vs. `(A)`),
+caption phrasing and abbreviation placement, table-footnote markers (`^{a}`, `*`,
+`Note:`), citation format, US/UK spelling, and required back-matter
+declarations (`CRediT`, competing interests, data availability).
+
+Apply this priority order when learning format rules:
+
+1. **Official Guide for Authors or author/advisor submission template controls
+   delivery layout and hard limits** (single vs. double column, line spacing,
+   where figures and tables sit, blind review, abstract/Highlights limits, and
+   mandatory declarations). Never copy published PDF typesetting layout over a
+   submission guide's manuscript-delivery rules.
+2. **1–3 recent target-venue benchmark papers supply text-level micro-conventions**
+   where the guide is silent (e.g., whether Results and Discussion merge,
+   caption opening style, inline abbreviation keys, or `Fig.` vs. `Figure`).
+3. **Retrieve an official guide only with author request/authorization**: check
+   local files first; when asked to look up a journal's official Guide for
+   Authors online, save a dated local snapshot with its exact source URL and
+   mark unverified items explicitly. If publisher pages are gated by anti-bot
+   checks or login walls, stop and report the block rather than bypassing it;
+   ask the author to copy/save the guide locally or rely on confirmed benchmark
+   conventions while marking unretrieved rules open.
 
 ## Separate access from manuscript use
 

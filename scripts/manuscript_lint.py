@@ -34,10 +34,13 @@ Modes:
      trailing participle commentary, rhetorical scaffolds, bilingual
      cross-paragraph N-gram recurrence, and normalized lexical/syntactic
      baseline drift against reference texts (reports locations/rates only).
-  4. profile <refs...> [--section NAME] [--target DRAFT] [--out STYLE-PROFILE.md]:
+  4. profile <refs...> [--section NAME] [--target DRAFT] [--guide GUIDE]
+     [--out STYLE-PROFILE.md] [--write-config .manuscript_lint.json]:
      Extract a reusable quantitative style profile (sentence length, paragraph
      pacing, dash/paren/semicolon density, hedging & reporting rates, top
-     connectors) and optional Target-vs-Benchmark contrastive deltas.
+     connectors), full-paper structure & format snapshot (headings, captions,
+     table notes, display/citation conventions, declarations), optional
+     Target-vs-Benchmark contrastive deltas, and suggested .manuscript_lint.json.
   5. compare <before> <after>:
      Deterministic post-edit fidelity gate across any supported carriers
      (including .docx <-> .md/.tex), checking numbers, citations, display refs,
@@ -2031,6 +2034,324 @@ def _profile_source(
     return source, masked, profile
 
 
+_NUMERIC_BRACKET_CITE_RE = re.compile(r"(?<!\^)\[\s*\d+(?:\s*[-–,]\s*\d+)*\s*\](?!\()")
+_CAPTION_SAMPLE_RE = re.compile(r"^(?:\*\*)?(Fig(?:ure)?\.?|Table)\s*S?\d+\s*([.:])(?:\*\*)?(\s+\S.*)", re.IGNORECASE)
+_TABLE_NOTE_LINE_RE = re.compile(
+    r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：]|Abbreviations?\s*[:：])\s*\S",
+    re.IGNORECASE,
+)
+
+
+def _parse_guide_constraints(guide_path: Path) -> dict:
+    """Extract explicit submission rules from a local Guide for Authors document."""
+    text, err, backend = _read_carrier(guide_path)
+    if err and not text:
+        raise ValueError(f"cannot read guide {guide_path}: {err}")
+    collapsed = re.sub(r"\s+", " ", text)
+    rules: dict[str, object] = {"path": str(guide_path), "backend": backend}
+    notes: list[str] = []
+
+    m_abs = re.search(
+        r"\babstract\b[^.]{0,80}?(?:maximum|max(?:imum)?\s+of|up\s+to|limit(?:ed)?\s+to|no\s+more\s+than|exceed|under|<=|≤)?\s*(\d{2,4})\s*words\b",
+        collapsed,
+        re.IGNORECASE,
+    ) or re.search(r"摘要[^。]{0,40}?(\d{2,4})\s*字", collapsed)
+    if m_abs:
+        limit = int(m_abs.group(1))
+        rules["abstract_word_limit"] = limit
+        notes.append(f"Abstract limit: <= {limit} words/chars")
+
+    m_hl = re.search(
+        r"\bhighlights?\b[^.]{0,100}?(\d+(?:\s*[-–to]+\s*\d+)?)\s*(?:bullet|points?|lines?|items?)",
+        collapsed,
+        re.IGNORECASE,
+    )
+    m_hl_ch = re.search(r"\bhighlights?\b[^.]{0,120}?(\d{2,3})\s*characters", collapsed, re.IGNORECASE)
+    if m_hl or m_hl_ch:
+        hl_parts = []
+        if m_hl:
+            hl_parts.append(f"{m_hl.group(1)} bullets")
+        if m_hl_ch:
+            hl_parts.append(f"<= {m_hl_ch.group(1)} chars/bullet")
+        rules["highlights"] = ", ".join(hl_parts)
+        notes.append(f"Highlights: {rules['highlights']}")
+
+    if re.search(r"\bdouble[- ]blind(?:ed)?\b", collapsed, re.IGNORECASE):
+        rules["blinding"] = "double-blind"
+        notes.append("Review model: double-blind")
+    elif re.search(r"\bsingle[- ]blind(?:ed)?\b", collapsed, re.IGNORECASE):
+        rules["blinding"] = "single-blind"
+        notes.append("Review model: single-blind")
+
+    if re.search(r"(?:no|avoid|disallow(?:ed)?|do\s+not\s+use)\s+em[- ]?dash|禁用长破折号", collapsed, re.IGNORECASE):
+        rules["no_em_dash"] = True
+        notes.append("Punctuation: avoid em-dashes")
+
+    if re.search(r"\b(?:American\s+English|US\s+(?:English|spelling))\b", collapsed, re.IGNORECASE):
+        rules["spelling"] = "US"
+        notes.append("Spelling: US English")
+    elif re.search(r"\b(?:British\s+English|UK\s+(?:English|spelling))\b", collapsed, re.IGNORECASE):
+        rules["spelling"] = "UK"
+        notes.append("Spelling: UK English")
+
+    if re.search(r"\b(?:author[- ]year|Harvard|APA)\b", collapsed, re.IGNORECASE):
+        rules["citation_style"] = "author-year"
+        notes.append("Citations: author-year")
+    elif re.search(r"\b(?:numbered\s+(?:reference|citation)|Vancouver|IEEE)\b", collapsed, re.IGNORECASE):
+        rules["citation_style"] = "numeric"
+        notes.append("Citations: numeric")
+
+    decl_hits: list[str] = []
+    for label, pat in (
+        ("CRediT", r"\bCRediT\b|author\s+contributions?"),
+        ("Competing interest", r"competing\s+interests?|conflict\s+of\s+interest"),
+        ("Data availability", r"data\s+availability"),
+        ("Acknowledgements", r"acknowledgements?"),
+        ("Funding", r"\bfunding\b"),
+    ):
+        if re.search(pat, collapsed, re.IGNORECASE):
+            decl_hits.append(label)
+    if decl_hits:
+        rules["required_declarations"] = decl_hits
+        notes.append(f"Declarations mentioned: {', '.join(decl_hits)}")
+
+    rules["notes"] = notes
+    return rules
+
+
+def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
+    """Inspect structural, caption, table-note, display, citation, and spelling conventions."""
+    lines = raw_text.splitlines()
+    ref_idx, cap_idx = split_sections(lines)
+    body_end = min(ref_idx, cap_idx)
+    body_raw = "\n".join(lines[:body_end])
+
+    cm_body = mask_code_and_math(body_raw, is_tex=is_tex)
+    abs_text, _ = extract_abstract(mask_code_and_math(raw_text, is_tex=is_tex))
+    abs_words = len(EN_WORD.findall(abs_text)) if abs_text else None
+    body_en, body_zh = _prose_scale(mask_prose(body_raw, mask_headings_and_quotes=True, is_tex=is_tex))
+
+    top_headings: list[str] = []
+    max_depth = 0
+    if is_tex:
+        for ln in lines[:body_end]:
+            m = re.match(r"^\s*\\((?:sub)*section)\*?(?:\[[^\]]*\])?\{([^}]*)\}", ln)
+            if m:
+                depth = 1 + m.group(1).count("sub")
+                max_depth = max(max_depth, depth)
+                if depth == 1:
+                    top_headings.append(m.group(2).strip())
+    else:
+        for ln in lines[:body_end]:
+            m = re.match(r"^(#{1,6})\s+(.+?)\s*$", ln)
+            if m:
+                lvl = len(m.group(1))
+                title = m.group(2).strip()
+                if title.lower().startswith(("references", "参考文献", "figure captions", "图题")) or _is_declaration_heading(title):
+                    continue
+                if lvl >= 2:
+                    max_depth = max(max_depth, lvl - 1)
+                if lvl == 2:
+                    top_headings.append(title)
+
+    merged_rd = any("result" in h.lower() and "discussion" in h.lower() for h in top_headings)
+    standalone_conc = any("conclus" in h.lower() or "结论" in h for h in top_headings)
+
+    fig_abbr = len(re.findall(r"\bFigs?\.\s*S?\d+", cm_body))
+    fig_full = len(re.findall(r"\bFigures?\s*S?\d+", cm_body))
+    sub_lower = len(re.findall(r"\bFigs?\.?\s*S?\d+[a-z]\b|\([a-z]\)", cm_body))
+    sub_upper = len(re.findall(r"\bFigures?\s*S?\d+[A-Z]\b|\([A-Z]\)", cm_body))
+    eq_abbr = len(re.findall(r"\bEqs?\.\s*\(?\d+\)?", cm_body))
+    eq_full = len(re.findall(r"\bEquations?\s*\(?\d+\)?", cm_body))
+
+    author_year_cites = sum(_extract_citations(cm_body).values())
+    numeric_cites = len(_NUMERIC_BRACKET_CITE_RE.findall(cm_body))
+    cite_and = len(re.findall(r"[（(][^()（）\n]{0,80}\band\b[^()（）\n]{0,40}(?:18|19|20)\d{2}", cm_body))
+    cite_amp = len(re.findall(r"[（(][^()（）\n]{0,80}&[^()（）\n]{0,40}(?:18|19|20)\d{2}", cm_body))
+
+    us_hits = 0
+    uk_hits = 0
+    for us, uk in US_UK_PAIRS:
+        us_hits += len(re.findall(rf"\b{us}\b", cm_body, re.IGNORECASE))
+        uk_hits += len(re.findall(rf"\b{uk}\b", cm_body, re.IGNORECASE))
+
+    decl_found: list[str] = []
+    full_lower = raw_text.lower()
+    for label, pat in (
+        ("CRediT", r"\bcredit\b|author\s+contribution"),
+        ("Competing interest", r"competing\s+interest|conflict\s+of\s+interest"),
+        ("Data availability", r"data\s+availability"),
+        ("Acknowledgements", r"acknowledg(?:e)?ment"),
+        ("Funding", r"\bfunding\b"),
+    ):
+        if re.search(pat, full_lower):
+            decl_found.append(label)
+
+    caption_samples: list[str] = []
+    caption_prefixes: Counter[str] = Counter()
+    has_inline_abbrev = False
+    paras = _split_paragraphs_with_offsets(raw_text)
+    for _, pchunk in paras:
+        body_lines = [ln for ln in pchunk.splitlines() if not ln.lstrip().startswith("#")]
+        p_flat = re.sub(r"\s+", " ", " ".join(body_lines)).strip()
+        m_cap = _CAPTION_SAMPLE_RE.match(p_flat)
+        if m_cap:
+            prefix = f"{m_cap.group(1)} N{m_cap.group(2)}"
+            caption_prefixes[prefix] += 1
+            if re.search(r"\b[A-Z][A-Za-z0-9]{0,5}\s*=\s*[a-z]|Abbreviations?\s*:", p_flat):
+                has_inline_abbrev = True
+            if len(caption_samples) < 2:
+                caption_samples.append(p_flat[:210] + ("..." if len(p_flat) > 210 else ""))
+
+    table_note_samples: list[str] = []
+    table_note_styles: Counter[str] = Counter()
+    for ln in lines:
+        s = ln.strip()
+        if _TABLE_NOTE_LINE_RE.match(s):
+            if s.startswith("^"):
+                table_note_styles["superscript-letter"] += 1
+            elif s.lower().startswith("abbreviations"):
+                table_note_styles["Abbreviations:"] += 1
+            else:
+                table_note_styles["Note:"] += 1
+            if len(table_note_samples) < 2:
+                table_note_samples.append(s[:180] + ("..." if len(s) > 180 else ""))
+
+    return {
+        "path": str(path),
+        "name": path.name,
+        "abstract_words": abs_words,
+        "body_words": body_en or body_zh,
+        "top_headings": top_headings[:10],
+        "max_heading_depth": max_depth,
+        "merged_results_discussion": merged_rd,
+        "standalone_conclusion": standalone_conc,
+        "fig_abbr": fig_abbr,
+        "fig_full": fig_full,
+        "sub_lower": sub_lower,
+        "sub_upper": sub_upper,
+        "eq_abbr": eq_abbr,
+        "eq_full": eq_full,
+        "author_year_cites": author_year_cites,
+        "numeric_cites": numeric_cites,
+        "cite_and": cite_and,
+        "cite_amp": cite_amp,
+        "us_hits": us_hits,
+        "uk_hits": uk_hits,
+        "declarations": decl_found,
+        "caption_prefixes": dict(caption_prefixes),
+        "has_inline_abbrev": has_inline_abbrev,
+        "caption_samples": caption_samples,
+        "table_note_styles": dict(table_note_styles),
+        "table_note_samples": table_note_samples,
+    }
+
+
+def extract_format_snapshot(
+    raw_docs: list[tuple[Path, str, bool]],
+    *,
+    ref_inputs: list[str],
+    section_query: str | None = None,
+    guide_path: Path | None = None,
+    prose_profile: dict | None = None,
+) -> dict:
+    """Aggregate structural/format conventions across reference papers and optional Guide."""
+    papers = [_inspect_paper_format(p, txt, is_tex) for p, txt, is_tex in raw_docs]
+    guide = _parse_guide_constraints(guide_path) if guide_path is not None else None
+
+    tot_fig_abbr = sum(p["fig_abbr"] for p in papers)
+    tot_fig_full = sum(p["fig_full"] for p in papers)
+    tot_sub_lo = sum(p["sub_lower"] for p in papers)
+    tot_sub_hi = sum(p["sub_upper"] for p in papers)
+    tot_eq_abbr = sum(p["eq_abbr"] for p in papers)
+    tot_eq_full = sum(p["eq_full"] for p in papers)
+    tot_ay = sum(p["author_year_cites"] for p in papers)
+    tot_num = sum(p["numeric_cites"] for p in papers)
+    tot_and = sum(p["cite_and"] for p in papers)
+    tot_amp = sum(p["cite_amp"] for p in papers)
+    tot_us = sum(p["us_hits"] for p in papers)
+    tot_uk = sum(p["uk_hits"] for p in papers)
+
+    cap_prefix_counts: Counter[str] = Counter()
+    note_style_counts: Counter[str] = Counter()
+    decl_counts: Counter[str] = Counter()
+    cap_samples: list[dict[str, str]] = []
+    note_samples: list[dict[str, str]] = []
+
+    for p in papers:
+        cap_prefix_counts.update(p["caption_prefixes"])
+        note_style_counts.update(p["table_note_styles"])
+        decl_counts.update(p["declarations"])
+        for smp in p["caption_samples"]:
+            if len(cap_samples) < 3:
+                cap_samples.append({"source": p["name"], "text": smp})
+        for smp in p["table_note_samples"]:
+            if len(note_samples) < 3:
+                note_samples.append({"source": p["name"], "text": smp})
+
+    fig_style = "Fig. N" if tot_fig_abbr >= tot_fig_full else "Figure N"
+    if tot_fig_abbr == 0 and tot_fig_full == 0:
+        fig_style = "unobserved"
+    subpanel_style = "(a)" if tot_sub_lo >= tot_sub_hi else "(A)"
+    if tot_sub_lo == 0 and tot_sub_hi == 0:
+        subpanel_style = "unobserved"
+    eq_style = "Eq. (N)" if tot_eq_abbr >= tot_eq_full else "Equation (N)"
+    if tot_eq_abbr == 0 and tot_eq_full == 0:
+        eq_style = "unobserved"
+
+    if guide and guide.get("citation_style"):
+        cite_style = f"{guide['citation_style']} (guide)"
+    elif tot_ay == 0 and tot_num == 0:
+        cite_style = "unobserved"
+    elif tot_ay >= tot_num:
+        conn_word = "`&`" if tot_amp > tot_and else "`and`"
+        cite_style = f"author-year ({conn_word})"
+    else:
+        cite_style = "numeric [N]"
+
+    if guide and guide.get("spelling"):
+        spelling_style = f"{guide['spelling']} (guide)"
+    elif tot_us == 0 and tot_uk == 0:
+        spelling_style = "unobserved"
+    elif tot_us >= tot_uk:
+        spelling_style = f"US English ({tot_us} vs {tot_uk} UK)"
+    else:
+        spelling_style = f"UK English ({tot_uk} vs {tot_us} US)"
+
+    suggested_config: dict[str, object] = {
+        "ref": ref_inputs,
+        **({"ref_section": section_query} if section_query else {}),
+        "style_audit": True,
+    }
+    if (guide and guide.get("no_em_dash")) or (
+        prose_profile
+        and prose_profile.get("unit_scale", 0) >= 1000
+        and prose_profile["rates_per_1k"]["dashes"] == 0.0
+    ):
+        suggested_config["no_em_dash"] = True
+    if guide and guide.get("abstract_word_limit"):
+        suggested_config["max_abstract_words"] = guide["abstract_word_limit"]
+
+    return {
+        "guide": guide,
+        "papers": papers,
+        "conventions": {
+            "figure_callout": fig_style,
+            "subpanel_label": subpanel_style,
+            "equation_callout": eq_style,
+            "citation_style": cite_style,
+            "spelling": spelling_style,
+            "caption_prefix": cap_prefix_counts.most_common(1)[0][0] if cap_prefix_counts else "unobserved",
+            "inline_caption_abbrev": any(p["has_inline_abbrev"] for p in papers),
+            "table_note_style": note_style_counts.most_common(1)[0][0] if note_style_counts else "unobserved",
+            "declarations_seen": [k for k, _ in decl_counts.most_common()],
+        },
+        "caption_samples": cap_samples,
+        "table_note_samples": note_samples,
+        "suggested_config": suggested_config,
+    }
+
+
 def build_ref_baseline(
     ref_inputs: list[str],
     section_query: str | None = None,
@@ -2836,8 +3157,9 @@ def build_style_profile_report(
     target_path: Path | None = None,
     target_section: str | None = None,
     target_role: str | None = None,
+    guide_path: Path | None = None,
 ) -> dict | None:
-    """Build a quantitative style-benchmark report and optional target contrastive delta."""
+    """Build a quantitative style-benchmark report, format snapshot, and optional target delta."""
     baseline = build_ref_baseline(ref_inputs, section_query=section_query)
     if not baseline:
         return None
@@ -2847,6 +3169,20 @@ def build_style_profile_report(
     target_info = None
     blocked = None if baseline["profile"] else "no usable benchmark prose for the requested scope"
     contrastive_deltas: list[dict[str, object]] = []
+
+    raw_docs: list[tuple[Path, str, bool]] = []
+    for src in baseline["sources"]:
+        sp = Path(src["path"])
+        txt, err, _ = _read_carrier(sp)
+        if txt and not err:
+            raw_docs.append((sp, txt, sp.suffix.lower() == ".tex"))
+    format_snapshot = extract_format_snapshot(
+        raw_docs,
+        ref_inputs=ref_inputs,
+        section_query=section_query,
+        guide_path=guide_path,
+        prose_profile=baseline["profile"],  # type: ignore[arg-type]
+    )
 
     if target_path is not None:
         effective_sec = target_section if target_section is not None else section_query
@@ -2887,6 +3223,7 @@ def build_style_profile_report(
         "sources": baseline["sources"],
         "skipped_sources": baseline.get("skipped_sources", []),
         "profile": baseline["profile"],
+        "format_snapshot": format_snapshot,
         "target": target_info,
         "contrastive_deltas": contrastive_deltas,
     }
@@ -2977,23 +3314,76 @@ def format_style_profile_markdown(report: dict) -> str:
                 f"| {row['metric']} | {row['benchmark']:.2f} | {row['target']:.2f} | {row['delta']:+.2f} |"
             )
 
+    fmt = report.get("format_snapshot")
+    if isinstance(fmt, dict):
+        conv = fmt["conventions"]
+        guide = fmt.get("guide")
+        lines.extend([
+            "",
+            "## 5. Venue Format & Structure Snapshot (Full Papers & Guide)",
+            "> **Priority:** Official Guide for Authors / submission template controls delivery layout and hard limits; benchmark papers supply text-level conventions (captions, table notes, section splits) where the guide is silent.",
+        ])
+        if guide:
+            g_notes = "; ".join(guide.get("notes") or ["no explicit numeric/format constraints matched"])
+            lines.append(f"- Official guide (`{guide['path']}`): {g_notes}")
+        else:
+            lines.append("- Official guide: none supplied (inferred from benchmark papers; verify submission layout against target journal's Guide for Authors).")
+
+        if fmt.get("papers"):
+            lines.extend([
+                "",
+                "| Benchmark Paper | Abstract (w) | Body Scale | Merged R&D? | Standalone Conc? | Top-level Headings |",
+                "| --- | ---: | ---: | :---: | :---: | --- |",
+            ])
+            for pinfo in fmt["papers"]:
+                abs_str = str(pinfo["abstract_words"]) if pinfo["abstract_words"] is not None else "—"
+                rd_str = "Yes" if pinfo["merged_results_discussion"] else "No"
+                conc_str = "Yes" if pinfo["standalone_conclusion"] else "No"
+                hd_str = " / ".join(pinfo["top_headings"][:6]) or "—"
+                lines.append(
+                    f"| `{pinfo['name']}` | {abs_str} | {pinfo['body_words']} | {rd_str} | {conc_str} | {hd_str} |"
+                )
+
+        decl_str = ", ".join(conv["declarations_seen"]) or "unobserved"
+        lines.extend([
+            "",
+            f"- In-text callouts: figures `{conv['figure_callout']}`, subpanels `{conv['subpanel_label']}`, equations `{conv['equation_callout']}`",
+            f"- Captions & table notes: prefix `{conv['caption_prefix']}`, inline abbrev key `{conv['inline_caption_abbrev']}`, table-note style `{conv['table_note_style']}`",
+            f"- Citations & spelling: `{conv['citation_style']}`, spelling `{conv['spelling']}`",
+            f"- Back-matter declarations seen: {decl_str}",
+        ])
+        if fmt.get("caption_samples"):
+            lines.append("- Observed caption samples:")
+            for smp in fmt["caption_samples"]:
+                lines.append(f"  - `{smp['source']}`: {smp['text']}")
+        if fmt.get("table_note_samples"):
+            lines.append("- Observed table-footnote samples:")
+            for smp in fmt["table_note_samples"]:
+                lines.append(f"  - `{smp['source']}`: {smp['text']}")
+        lines.extend([
+            "- Suggested `.manuscript_lint.json` baseline:",
+            "```json",
+            json.dumps(fmt["suggested_config"], ensure_ascii=False, indent=2),
+            "```",
+        ])
+
     lines.extend([
         "",
-        "## 5. Qualitative Transferable Tendencies (Author-Controlled)",
+        "## 6. Qualitative Transferable Tendencies (Author-Controlled)",
         "- **Paragraph opening & hook**: <!-- How fast the section reaches the observation/question -->",
         "- **Evidence-to-claim pacing**: <!-- Granularity of inference; when independent lines of evidence combine -->",
         "- **Literature & comparison timing**: <!-- Where prior work enters relative to author findings -->",
         "- **Hedging & causal calibration**: <!-- Conditions under which stronger vs. hedged verbs appear -->",
         "- **Paragraph closure**: <!-- Local synthesis, boundary, or transition to the next question -->",
         "",
-        "## 6. Function-paired comparison",
+        "## 7. Function-paired comparison",
         "Pair passages that perform the same argumentative task. Record locations and reasoning in your own words.",
         "| Shared function | Benchmark passage | Draft passage | Split or keep together, and why |",
         "| --- | --- | --- | --- |",
         "| | | | |",
         "Split where a change of evidence or scope needs a separate inference. Keep both sides of a comparison together when they share a condition or denominator.",
         "",
-        "## 7. Revision provenance and author preferences",
+        "## 8. Revision provenance and author preferences",
         "Record AI-assisted or unknown-origin diffs as local observations. For a durable preference, record the author's own edit or explicit confirmation, scope, and confirmation of future use.",
     ])
     return "\n".join(lines)
@@ -3002,7 +3392,7 @@ def format_style_profile_markdown(report: dict) -> str:
 def _main_profile(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="manuscript_lint.py profile",
-        description="Extract a quantitative style-benchmark profile and optional target delta",
+        description="Extract a quantitative style-benchmark profile, format snapshot, and optional target delta",
     )
     parser.add_argument("refs", nargs="+", help="Reference files or directories")
     parser.add_argument("--section", default=None, help="Extract only matching section (e.g. Discussion, Introduction)")
@@ -3014,7 +3404,9 @@ def _main_profile(argv: list[str]) -> int:
         default=None,
         help="Whether --target is a content-only AI/rough draft or an approved style anchor",
     )
+    parser.add_argument("--guide", default=None, help="Optional local Guide for Authors file (.md/.txt/.docx/.pdf)")
     parser.add_argument("--out", default=None, help="Optional path to write Markdown profile (e.g. STYLE-PROFILE.md)")
+    parser.add_argument("--write-config", default=None, help="Optional path to write suggested .manuscript_lint.json")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
 
@@ -3025,6 +3417,7 @@ def _main_profile(argv: list[str]) -> int:
             target_path=Path(args.target) if args.target else None,
             target_section=args.target_section,
             target_role=args.target_role,
+            guide_path=Path(args.guide) if args.guide else None,
         )
     except (OSError, ValueError) as exc:
         print(f"profile error: {exc}", file=sys.stderr)
@@ -3038,6 +3431,9 @@ def _main_profile(argv: list[str]) -> int:
     rendered_md = format_style_profile_markdown(report)
     if args.out:
         Path(args.out).write_text(rendered_md + "\n", encoding="utf-8")
+    if args.write_config and isinstance(report.get("format_snapshot"), dict):
+        cfg_text = json.dumps(report["format_snapshot"]["suggested_config"], ensure_ascii=False, indent=2) + "\n"
+        Path(args.write_config).write_text(cfg_text, encoding="utf-8")
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:

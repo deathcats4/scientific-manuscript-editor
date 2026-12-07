@@ -116,7 +116,9 @@ supplied, apply the entrypoint's material sufficiency gate before
 writing.
 
 Follow the journal's or the manuscript's established caption style when
-either is available; explicit journal requirements take precedence.
+either is available (including caption samples and callout conventions
+extracted into `STYLE-PROFILE.md`); explicit journal requirements take
+precedence.
 
 ## Table economy and footnotes
 
@@ -126,7 +128,8 @@ either is available; explicit journal requirements take precedence.
 - **Keep table footnotes and symbol legends concise and style-consistent**:
   Follow the target journal's or manuscript's established table style first
   (including required prefixes such as `Note:`, `Abbreviations:`, or `注：`,
-  and its marker scheme such as letters, asterisks, or un-marked lists). When no
+  its marker scheme such as letters, asterisks, or un-marked lists, and
+  footnote patterns recorded in `STYLE-PROFILE.md`). When no
   convention is supplied, prefer compact footnotes that avoid restating
   Methods equations or rounding mechanics, define only symbols and
   abbreviations actually used in the table, spell out row labels where space

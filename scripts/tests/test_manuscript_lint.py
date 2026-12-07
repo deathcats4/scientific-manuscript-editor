@@ -794,6 +794,90 @@ Porosity drops across Zone C.
         self.assertIn("Skipped", md_rendered)
         self.assertIn("single_block_nodisc.pdf", md_rendered)
 
+    def test_format_snapshot_guide_and_write_config(self):
+        ref_paper = self.write_doc(
+            "venue_ref.md",
+            """# Sample Venue Paper
+
+## Abstract
+Porosity and mineral connectivity govern fluid transport across sandstone units.
+
+## 1. Introduction
+Earlier characterization focused on bulk averages (Smith and Lee, 2020; Zhang et al., 2022).
+
+## 2. Materials and methods
+Samples were imaged at 15 um using standardized characterization protocols in Fig. 1a and Eq. (1).
+
+## 3. Results and discussion
+Permeability decreases sharply in Zone C (Fig. 2b; Table 1).
+
+| Phase | Share |
+|---|---:|
+| Quartz | 65.2 |
+
+^{a} Determined by automated mineralogy; dash (–) indicates below detection.
+
+## 4. Conclusions
+Pore-wall locking controls acid access across the interval.
+
+## CRediT authorship contribution statement
+Alice Chen: Conceptualization.
+
+## Declaration of competing interest
+The authors declare no competing interests.
+
+## Data availability
+Data are available on request.
+
+## References
+- Smith, A., Lee, B., 2020. Pore flow. Journal 1, 1-10.
+- Zhang, H., 2022. Mineralization. Journal 2, 11-20.
+
+## FIGURE CAPTIONS
+Fig. 1. Overview of (a) pore networks and (b) mineral phases. Qtz = quartz; Py = pyrite.
+""",
+        )
+        guide_doc = self.write_doc(
+            "guide.md",
+            """# Guide for Authors
+- Abstract must not exceed 250 words.
+- Highlights: 3 to 5 bullet points, maximum 85 characters per bullet.
+- This journal uses double-blind review and American English spelling.
+- Author-year (Harvard) citations are required; avoid em-dashes in prose.
+- Include CRediT, Declaration of competing interest, and Data availability.
+""",
+        )
+        out_profile = self.root / "STYLE-PROFILE.md"
+        out_cfg = self.root / ".manuscript_lint.json"
+        rc = ml.main([
+            "profile",
+            str(ref_paper),
+            "--section",
+            "Results and discussion",
+            "--guide",
+            str(guide_doc),
+            "--out",
+            str(out_profile),
+            "--write-config",
+            str(out_cfg),
+        ])
+        self.assertEqual(0, rc)
+
+        profile_md = out_profile.read_text(encoding="utf-8")
+        self.assertIn("## 5. Venue Format & Structure Snapshot", profile_md)
+        self.assertIn("Abstract limit: <= 250 words/chars", profile_md)
+        self.assertIn("3 to 5 bullets, <= 85 chars/bullet", profile_md)
+        self.assertIn("Fig. N", profile_md)
+        self.assertIn("Observed caption samples:", profile_md)
+        self.assertIn("Observed table-footnote samples:", profile_md)
+        self.assertIn("CRediT", profile_md)
+
+        cfg = json.loads(out_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(250, cfg["max_abstract_words"])
+        self.assertTrue(cfg["no_em_dash"])
+        self.assertTrue(cfg["style_audit"])
+        self.assertEqual("Results and discussion", cfg["ref_section"])
+
 
 if __name__ == "__main__":
     unittest.main()

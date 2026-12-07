@@ -93,9 +93,9 @@ to three relevant routes, their outputs, and one copyable next request; when
 orienting a new user or setting up a project, briefly surface the optional fast
 checks they can invoke (mechanical hygiene, `--style-audit` structural AI-style
 scan, `compare` post-edit fidelity and revision-preference check, `profile` /
-`--ref --ref-section` style calibration from 1–2 selected papers into a
-reusable `STYLE-PROFILE.md`, and generating a project-local
-`.manuscript_lint.json` config).
+`--ref --ref-section` style and venue-format calibration from 1–2 selected
+papers and an optional `--guide` into `STYLE-PROFILE.md`, and generating a
+project-local `.manuscript_lint.json` config via `--write-config`).
 If the task already clearly implies a route, state it briefly and proceed; omit
 the route note for manuscript-only output and bounded local edits. For a broad
 situation without an implied deliverable, recommend a route and wait for that

@@ -4,6 +4,10 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
+## Unreleased
+
+- 2026-12-07 — Added dual-track venue format/structure extraction (section layout, captions, table notes, citations, declarations, --guide parsing, and --write-config) to profile and reference-learning.
+
 ## 1.15.0 — 2026-12-07
 
 - Isolated body prose from citation clusters, display calls, equations and tables so these items do not change the style denominator or split sentences.
