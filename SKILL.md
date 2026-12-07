@@ -9,7 +9,7 @@ description: >-
   reference-informed writing, naturalness review, and cross-manuscript consistency.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
-  version: "1.14.0"
+  version: "1.15.0"
 ---
 
 # Scientific Manuscript Editor
@@ -110,6 +110,11 @@ display references, terminology meaning, scope, modality, and causal force.
 Keep observation, interpretation, and implication distinguishable. Association,
 co-location, temporal order, model fit, and a proxy do not independently establish
 causation or mechanism.
+
+For cross-scale comparisons, trace each quantity to its denominator, sampling
+scale, adjacency rule, and direction. State the observed structure directly.
+Identify the evidence or condition that connects it to a dynamic process.
+Use verbs in model captions that describe what the figure actually depicts.
 
 Scientific propositions in the current manuscript are the working position for
 editing, unless marked exploratory, contradicted by supplied evidence, or

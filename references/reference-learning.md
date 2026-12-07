@@ -80,11 +80,15 @@ target journal, section, or their own published voice), create a controlled
    draft). This extracts objective baselines—sentence length mean/SD/percentiles,
    sentences per paragraph, dash/parenthetical/semicolon rates, hedging and
    reporting-verb rates, and top connectors—without importing any facts.
-2. **Use contrastive extraction when a draft exists**: compare the author's
-   draft against the 1–3 benchmark passages to record concrete paired deltas
-   (e.g., "draft opens three paragraphs with broad framing; benchmark opens with
-   sample-specific constraints or discrepancies") and explicit anti-patterns to
-   avoid.
+2. **Use function-paired comparison.** Locate a draft paragraph and a
+   reference paragraph that perform the same task, such as comparing groups
+   under a shared condition or moving from observation to interpretation.
+   Record the two locations, shared task, evidence each reader needs, and
+   the sentence-boundary decision. Split a long sentence when the second
+   inference introduces a new scale, premise, or level of certainty that
+   needs its own explanation. Keep both sides of a contrast in one sentence
+   when separating them would obscure the shared denominator or condition.
+   If no matching passage is available, mark the pair as unavailable.
 3. **Fill qualitative tendencies at an abstract level** inside the profile:
    paragraph opening behavior, inferential granularity, literature timing,
    hedging calibration, and paragraph closure. Keep source-specific facts,
@@ -95,8 +99,11 @@ target journal, section, or their own published voice), create a controlled
    `after` files), run `scripts/manuscript_lint.py compare <before> <after>` to
    inspect the `Style & Preference Deltas` summary (removed connectors/markers,
    unpacked parentheticals, dash cuts, modality shifts, and sentence-length
-   direction). Propose recurring preferences concisely to the author and record
-   only author-confirmed items in `STYLE-PROFILE.md` or `.manuscript_lint.json`.
+   direction). Record who made the edit and whether the author approved this
+   instance or explicitly wants the choice reused. AI-assisted and unattributed
+   diffs support observations about this revision. Promote a tendency into a
+   durable profile or configuration only after the author confirms its scope
+   for future work.
 
 ## Separate access from manuscript use
 

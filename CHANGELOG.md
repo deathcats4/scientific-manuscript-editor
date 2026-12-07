@@ -4,7 +4,11 @@ Notable user-facing changes, newest first. Entries summarize what a skill user
 would notice; full scope, behavior detail, and reasoning live in the commit
 log.
 
-## Unreleased
+## 1.15.0 — 2026-12-07
+
+- Isolated body prose from citation clusters, display calls, equations and tables so these items do not change the style denominator or split sentences.
+- Reconstructed wrapped PDF prose, tightened section recognition, and added per-source extraction and exclusion records. Missing sections block profile deltas and uncertain paragraph boundaries suppress paragraph averages.
+- Added function-paired passage comparisons, revision provenance, and cross-scale evidence checks to keep sentence choices, author preferences, and conceptual figures grounded in their sources.
 
 - 2026-12-07 — Fixed single-block PDF KeyError, excluded reference-dir README/meta files and table footnotes from style scans, stripped soft hyphens/control chars, and listed skipped refs in profile.
 - 2026-12-07 — Added layout-aware native .pdf reading (two-column order, header/page-number removal, paragraph reconstruction, section detection) for --ref/profile/compare, and fixed caption/keyword/citation semicolon inflation.

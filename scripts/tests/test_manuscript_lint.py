@@ -1,10 +1,13 @@
 """Unit tests for scripts/manuscript_lint.py universal checks, style-audit, and compare gate."""
 
 import json
+import contextlib
+import io
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -71,7 +74,7 @@ class ManuscriptLintTests(unittest.TestCase):
             "However, this pattern in the upper sandstone unit differs from A/B/C.\n\n"
             "Moreover, this pattern in the upper sandstone unit suggests three drivers: "
             "First, porosity; Second, mineralogy; Third, fluid flux.\n\n"
-            "Furthermore, this pattern in the upper sandstone unit highlights the role of pyrite. "
+            "Furthermore, this pattern in the upper sandstone unit highlights the role of texture. "
             "Taken together, these observations underscore the mechanism. "
             "Collectively, these results underscore the trend. "
             "Notably, the model underscores the boundary.\n"
@@ -212,7 +215,7 @@ Porosity reaches 13.09 area% across the section (Fig. 1a; Fig. 2).
             no_tilde=True,
             max_abstract_words=250,
             max_sentence_words=70,
-            forbid_patterns=["coffinite"],
+            forbid_patterns=["tracer"],
             fail_on_placeholders=True,
         )
         self.assertEqual([], findings)
@@ -276,7 +279,7 @@ Long overload (this is a very long explanatory parenthetical clause; with semico
 
 ## Abstract
 
-Porosity differs (6.32 vol% vs. 13.09 area%) with ~80 vol% quartz—plus coffinite (3D Micro-CT).
+Porosity differs (6.32 vol% vs. 13.09 area%) with ~80 vol% matrix—plus tracer (3D Micro-CT).
 
 **Keywords:** Style
 """,
@@ -290,7 +293,7 @@ Porosity differs (6.32 vol% vs. 13.09 area%) with ~80 vol% quartz—plus coffini
             strict_parens=True,
             no_em_dash=True,
             no_tilde=True,
-            forbid_patterns=["coffinite"],
+            forbid_patterns=["tracer"],
             allowed_parens={"3D Micro-CT"},
         )
         kinds = {f.kind for f in strict_findings}
@@ -299,11 +302,11 @@ Porosity differs (6.32 vol% vs. 13.09 area%) with ~80 vol% quartz—plus coffini
 
         cfg_path = self.write_doc(
             "lint.json",
-            json.dumps({"strict_parens": True, "forbid": ["coffinite"], "allowed_parens": ["3D Micro-CT"]}),
+            json.dumps({"strict_parens": True, "forbid": ["tracer"], "allowed_parens": ["3D Micro-CT"]}),
         )
         cfg = ml.load_config(str(cfg_path))
         self.assertTrue(cfg["strict_parens"])
-        self.assertEqual(["coffinite"], cfg["forbid"])
+        self.assertEqual(["tracer"], cfg["forbid"])
         self.assertEqual(["3D Micro-CT"], cfg["allowed_parens"])
 
     def _write_minimal_docx(self, name: str, document_xml: str, footnotes_xml: str | None = None) -> Path:
@@ -455,10 +458,10 @@ We measured **high porosity** in sandstone cores.
 However, previous models overlooked fluid mixing. This gap persists in deep basins.
 
 ## 4. Discussion
-Pyrite morphology indicates two distinct mineralization stages (Smith, 2020). Fluid inclusions show modest salinity across all samples. This pattern likely reflects progressive cooling along fault zones. Early grains preserve pristine cores, whereas late rims record sulfur loss. Consequently, isotope fractionation remained buffered during late alteration.
+Surface morphology indicates two distinct stages (Smith, 2020). Fluid inclusions show modest salinity across all samples. This pattern likely reflects progressive cooling along fault zones. Early grains preserve pristine cores, whereas late rims record sulfur loss. Consequently, isotope fractionation remained buffered during late alteration.
 
 ## References
-- Smith, A., 2020. Pyrite stages. Journal 1, 1-10.
+- Smith, A., 2020. Surface changes. Journal 1, 1-10.
 """,
         )
         ref_tex = self.write_doc(
@@ -474,7 +477,7 @@ Trace element ratios suggest rapid precipitation under reducing conditions. The 
         )
         extracted_md, matched_md = ml._extract_section_text(ref_md.read_text(encoding="utf-8"), "Discussion")
         self.assertEqual(["4. Discussion"], matched_md)
-        self.assertIn("Pyrite morphology", extracted_md)
+        self.assertIn("Surface morphology", extracted_md)
         self.assertNotIn("previous models overlooked", extracted_md)
 
         extracted_tex, matched_tex = ml._extract_section_text(ref_tex.read_text(encoding="utf-8"), "Discussion", is_tex=True)
@@ -485,7 +488,7 @@ Trace element ratios suggest rapid precipitation under reducing conditions. The 
         target_md = self.write_doc(
             "target_draft.md",
             """## Discussion
-We observed complex pyrite zoning—with three distinct generations—across the core (collected from deep intervals; heated in vacuum; measured twice) and moreover the trend proves rapid mixing. Furthermore, however, the signal shows high variance (mostly due to local alteration; see notes; repeated across five intervals) in every zone.
+We observed complex spatial zoning—with three distinct generations—across the core (collected from deep intervals; heated in vacuum; measured twice) and moreover the trend proves rapid mixing. Furthermore, however, the signal shows high variance (mostly due to local alteration; see notes; repeated across five intervals) in every zone.
 """,
         )
         out_profile = self.root / "STYLE-PROFILE.md"
@@ -523,7 +526,7 @@ We observed complex pyrite zoning—with three distinct generations—across the
         ref_clean = self.write_doc(
             "ref_clean.md",
             """## Discussion
-Quartz solubility decreases with cooling across the upper sandstone unit. Fluid mixing remains limited along low-permeability barriers. Iron sulfides precipitate slowly when sulfate supply stays low. Local redox gradients control mineral zonation across beds. Isotope ratios confirm limited thermal overprinting in deeper cores. Pore connectivity drops sharply near cemented fractures.
+Solute concentration decreases with cooling across the upper sandstone unit. Fluid mixing remains limited along low-permeability barriers. Solids precipitate slowly when sulfate supply stays low. Local redox gradients control mineral zonation across beds. Isotope ratios confirm limited thermal overprinting in deeper cores. Pore connectivity drops sharply near cemented fractures.
 """,
         )
         drifty_target = self.write_doc(
@@ -532,7 +535,7 @@ Quartz solubility decreases with cooling across the upper sandstone unit. Fluid 
 This section—which covers every single sample from the deep core—highlights how permeability drops (observed in twenty cores; measured under dry air; tested across four cycles) while porosity stays low—even when temperature rises—across the entire upper horizon (unlike adjacent units; see supplementary notes; tested at room pressure) and shows strong heterogeneity (measured across five slices; verified twice; compared against regional controls) in the matrix.
 In addition, the cementation pattern—observed in thin sections—indicates rapid precipitation across multiple stages without sustained mixing in any of the tested intervals.
 More specifically, grain coatings thicken along microfractures where fluid velocity slows near clay-rich laminae during late diagenetic burial across the basin.
-Furthermore, dissolution pores remain isolated inside quartz overgrowths where reactive fluids could not penetrate dense carbonate patches during peak burial stages.
+Furthermore, dissolution pores remain isolated inside dense overgrowths where reactive fluids could not penetrate dense matrix patches during peak burial stages.
 """,
         )
         baseline = ml.build_ref_baseline([str(ref_clean)], section_query="Discussion")
@@ -559,18 +562,141 @@ Furthermore, dissolution pores remain isolated inside quartz overgrowths where r
         self.assertIn("crucial", rules_text)
         self.assertIn("softened assertive", rules_text)
 
+    def test_reference_insertion_preserves_all_prose_counts_and_offsets(self):
+        original = "A signal persisted{}; a second signal increased. Both were stable."
+        expected = ml.compute_prose_profile(ml._mask_for_style(original.format(""))[0])
+        self.assertEqual((10, 2, 1), (expected["en_words"], expected["sentences"], expected["counts"]["semicolons"]))
+        for insertion in (
+            " (Fig. 10d, e; Worden and Morad, 1999)", " (Table S1; Figs. 1–3)",
+            " (Smith et al., 2023a, b; H.J. Zhang, 2023)", " H.J. Zhang, 2023",
+            " (Van Allen et al., 2023)", " Zhang (2023)", " Figure 10a", " [1; 3–5]",
+            r" \citep[see][p. 2]{a,b}", " $x;y$", " (Eq. (2); Table 1)",
+        ):
+            with self.subTest(insertion=insertion):
+                raw = original.format(insertion)
+                masked, _ = ml._mask_for_style(raw)
+                self.assertEqual(len(raw), len(masked))
+                self.assertEqual(raw.index("Both"), masked.index("Both"))
+                self.assertEqual(expected, ml.compute_prose_profile(masked))
+
+    def test_experimental_year_is_body_and_initials_are_not_sentences(self):
+        note = "(Zone A was compared with Zone B in March 2023)"
+        self.assertEqual(note, ml.mask_prose(note))
+        raw = "We repeated the trial (in March 2023; conditions varied)."
+        p = ml.compute_prose_profile(ml._mask_for_style(raw)[0])
+        self.assertEqual((8, 1, 1), (p["en_words"], p["counts"]["parens"], p["counts"]["semicolons"]))
+        self.assertEqual(2, len(ml._split_sentences("H.J. Zhang, 2023 reported the change. It persisted.")))
+        self.assertIn("2023", ml._extract_numbers(note))
+
+    def test_table_and_note_do_not_affect_body_profile(self):
+        body = "The table shows a change; both groups may differ."
+        expected = ml.compute_prose_profile(body)
+        for table in (
+            "**Table 1.** This may prove a difference; an estimate follows.\n\n"
+            "| Group | Mean |\n|---|---|\n| First | 2 |\n\n^{a} This proves a change; use caution.",
+            "Table S2. The groups may differ.\n\nGroup | Mean\n--- | ---\nA | may prove; verify",
+            r"\begin{table}\caption{This may prove a difference; see estimates.}\end{table}",
+        ):
+            with self.subTest(table=table):
+                masked, _ = ml._mask_for_style(body + "\n\n" + table, is_tex=table.startswith("\\"))
+                self.assertEqual(expected, ml.compute_prose_profile(masked))
+        self.assertIn("shows a change", ml._mask_for_style("Table 1 shows a change.")[0])
+
+    def test_plain_and_pdf_headings_and_column_order(self):
+        for line in ("0.62. Mixtures were prepared", "728.50 Mass of", "307", "Results are shown below."):
+            self.assertIsNone(ml._format_pdf_heading(line, 14, True, 10))
+        path = self.write_doc("paper.txt", "1. Introduction\nIntro alone.\n2. Results and discussion\n"
+                              "Both groups differ.\n2.1. Additional results\nAnother finding.\n"
+                              "2.2. Sensitivity\nThe finding persists.\n3. Conclusions\nConclusion alone.")
+        for q, count in (("Introduction", 1), ("Results", 3), ("Discussion", 3)):
+            report = ml.build_style_profile_report([str(path)], section_query=q)
+            self.assertEqual(count, report["profile"]["sentences"])
+            self.assertEqual(1, len(report["sources"][0]["matched_headings"]))
+        blocks = [dict(x0=x, y0=y, x1=x+w, y1=y+10, name=n)
+                  for n,x,y,w in (("right2",320,160,220), ("left1",40,80,220),
+                                  ("divider",40,130,500), ("right1",320,80,220), ("left2",40,160,220))]
+        self.assertEqual(["left1","right1","divider","left2","right2"],
+                         [b["name"] for b in ml._order_pdf_blocks(blocks, 600)])
+
+    def test_pypdf_wraps_page_numbers_margins_and_table_rows(self):
+        pages = ["Journal header\n1. Introduction 10\nOne measurement was repro- 11\n"
+                 "ducible across trials. 12\n2. Results 13\nThis signal 14\n1",
+                 "Journal header\npersisted across trials. 15\nA separate 16\nmeasurement agreed. 17\n"
+                 "3. Discussion 18\nWe interpret it. 19\n2"]
+        path = self.write_doc("paper.pdf", "fixture")
+        fake = Mock()
+        fake.PdfReader.return_value.pages = [Mock(extract_text=Mock(return_value=p)) for p in pages]
+        with patch.dict(sys.modules, {"pymupdf": None, "pypdf": fake}):
+            text, err, backend = ml._read_carrier(path)
+            self.assertIsNone(err)
+            self.assertEqual("pypdf", backend)
+            self.assertIn("reproducible across trials.", text)
+            self.assertNotIn("Journal header", text)
+            self.assertNotIn(" 17", text)
+            report = ml.build_style_profile_report([str(path)], section_query="Results")
+        self.assertEqual(["2. Results"], report["sources"][0]["matched_headings"])
+        self.assertEqual((2, 9), (report["profile"]["sentences"], report["profile"]["en_words"]))
+        self.assertIsNone(report["profile"]["mean_sents_per_para"])
+        self.assertIn("pypdf", ml.format_style_profile_markdown(report))
+        blocks = ["Table 2. Distribution.", "Group Mean SD", "A 1 2 3", "B 2 3 4", "Both groups changed."]
+        self.assertEqual([blocks[0], blocks[-1]], ml._without_pdf_table_rows(blocks))
+
+    def test_source_accounting_blocked_deltas_and_dependency_diagnostics(self):
+        good = self.write_doc("good.txt", "Discussion\nThe signal persisted.")
+        missed = self.write_doc("other.md", "## Results\nAn unrelated result.")
+        missing = self.root / "absent.txt"
+        pdf = self.write_doc("needs_reader.pdf", "")
+        with patch.dict(sys.modules, {"pymupdf": None, "pypdf": None}):
+            baseline = ml.build_ref_baseline([str(p) for p in (good, missed, missing, pdf)], "Discussion")
+            self.assertEqual((4, 1), (baseline["requested_count"], baseline["success_count"]))
+            self.assertEqual(["Discussion"], baseline["sources"][0]["matched_headings"])
+            reasons = {Path(s["path"]).name: s["reason"] for s in baseline["skipped_sources"]}
+            self.assertIn("no section", reasons[missed.name])
+            self.assertIn("not found", reasons[missing.name])
+            self.assertIn("install 'pymupdf' or 'pypdf'", reasons[pdf.name])
+            for ref, target in ((good, missed), (missed, good), (pdf, good)):
+                with self.subTest(ref=ref, target=target):
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        rc = ml.main(["profile", str(ref), "--section", "Discussion", "--target", str(target), "--json"])
+                    self.assertEqual(1, rc)
+                    report = json.loads(out.getvalue())
+                    self.assertEqual([], report["contrastive_deltas"])
+                    self.assertTrue(report["comparison_blocked"])
+                    self.assertIn("Comparison blocked", ml.format_style_profile_markdown(report))
+                    if target == missed:
+                        self.assertIsNone(report["target"]["profile"])
+                    else:
+                        self.assertIsNone(report["profile"])
+
+    def test_paragraph_uncertainty_and_function_paired_template(self):
+        good = self.write_doc("paragraphs.md", "Two trials agreed.\n\nA third differed.")
+        for text in ("A trial finished. " * 20, "\n\n".join(["small fragment"] * 12)):
+            poor = self.write_doc("uncertain.txt", text)
+            for ref, target in ((poor, good), (good, poor)):
+                report = ml.build_style_profile_report([str(ref)], target_path=target)
+                metrics = {row["metric"] for row in report["contrastive_deltas"]}
+                self.assertNotIn("Sentences per paragraph", metrics)
+                self.assertIn("Sentence length mean", metrics)
+                md = ml.format_style_profile_markdown(report)
+                self.assertIn("unavailable", md.lower())
+                self.assertIn("Function-paired comparison", md)
+                self.assertIn("Keep both sides", md)
+                self.assertIn("AI-assisted", md)
+                self.assertIn("confirmation of future use", md)
+
     def test_semicolon_masking_and_native_pdf_profile(self):
         md_doc = self.write_doc(
             "masked_semi.md",
             """# Study
 
-**Keywords:** Uranium; Micro-CT; TIMA; Heterogeneity
+**Keywords:** Imaging; Sampling; Resolution; Variability
 
 ## 1. Results
 Porosity drops across Zone C (Fig. 2a; Table 1). Multi-author works agree (Youlton and Kinnaird, 2013; Zhang et al., 2023a, b).
 
 ## FIGURE CAPTIONS
-**Fig. 1.** Overview of (a) pores; (b) pyrite; and (c) pitchblende.
+**Fig. 1.** Overview of (a) pores; (b) particles; and (c) voids.
 """,
         )
         masked, is_cjk = ml._mask_for_style(md_doc.read_text(encoding="utf-8"))
@@ -586,27 +712,27 @@ Porosity drops across Zone C (Fig. 2a; Table 1). Multi-author works agree (Yoult
         doc = pymupdf.open()
         page = doc.new_page(width=595, height=842)
         # Running header & footer page number (should be stripped)
-        page.insert_text((50, 30), "M. Author / Minerals Engineering 187 (2022) 107811", fontsize=8)
+        page.insert_text((50, 30), "M. Author / Example Journal 12 (2022) 100", fontsize=8)
         page.insert_text((290, 815), "12", fontsize=8)
         # Two-column text with section headings, hyphenation, and paragraph gap
         page.insert_textbox(
             pymupdf.Rect(50, 70, 280, 760),
             "1. Introduction\n\n"
-            "Uranium leaching depends on pore access.\n"
+            "Solute release depends on pore access.\n"
             "Previous models overlooked mineral-\n"
             "ization barriers.\n\n"
             "2. Discussion\n\n"
-            "Quartz coatings may limit acid flow.\n"
+            "Surface coatings may limit acid flow.\n"
             "Early grains preserve cores.",
             fontsize=10,
         )
         page.insert_textbox(
             pymupdf.Rect(310, 70, 540, 760),
-            "2.1 Clay controls\n\n"
-            "Chlorite dissolves rapidly in dilute acid.\n"
+            "2.1 Surface controls\n\n"
+            "The coating dissolves rapidly in dilute acid.\n"
             "This reaction likely alters local pores.\n\n"
             "References\n\n"
-            "Smith, A., 2020. Uranium pores. Min. Eng. 1, 1-10.",
+            "Smith, A., 2020. Pore networks. Journal 1, 1-10.",
             fontsize=10,
         )
         doc.save(str(pdf_path))

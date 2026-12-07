@@ -11,6 +11,12 @@ It should show what the findings mean, why that interpretation is justified,
 how it relates to prior knowledge, where it applies, and what changes because of
 the study.
 
+Before interpreting a contrast across scales, check what each fraction counts,
+which elements qualify as adjacent, and along which direction a path must
+extend. Keep a directional result within that direction. For an inference
+from spatial juxtaposition to movement or exchange, state the connecting
+physical condition and whether it was measured, modeled, or assumed.
+
 Results are ingredients, not a Discussion outline. Repeat a result only when it
 now performs interpretive work. Do not transcribe full tables, list long
 arrow- or slash-separated value chains across every measured variable, or invent

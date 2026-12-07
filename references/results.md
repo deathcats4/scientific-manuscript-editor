@@ -137,6 +137,14 @@ work, use the non-body hygiene check in [Continuity](continuity-and-consistency.
 
 ## Guardrails
 
+- For cross-scale contrasts, give the population or denominator, spatial
+  resolution, adjacency criterion, and tested direction wherever a difference
+  affects interpretation. Describe measured spatial relationships directly.
+  Place a proposed history of movement in Discussion with its evidential basis.
+- In a conceptual model title or caption, use verbs such as “illustrates” or
+  “proposes” for inferred pathways. Attribute observations, simulated behavior,
+  and measured transport to their respective panels and methods.
+
 - Give each result the weight its evidence and role require.
 - Report only evidence present in the supplied record; when a finding
   depends on figures, tables, or data not supplied, apply the entrypoint's

@@ -225,6 +225,8 @@ python scripts/manuscript_lint.py profile references_selected/ --section Discuss
 python scripts/manuscript_lint.py compare before.docx after.docx
 ```
 
-不同载体的读取范围：对 `.docx` 仅做只读 XML 提取（读取正文段落、表格、脚注与尾注，自动跳过修订删除 `<w:del>`、域指令代码和审阅批注，并将公式占位以免误报，不会修改原文件，也不在合并单元格表格上误报列数）；对 `.tex` 会自动屏蔽 `\begin{document}` 前的导言区、`%` 注释、公式环境与引用命令，若文内含 `\begin{thebibliography}` 还会核对 `\cite` 与 `\bibitem` 一一对应（外部 `.bib` 需由 TeX 工具链编译核对）；对 `.pdf`（用于 `--ref` / `profile` 参考文献目录、或显式指定单个 `.pdf`）支持按单/双栏版面顺序只读提取（基于 `pymupdf` 或 `pypdf` 兜底），自动去除页眉页脚与孤立页码、修复行尾连字符并重建段落边界与章节标题（普通默认目录扫描仍跳过 `.pdf`，避免误扫导出的图集 PDF）；`.doc`、`.odt`、`.rtf` 等非直接支持格式需先导出为 `.docx` / `.md` / `.txt` 再扫描。
+载体读取均为只读。`.docx` 通过 XML 读取段落、表格、脚注和尾注，跳过修订删除、域指令和审阅批注。`.tex` 屏蔽导言区、注释、公式和引用命令，内嵌文献表可核对引用键。外部 `.bib` 由 TeX 工具链核对。PDF 优先用 `pymupdf` 按版面重建阅读顺序，备用的 `pypdf` 按文本顺序合并断行。普通目录扫描跳过 PDF，`profile` 和 `--ref` 可读取 PDF 目录。`.doc`、`.odt`、`.rtf` 需先导出为支持的格式。
+
+`profile` 逐篇列出提取后端、命中标题和排除原因，并汇总成功篇数与请求篇数。指定章节后，参考集全部缺节或目标稿缺节时会输出诊断、跳过差值并返回状态码 1。段界失真时，报告标明每段句数不可用。使用 `STYLE-PROFILE.md` 时按论证功能配对范文和草稿段落，记录拆句或保留同句比较的理由。长期偏好须由作者确认适用范围。
 
 扫描默认区分 `error` 与 `warn`（占位符默认为 `warn`，投稿门禁可加 `--fail-on-placeholders` 升为 `error`；`--style-audit` 仅输出位置与频率线索作为 `warn`，不打分也不阻塞，加 `--strict` 可将全部 `warn` 视为失败）。传入 `--ref`（可选 `--ref-section` 仅抽目标章节；支持直接传 PDF 文献或 PDF 文件夹）时按千词/千字归一化频率对比参考稿的 Tier-2 词、连接词、句长均值、括号/破折号密度与弱化词密度，未传 `--ref` 时 Tier-2 词仅在同段共现时提示；可用 `--watch` / `--ignore` 增减自定义词。单位变体必须由用户显式提供候选组，工具只报告共存形式，不判断换算是否正确，也不会自动改写文件或替代科学逻辑审阅。

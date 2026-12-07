@@ -81,6 +81,11 @@ replacing it unless a style transformation is requested.
   target or a quality score.
 - Keep separate profiles for Introduction, Results, Discussion, Methods, and
   other rhetorical jobs; each section keeps its own voice.
+- Within a section, pair passages by argumentative function. Record the two
+  passage locations and the reason for splitting or retaining a sentence.
+  A new inferential premise can require a split. A contrast whose two sides
+  depend on one qualifying condition can require a single sentence. Use
+  corpus rates to locate candidates for inspection.
 - Learn accepted scholarly conventions from published sources. Publication
   status is not an authorship or detector signal.
 - Assign factual, terminological, reasoning, comparison, and style roles
@@ -110,7 +115,9 @@ remain the basis for applying them. When recurring edits in `compare` diffs show
 stable author preferences (for instance, pruning stock connectors, removing
 dashes, or unpacking parentheticals), surface them as candidates for
 `STYLE-PROFILE.md` or `.manuscript_lint.json` and commit only those the author
-confirms.
+confirms for future use. Record whether the editor was the author, an AI
+assistant, or unknown, and distinguish approval of the passage from approval
+of a lasting preference. Keep the decision and its applicable scope together.
 
 ## Disclosure to the author
 

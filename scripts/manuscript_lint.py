@@ -148,7 +148,7 @@ LATEX_VERBATIM_ENV = re.compile(
     r"(?s)\\begin\{(verbatim\*?|lstlisting|minted)\}.*?\\end\{\1\}"
 )
 LATEX_TABLE_BIB_ENV = re.compile(
-    r"(?s)\\begin\{(tabular\*?|longtable|thebibliography)\}.*?\\end\{\1\}"
+    r"(?s)\\begin\{(table\*?|tabular\*?|longtable|thebibliography)\}.*?\\end\{\1\}"
 )
 LATEX_COMMENT = re.compile(r"(?m)(?<!\\)%[^\n]*")
 LATEX_META_CMD = re.compile(
@@ -159,13 +159,21 @@ LATEX_META_CMD = re.compile(
 INLINE_DOLLAR = re.compile(r"(?<!\\)\$(?!\s)([^\n$]*?\S)(?<!\\)\$")
 INLINE_PAREN_MATH = re.compile(r"\\\(.*?\\\)")
 INLINE_CODE = re.compile(r"`[^`\n]+`")
-LATEX_REF_CMD = re.compile(r"\\(?:cite[a-z]*|ref|eqref|autoref|cref|label)\*?(?:\[[^\]]*\])?\{[^}]*\}")
-PAREN_CITE_RE = re.compile(
-    r"[（(](?:[^()（）\u4e00-\u9fff\n]{0,90}?(?:et al\.|[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\-']+)"
-    r"\s*,?\s*(?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:(?:18|19|20)?\d{2}[a-z]?|[a-z]))*"
-    r"(?:\s*[;；]\s*[^()（）\u4e00-\u9fff\n]{0,90}?(?:et al\.|[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\-']+)"
-    r"\s*,?\s*(?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:(?:18|19|20)?\d{2}[a-z]?|[a-z]))*)*)[）)]"
+LATEX_REF_CMD = re.compile(r"\\(?:cite[a-z]*|ref|eqref|autoref|cref|label)\*?(?:\[[^\]]*\])*\{[^}]*\}")
+YEAR = r"(?:18|19|20)\d{2}[a-z]?"
+YEARS = rf"{YEAR}(?:,\s*(?:{YEAR}|[a-z]\b))*"
+SURNAME = r"(?:(?:de|van|von|der|la)\s+)*(?:[A-ZÀ-ÖØ-Þ][^\W\d_]+(?:[-’'][^\W\d_]+)*)"
+AUTHOR = rf"(?:[A-Z]\.\s*)*{SURNAME}"
+AUTHORS = rf"{AUTHOR}(?:\s+(?:(?:and|&)\s+{AUTHOR}|et\s+al\.))?"
+DISPLAY_ID = r"[Ss]?\d+(?:[a-z]|\([a-z](?:[–-][a-z])?\))?"
+DISPLAY_ITEM = (
+    rf"(?i:(?:supplementary\s+)?(?:fig(?:ure)?s?|tables?|eq(?:uation)?s?)\.?\s*|图|表|式)"
+    rf"(?:[（(]{DISPLAY_ID}[）)]|{DISPLAY_ID})(?:\s*(?:[,–-]|\band\b)\s*(?:{DISPLAY_ID}|[a-z]\b(?=\s*(?:[,;；.)）–-]|$))))*"
 )
+BARE_CITE_RE = re.compile(rf"\b({AUTHORS})(?:,\s*{YEARS}|\s*\({YEARS}\))")
+BODY_DISPLAY_RE = re.compile(rf"(?<![A-Za-z]){DISPLAY_ITEM}(?:\s*(?:[;,；]|\band\b)\s*{DISPLAY_ITEM})*(?![A-Za-z0-9])")
+NUMERIC_CITE_RE = re.compile(r"\[\s*\d+(?:\s*[,;–-]\s*\d+)*\s*\]")
+CAPTION_RE = re.compile(r"^(?:\*{1,2})?(?:Table|Fig(?:ure)?\.?)\s+S?\d+[a-z]?(?:[.:](?:\*{1,2})?(?:\s|$)|\*{1,2}(?:\s|$)|$)", re.I)
 AUTHOR_YEAR_CITE_RE = re.compile(
     r"\b([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+and\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?)"
     r"(?:\s*,|\s*[（(])\s*((?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:18|19|20)\d{2}[a-z]?)*)"
@@ -177,6 +185,14 @@ NON_AUTHOR_CAPS = {
     "sample", "core", "model", "case", "group", "year", "appendix",
     "in", "by", "from", "since", "between", "during", "after", "before",
 }
+NON_AUTHOR = "|".join(sorted(NON_AUTHOR_CAPS))
+AUTHOR_DATE = rf"(?!(?i:{NON_AUTHOR})\b)(?:{SURNAME}\s+)?{AUTHORS}\s*,?\s+{YEARS}"
+CITE_ITEM = rf"(?:{AUTHOR_DATE}|{DISPLAY_ITEM})"
+PAREN_CITE_RE = re.compile(
+    rf"[（(]\s*(?:(?:see(?: also)?|e\.g\.,?|cf\.)\s+)?"
+    rf"{CITE_ITEM}(?:\s*[;；,]\s*{CITE_ITEM})*\s*[）)]"
+)
+TABLE_NOTE_RE = re.compile(r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\^?\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：])")
 RUNIN_BOLD_LABEL_RE = re.compile(r"^\*\*([^*\n]{2,60}[:：])\*\*\s+\S")
 INLINE_BOLD_RE = re.compile(r"\*\*([^*\n]{1,80})\*\*")
 URL_TOKEN = re.compile(r"https?://\S+")
@@ -319,11 +335,7 @@ ZH_BOUNDARY_STOP = set("的了和与及或在为是对中上下前后也并将�
 # Compare fidelity-gate patterns
 NUMBER_RE = re.compile(r"(?<![A-Za-z0-9_])(?:\d+(?:,\d{3})*(?:\.\d+)?(?:[eE][+-]?\d+)?%?)")
 LATEX_CITE_KEYS_RE = re.compile(r"\\cite[a-zA-Z*]*\s*(?:\[[^\]]*\]\s*)*\{([^}]*)\}")
-DISPLAY_REF_RE = re.compile(
-    r"\b(Fig(?:ure)?\.?\s*S?\d+[a-z]?|Table\s*S?\d+|Eq(?:uation)?\.?\s*\(?\d+\)?)"
-    r"|(图\s*S?\d+[a-z]?|表\s*S?\d+|式\s*[（(]?\d+[）)]?)",
-    re.IGNORECASE,
-)
+DISPLAY_REF_RE = re.compile(rf"(?<![A-Za-z]){DISPLAY_ITEM}(?![A-Za-z0-9])")
 NEGATION_RE = re.compile(
     r"\b(?:not|no|never|neither|nor|without|cannot|can't|did not|do not|does not)\b|"
     r"(?:并非|未能|未|无|没有|不是|难以)"
@@ -502,13 +514,14 @@ PDF_KNOWN_SECTION_RE = re.compile(
     r"^(?:\d+(?:\.\d+)*\.?\s+)?"
     r"(?:Abstract|Introduction|Background|Geological\s+background|"
     r"Materials?\s+and\s+methods?|Methodology|Methods?|Experimental(?:\s+(?:procedures?|methodology|methods?))?|"
-    r"Results?(?:\s+and\s+discussion)?|Discussion(?:\s+and\s+conclusions?)?|"
+    r"Results?(?:\s+(?:and|&)\s+discussion)?|Discussion(?:\s+and\s+conclusions?)?|"
     r"Conclusions?|Summary|Acknowledgements?|Acknowledgments?|References|Bibliography|"
-    r"CRediT\b.*|Declaration\s+of\s+competing\s+interest.*|Data\s+availability|"
-    r"摘要|引言|背景|材料与方法|实验方法|方法|结果与讨论|结果|讨论|结论|致谢|参考文献)\b",
+    r"CRediT(?: authorship contribution statement)?|Declaration\s+of\s+competing\s+interests?|Data\s+availability|Figure captions|"
+    r"摘要|引言|背景|材料与方法|实验方法|方法|结果与讨论|结果|讨论|结论|致谢|参考文献)[:：.]?$",
     re.IGNORECASE,
 )
-PDF_NUMBERED_HEADING_RE = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+([A-Z\u4e00-\u9fff][^\n]{1,100})$")
+PDF_NUMBERED_HEADING_RE = re.compile(r"^([1-9]\d?(?:\.[1-9]\d?)*)\.?\s+([A-Z\u4e00-\u9fff][^\n]{1,100})$")
+PDF_LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"})
 
 
 def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: float) -> str | None:
@@ -518,14 +531,19 @@ def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: fl
     words = s.split()
     if len(words) > 18:
         return None
+    if s[0].isdigit() and not PDF_NUMBERED_HEADING_RE.fullmatch(s):
+        return None
 
     m_num = PDF_NUMBERED_HEADING_RE.match(s)
     if m_num:
         num_part, title_part = m_num.group(1), m_num.group(2).strip()
+        if re.search(r"\b(?:of|in|to|the|and|or|a|an)$", title_part, re.I):
+            return None
         if title_part.endswith(".") and not PDF_KNOWN_SECTION_RE.match(s):
             return None
-        is_subsection = "." in num_part and len(words) <= 16 and not title_part.endswith((".", ",", ";"))
-        if not (is_subsection or is_bold or max_size >= body_size * 1.04 or PDF_KNOWN_SECTION_RE.match(s)):
+        is_subsection = "." in num_part and all(len(n) == 1 for n in num_part.split(".")) and len(words) <= 12
+        numbered_title = s.startswith(num_part + ". ") and len(words) <= 9 and not re.search(r"[.;?!]", title_part)
+        if not (numbered_title or is_subsection or is_bold or max_size >= body_size * 1.04 or PDF_KNOWN_SECTION_RE.match(s)):
             return None
         # Reject single-number affiliation / numbered-list prose items
         if "." not in num_part and not PDF_KNOWN_SECTION_RE.match(s) and not (is_bold or max_size >= body_size * 1.04) and len(words) > 7:
@@ -554,7 +572,42 @@ def _join_pdf_lines(lines_text: list[str]) -> str:
             out += raw_clean
         else:
             out += " " + raw_clean
-    return out.replace("\xad", "")
+    return out.replace("\xad", "").translate(PDF_LIGATURES)
+
+
+def _pdf_table_row(text: str) -> bool:
+    cells = text.split()
+    numeric = sum(bool(re.fullmatch(r"[±<>−–-]?(?:\d+(?:\.\d+)?%?|[-–])", c)) for c in cells)
+    return numeric >= 3 and numeric >= len(cells) / 3
+
+
+def _without_pdf_table_rows(blocks: list[str]) -> list[str]:
+    """Drop compact cell runs next to a table label only when numeric rows corroborate them."""
+    kept = []
+    i = 0
+    while i < len(blocks):
+        caption = blocks[i]
+        kept.append(caption)
+        i += 1
+        if not (CAPTION_RE.match(caption) and caption.lower().startswith("table")):
+            continue
+        j = i
+        found_row = False
+        while j < len(blocks):
+            candidate = blocks[j]
+            row = _pdf_table_row(candidate)
+            # A superscript, an abbreviated cell value, or a wrapped column label
+            # may contain periods. A sentence plus a prose-length span ends the run.
+            sentence = re.search(r"[a-z]{2}[.!?](?:$|\s)|[。！？]", candidate)
+            if candidate.startswith("#") or CAPTION_RE.match(candidate) or (
+                not row and (sentence or len(candidate.split()) > 48)
+            ):
+                break
+            found_row |= row
+            j += 1
+        if found_row:
+            i = j
+    return kept
 
 
 def _order_pdf_blocks(blocks: list[dict], page_w: float) -> list[dict]:
@@ -582,19 +635,15 @@ def _order_pdf_blocks(blocks: list[dict], page_w: float) -> list[dict]:
         else:
             full.append(b)
 
-    if len(left) >= 2 and len(right) >= 2:
-        col_top = min(min(b["y0"] for b in left), min(b["y0"] for b in right))
-        top_full = sorted([b for b in full if b["y1"] <= col_top + 4.0], key=lambda b: (b["y0"], b["x0"]))
-        bot_full = sorted([b for b in full if b["y1"] > col_top + 4.0], key=lambda b: (b["y0"], b["x0"]))
-        left_sorted = sorted(left, key=lambda b: (b["y0"], b["x0"]))
-        right_sorted = sorted(right, key=lambda b: (b["y0"], b["x0"]))
-        for b in left_sorted:
-            b["col"] = "left"
-        for b in right_sorted:
-            b["col"] = "right"
-        for b in top_full + bot_full:
-            b["col"] = "full"
-        return top_full + left_sorted + right_sorted + bot_full
+    if left and right and any(a["y0"] < b["y1"] and b["y0"] < a["y1"] for a in left for b in right):
+        dividers = sorted(b["y0"] for b in full)
+        for group, col in ((left, "left"), (right, "right"), (full, "full")):
+            for b in group:
+                b["col"] = col
+        return sorted(blocks, key=lambda b: (
+            sum(y < b["y0"] for y in dividers), {"left": 0, "right": 1, "full": 2}[b["col"]],
+            b["y0"], b["x0"],
+        ))
 
     ordered = sorted(blocks, key=lambda b: (round(b["y0"], 1), round(b["x0"], 1)))
     for b in ordered:
@@ -602,7 +651,7 @@ def _order_pdf_blocks(blocks: list[dict], page_w: float) -> list[dict]:
     return ordered
 
 
-def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
+def _extract_pdf_text(path: Path) -> tuple[str, str | None, str | None]:
     """Read-only layout-aware extraction from academic PDFs (pymupdf preferred, pypdf fallback)."""
     try:
         import pymupdf  # type: ignore[import-not-found]
@@ -613,7 +662,7 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
         try:
             doc = pymupdf.open(str(path))
         except (OSError, RuntimeError, ValueError) as exc:
-            return "", f"cannot read .pdf carrier: {exc}"
+            return "", f"cannot read .pdf carrier: {exc}", "pymupdf"
 
         pages_data: list[tuple[float, float, list[dict]]] = []
         font_weights: Counter[float] = Counter()
@@ -658,7 +707,7 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
                                 continue
                         x0, y0, x1, y1 = [float(v) for v in ln["bbox"]]
                         # Skip isolated margin line numbers
-                        if re.fullmatch(r"\d{1,4}", line_txt) and (x1 < pw * 0.11 or x0 > pw * 0.89):
+                        if re.fullmatch(r"\d{1,4}", line_txt) and (x1 < pw * 0.14 or x0 > pw * 0.86):
                             continue
                         lines_out.append({
                             "text": line_txt,
@@ -681,6 +730,8 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
                         margin_freq[norm_hdr] += 1
                     page_blocks.append({"x0": bx0, "y0": by0, "x1": bx1, "y1": by1, "lines": lines_out})
                 pages_data.append((pw, ph, page_blocks))
+        except (OSError, RuntimeError, ValueError) as exc:
+            return "", f"cannot extract .pdf text: {exc}", "pymupdf"
         finally:
             doc.close()
 
@@ -728,7 +779,7 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
                 prev_ln: dict | None = None
                 for ln in lines:
                     heading = _format_pdf_heading(ln["text"], ln["size"], ln["bold"], body_size)
-                    if heading and (not para_buf or prev_ln is None or ln["y0"] - prev_ln["y0"] > med_step * 1.1):
+                    if heading:
                         if para_buf:
                             blocks_out.append(_join_pdf_lines(para_buf))
                             para_buf = []
@@ -760,6 +811,7 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
             can_merge = (
                 bool(merged)
                 and not merged[-1].startswith("#")
+                and not _pdf_table_row(s)
                 and not s.startswith("#")
                 and not caption_start_re.match(s)
                 and not re.search(r"[.!?。！？:：\"”\]]$", merged[-1])
@@ -778,52 +830,89 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
             else:
                 merged.append(s)
 
-        return "\n\n".join(merged), None
+        return "\n\n".join(_without_pdf_table_rows(merged)), None, "pymupdf"
 
     try:
         import pypdf  # type: ignore[import-not-found]
     except ImportError:
-        return "", "cannot read .pdf carrier: install 'pymupdf' or 'pypdf'"
+        return "", "cannot read .pdf carrier: install 'pymupdf' or 'pypdf'", None
 
     try:
         reader = pypdf.PdfReader(str(path))
         raw_pages = [page.extract_text() or "" for page in reader.pages]
-    except (OSError, ValueError, RuntimeError) as exc:
-        return "", f"cannot read .pdf carrier: {exc}"
-
-    raw = "\n\n".join(raw_pages)
-    raw = re.sub(r"([A-Za-z])-\n([a-z])", r"\1\2", raw)
-    blocks_fb: list[str] = []
-    for chunk in re.split(r"\n{2,}", raw):
-        lines_c = [re.sub(r"[ \t]+", " ", ln).strip() for ln in chunk.splitlines() if ln.strip()]
-        if not lines_c:
-            continue
-        for ln in lines_c:
-            hd = _format_pdf_heading(ln, 11.0, False, 10.0)
-            if hd:
-                blocks_fb.append(hd)
-            else:
-                blocks_fb.append(ln)
-    return "\n\n".join(blocks_fb), None
+    except (OSError, ValueError, RuntimeError, pypdf.errors.PdfReadError) as exc:
+        return "", f"cannot read .pdf carrier: {exc}", "pypdf"
+    return _reflow_pdf_pages(raw_pages), None, "pypdf"
 
 
-def read_text(path: Path) -> tuple[str, str | None]:
-    """Read text from supported carriers, returning (text, error_message_if_any)."""
+def _reflow_pdf_pages(pages: list[str]) -> str:
+    """Keep hard boundaries where plain extraction supplies evidence for them."""
+    page_lines = [[line.strip() for line in p.splitlines()] for p in pages]
+    edges = Counter(line for lines in page_lines for line in set(lines[:2] + lines[-2:]) if line)
+    blocks: list[str] = []
+    pending: list[str] = []
+
+    def flush():
+        if pending:
+            blocks.append(_join_pdf_lines(pending))
+            pending.clear()
+
+    for lines in page_lines:
+        widths = [len(line) for line in lines if len(line) >= 25]
+        usual_width = statistics.median(widths) if widths else 0
+        # Remove trailing review line numbers only with a run of consecutive labels.
+        labels = [re.search(r"(?:^|\s)(\d{1,4})$", line) for line in lines]
+        numbered = [int(m[1]) for m in labels if m]
+        numbered_page = sum(b == a + 1 for a, b in zip(numbered, numbered[1:])) >= max(3, len(numbered) * .6)
+        for i, line in enumerate(lines):
+            edge = i < 2 or i >= len(lines) - 2
+            if edge and (line.isdigit() or (edges[line] >= 2 and not PDF_KNOWN_SECTION_RE.fullmatch(line))):
+                continue
+            if numbered_page and labels[i]:
+                line = line[:labels[i].start()].rstrip()
+            heading = _format_pdf_heading(line, 10, False, 10)
+            paragraph_end = pending and (
+                len(pending[-1]) < usual_width * .78 or CAPTION_RE.match(pending[0])
+            ) and re.search(r"[.!?。！？]$", pending[-1]) and line[:1].isupper()
+            if _pdf_table_row(line):
+                flush()
+                blocks.append(line)
+                continue
+            if heading or not line or CAPTION_RE.match(line) or paragraph_end:
+                flush()
+                if heading:
+                    blocks.append(heading)
+                    continue
+            if line:
+                pending.append(line)
+    flush()
+    return "\n\n".join(_without_pdf_table_rows(blocks))
+
+
+def _read_carrier(path: Path) -> tuple[str, str | None, str | None]:
     suffix = path.suffix.lower()
     if suffix in WORD_EXTENSIONS:
-        return _extract_docx_text(path)
+        return (*_extract_docx_text(path), "docx")
     if suffix in PDF_EXTENSIONS:
         return _extract_pdf_text(path)
     if suffix in UNSUPPORTED_CARRIER_EXTENSIONS:
         return "", (
             f"unsupported binary/external carrier '{suffix}'; "
             "convert or export to .docx, .md, .tex, or .txt to scan"
-        )
-    data = path.read_bytes()
+        ), None
     try:
-        return data.decode("utf-8-sig"), None
+        data = path.read_bytes()
+    except OSError as exc:
+        return "", str(exc), None
+    try:
+        return data.decode("utf-8-sig"), None, "text"
     except UnicodeDecodeError:
-        return data.decode("utf-8-sig", errors="replace"), "encoding: file is not valid UTF-8"
+        return data.decode("utf-8-sig", errors="replace"), "encoding: file is not valid UTF-8", "text"
+
+
+def read_text(path: Path) -> tuple[str, str | None]:
+    text, err, _ = _read_carrier(path)
+    return text, err
 
 
 def add_line_finding(
@@ -842,11 +931,10 @@ def _blank_preserving_newlines(match: re.Match[str]) -> str:
     return "".join("\n" if ch == "\n" else " " for ch in match.group(0))
 
 
-def _dummy_token(match: re.Match[str]) -> str:
-    text = match.group(0)
-    if len(text) <= 4:
-        return " " * len(text)
-    return "REF" + " " * (len(text) - 3)
+def _mask_bare_citation(match: re.Match[str]) -> str:
+    if match[1].lower() in NON_AUTHOR_CAPS:
+        return match[0]
+    return _blank_preserving_newlines(match)
 
 
 def mask_code_and_math(text: str, is_tex: bool = False) -> str:
@@ -887,9 +975,18 @@ def mask_prose(text: str, mask_headings_and_quotes: bool = False, is_tex: bool =
         masked = LATEX_TABLE_BIB_ENV.sub(_blank_preserving_newlines, masked)
 
     lines = masked.splitlines(keepends=True)
+    table_rows = set()
+    for i, line in enumerate(lines):
+        if "|" in line and re.fullmatch(r"\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*", line):
+            if i and "|" in lines[i - 1]:
+                table_rows.add(i - 1)
+            j = i
+            while j < len(lines) and "|" in lines[j]:
+                table_rows.add(j)
+                j += 1
     for idx, line in enumerate(lines):
         stripped = line.lstrip()
-        is_non_prose_line = stripped.startswith("|") or stripped.startswith("<!--")
+        is_non_prose_line = idx in table_rows or stripped.startswith(("|", "<!--"))
         if mask_headings_and_quotes and not is_non_prose_line:
             is_non_prose_line = (
                 stripped.startswith("#")
@@ -902,11 +999,12 @@ def mask_prose(text: str, mask_headings_and_quotes: bool = False, is_tex: bool =
             ):
                 is_non_prose_line = True
         if is_non_prose_line:
-            lines[idx] = "".join("\n" if ch in ("\r", "\n") else " " for ch in line)
+            lines[idx] = re.sub(r"[^\r\n]", " ", line)
     masked = "".join(lines)
 
-    masked = LATEX_REF_CMD.sub(_dummy_token, masked)
-    masked = PAREN_CITE_RE.sub(_dummy_token, masked)
+    for pattern in (LATEX_REF_CMD, PAREN_CITE_RE, NUMERIC_CITE_RE, BODY_DISPLAY_RE):
+        masked = pattern.sub(_blank_preserving_newlines, masked)
+    masked = BARE_CITE_RE.sub(_mask_bare_citation, masked)
     return masked
 
 
@@ -929,13 +1027,13 @@ def split_sections(lines: list[str]) -> tuple[int, int]:
     for i, line in enumerate(lines):
         stripped = line.strip()
         if ref_idx == len(lines) and (
-            re.match(r"^##\s+(?:References|参考文献)\b", stripped, re.IGNORECASE)
+            re.match(r"^#{1,6}\s+(?:\d+[.)]?\s+)?(?:References|Bibliography|参考文献)\s*$", stripped, re.IGNORECASE)
             or re.match(r"^\\(?:section|chapter)\*?\{(?:References|Bibliography|参考文献)\}", stripped, re.IGNORECASE)
             or re.match(r"^\\begin\{thebibliography\}", stripped)
         ):
             ref_idx = i
         if cap_idx == len(lines) and re.match(
-            r"^##\s+(?:FIGURE CAPTIONS|Figure Captions|图题)\b", stripped, re.IGNORECASE
+            r"^#{1,6}\s+(?:FIGURE CAPTIONS|图题)\s*$", stripped, re.IGNORECASE
         ):
             cap_idx = i
     return ref_idx, cap_idx
@@ -974,7 +1072,8 @@ def _is_header_or_meta_line(line: str) -> bool:
         )
         or "Corresponding author" in stripped
         or "通讯作者" in stripped
-        or bool(re.match(r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：])", stripped))
+        or bool(CAPTION_RE.match(stripped.rstrip()))
+        or bool(TABLE_NOTE_RE.match(stripped))
     )
 
 
@@ -1035,11 +1134,17 @@ def _mask_non_prose_sections(
             if raw_lines[idx].strip().startswith("## "):
                 cap_end = idx
                 break
+    in_caption = False
     for idx in range(len(lines)):
+        raw_line = raw_lines[idx].strip()
+        if CAPTION_RE.match(raw_line) or TABLE_NOTE_RE.match(raw_line):
+            in_caption = True
+        elif not raw_line or raw_line.startswith(("#", "|")) or not lines[idx].strip():
+            in_caption = False
         in_cap = cap_idx is not None and (cap_idx <= idx < cap_end)
         is_meta = _is_header_or_meta_line(raw_lines[idx]) if idx < len(raw_lines) else False
-        if idx in decl_indices or (ref_idx <= idx < ref_end) or in_cap or is_meta:
-            lines[idx] = "".join("\n" if ch in ("\r", "\n") else " " for ch in lines[idx])
+        if idx in decl_indices or (ref_idx <= idx < ref_end) or in_cap or is_meta or in_caption:
+            lines[idx] = re.sub(r"[^\r\n]", " ", lines[idx])
     return "".join(lines)
 
 
@@ -1051,7 +1156,7 @@ def is_standard_en_paren(
         return True
     if allowed_parens and c in allowed_parens:
         return True
-    if c == "REF" or re.search(r"\b(?:18|19|20)\d{2}[a-z]?\b", c):
+    if PAREN_CITE_RE.fullmatch(f"({c})") or re.fullmatch(YEARS, c):
         return True
     if re.match(
         r"^(?:Figs?\.|Figures?|Tables?|Supplementary\s+Tables?|Supplementary\s+Figs?\.?|Eqs?\.|Equations?|Sections?|Appendix)(?=\s|~|$)",
@@ -1083,7 +1188,7 @@ def is_standard_zh_paren(
         return True
     if allowed_parens and c in allowed_parens:
         return True
-    if c == "REF" or re.search(r"\b(?:18|19|20)\d{2}[a-z]?\b", c):
+    if PAREN_CITE_RE.fullmatch(f"({c})") or re.fullmatch(YEARS, c):
         return True
     if re.match(r"^(?:图|表|附表|附图|式|第)\s*[A-Za-z0-9]", c):
         return True
@@ -1624,6 +1729,7 @@ def _split_paragraphs_with_offsets(masked: str) -> list[tuple[int, str]]:
 
 def _split_sentences(para: str) -> list[str]:
     protected = ABBREV_DOT.sub(lambda m: m.group(0).replace(".", "<DOT>"), para)
+    protected = re.sub(r"\b(?:[A-Z]\.\s*)+(?=[A-Z][a-z])", lambda m: m[0].replace(".", "<DOT>"), protected)
     protected = re.sub(r"(?<=\d)\.(?=\d)", "<DOT>", protected)
     parts = SENT_SPLIT.split(protected.strip())
     sentences: list[str] = []
@@ -1635,8 +1741,11 @@ def _split_sentences(para: str) -> list[str]:
     return sentences
 
 
+EN_WORD = re.compile(r"[A-Za-z]+(?:[-'][A-Za-z]+)*")
+
+
 def _prose_scale(masked: str) -> tuple[int, int]:
-    en_words = len(re.findall(r"[A-Za-z][A-Za-z\-']+", masked))
+    en_words = len(EN_WORD.findall(masked))
     zh_chars = len(re.findall(r"[\u4e00-\u9fff]", masked))
     return en_words, zh_chars
 
@@ -1670,20 +1779,22 @@ def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -
                 cmd, raw_title = m.group(1), m.group(2).strip()
                 level = 1 + cmd.count("sub")
                 title_plain = _strip_section_number(raw_title).lower()
-                if q in raw_title.lower() or q in title_plain:
+                if active_level is not None and level <= active_level:
+                    active_level = None
+                if active_level is None and q in title_plain:
                     active_level = level
                     matched.append(raw_title)
                     collected.append(line)
                     continue
-                if active_level is not None and level <= active_level:
-                    active_level = None
             if active_level is not None:
                 collected.append(line)
         return "\n".join(collected), matched
 
     md_head_re = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
     for line in lines:
-        m = md_head_re.match(line)
+        stripped = line.strip()
+        heading = stripped if stripped.startswith("#") else _format_pdf_heading(stripped, 10, False, 10)
+        m = md_head_re.match(heading or "")
         if m:
             level = len(m.group(1))
             raw_title = m.group(2).strip()
@@ -1691,40 +1802,13 @@ def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -
             is_back_matter = title_plain in {"references", "参考文献", "figure captions", "图题"} or _is_declaration_heading(line.strip())
             if active_level is not None and (level <= active_level or is_back_matter):
                 active_level = None
-            if not is_back_matter and (q in raw_title.lower() or q in title_plain):
+            if active_level is None and not is_back_matter and q in title_plain:
                 active_level = level
                 matched.append(raw_title)
-                collected.append(line)
+                collected.append(heading)
                 continue
         if active_level is not None:
-            collected.append(line)
-
-    if matched:
-        return "\n".join(collected), matched
-
-    plain_head_re = re.compile(
-        r"^\s*(?:(?:\d+(?:\.\d+)*)[.\s]+)?(Abstract|Introduction|Methods?|Materials and Methods|Results|Discussion|Conclusions?|Summary|引言|材料与方法|方法|结果|讨论|结论|摘要)\s*[:：]?\s*$",
-        re.IGNORECASE,
-    )
-    in_plain = False
-    for line in lines:
-        stripped = line.strip()
-        if re.match(r"^\s*(?:References|参考文献|Figure Captions|图题|CRediT|Acknowledgements?)\b", stripped, re.IGNORECASE):
-            in_plain = False
-            continue
-        m_plain = plain_head_re.match(line)
-        if m_plain:
-            raw_title = stripped.rstrip(":：")
-            title_plain = _strip_section_number(raw_title).lower()
-            if q in raw_title.lower() or q in title_plain:
-                in_plain = True
-                matched.append(raw_title)
-                collected.append(line)
-                continue
-            if in_plain:
-                in_plain = False
-        if in_plain:
-            collected.append(line)
+            collected.append(heading if m else line)
 
     return "\n".join(collected), matched
 
@@ -1768,10 +1852,7 @@ def _strip_standard_parens(para: str, cjk_doc: bool, allowed_parens: set[str] | 
     """Blank out standard parentheticals (display/stat/cite) before counting prose semicolons."""
     def _repl(match: re.Match[str]) -> str:
         inner = match.group(1).strip()
-        if is_standard_paren(inner, para, cjk_doc, allowed_parens) or re.search(
-            r"\b(?:Figs?\.|Figures?|Tables?|Supplementary\s+(?:Tables?|Figs?\.?)|Eqs?\.|Equations?)\b",
-            inner,
-        ):
+        if is_standard_paren(inner, para, cjk_doc, allowed_parens):
             return " " * len(match.group(0))
         return match.group(0)
     return PAREN_ZH.sub(_repl, para)
@@ -1806,7 +1887,7 @@ def compute_prose_profile(
             if cjk_doc:
                 slen = len(re.findall(r"[\u4e00-\u9fff]", sent))
             else:
-                slen = len(re.findall(r"[A-Za-z][A-Za-z\-']+", sent))
+                slen = len(EN_WORD.findall(sent))
             if slen > 0:
                 sent_lengths.append(slen)
                 valid_in_para += 1
@@ -1863,6 +1944,16 @@ def compute_prose_profile(
     sorted_lens = sorted(sent_lengths)
     mean_len = round(statistics.mean(sent_lengths), 2) if sent_lengths else 0.0
     stdev_len = round(statistics.stdev(sent_lengths), 2) if len(sent_lengths) >= 2 else 0.0
+    paragraph_issue = None
+    if sents_per_para and (statistics.median(sents_per_para) >= 12 or
+                           (len(sents_per_para) <= 3 and unit_scale >= 350 * len(sents_per_para))):
+        paragraph_issue = "few breaks between long runs of sentences"
+    elif len(paragraphs) >= 5 and sum(
+        not re.search(r'[.!?。！？]["”)]?\s*$', para) for _, para in paragraphs
+    ) >= .6 * len(paragraphs):
+        paragraph_issue = "frequent fragments without sentence endings"
+    if not sents_per_para:
+        paragraph_issue = "no body sentences"
 
     return {
         "language": "zh" if cjk_doc else "en",
@@ -1879,7 +1970,8 @@ def compute_prose_profile(
             "p75": _percentile(sorted_lens, 0.75),
             "max": sorted_lens[-1] if sorted_lens else 0,
         },
-        "mean_sents_per_para": round(statistics.mean(sents_per_para), 2) if sents_per_para else 0.0,
+        "paragraph_issue": paragraph_issue,
+        "mean_sents_per_para": None if paragraph_issue else round(statistics.mean(sents_per_para), 2),
         "counts": {
             "dashes": dash_count,
             "parens": paren_count,
@@ -1907,66 +1999,71 @@ def compute_prose_profile(
     }
 
 
+def _profile_source(
+    path: Path, section: str | None, allowed_parens: set[str] | None = None
+) -> tuple[dict, str, dict | None]:
+    source = {"path": str(path), "backend": None, "matched_headings": [], "section": section}
+    if not path.is_file():
+        source["reason"] = "directory contains no supported references" if path.is_dir() else "file not found"
+        return source, "", None
+    text, error, source["backend"] = _read_carrier(path)
+    if error or not text.strip():
+        source["reason"] = error or "no extractable text"
+        return source, "", None
+    is_tex = path.suffix.lower() == ".tex"
+    if path.suffix.lower() == ".txt":
+        text = "\n".join(_format_pdf_heading(line, 10, False, 10) or line for line in text.splitlines())
+    if section:
+        text, source["matched_headings"] = _extract_section_text(text, section, is_tex)
+        if not source["matched_headings"]:
+            source["reason"] = f"no section matching {section!r}"
+            return source, "", None
+    masked, cjk = _mask_for_style(text, is_tex)
+    profile = compute_prose_profile(masked, cjk, is_tex, allowed_parens)
+    if not profile["sentences"]:
+        source["reason"] = "no prose after masking"
+        return source, "", None
+    if source["backend"] == "pypdf":
+        profile["paragraph_issue"] = "pypdf plain text lacks verified paragraph geometry"
+        profile["mean_sents_per_para"] = None
+    for key in ("en_words", "zh_chars", "paragraphs", "sentences", "paragraph_issue"):
+        source[key] = profile[key]
+    return source, masked, profile
+
+
 def build_ref_baseline(
     ref_inputs: list[str],
     section_query: str | None = None,
     allowed_parens: set[str] | None = None,
-) -> dict[str, object] | None:
+) -> dict:
     """Compute normalized per-1000-unit rates and prose profile across reference texts."""
-    ref_paths = iter_paths(ref_inputs, include_pdf=True)
-    if not ref_paths:
-        return None
+    ref_paths = set()
+    for value in ref_inputs:
+        ref_paths.update(iter_paths([value], include_pdf=True) or [Path(value)])
     total_en = 0
     total_zh = 0
     counts: Counter[str] = Counter()
     masked_chunks: list[str] = []
     sources: list[dict[str, object]] = []
-    skipped_sources: list[dict[str, str]] = []
+    skipped_sources: list[dict] = []
     tex_chunks = 0
 
-    for rpath in ref_paths:
-        text, err = read_text(rpath)
-        if not text:
-            skipped_sources.append({"path": str(rpath), "reason": err or "empty text"})
+    for rpath in sorted(ref_paths):
+        source, masked, source_profile = _profile_source(rpath, section_query, allowed_parens)
+        if source_profile is None:
+            skipped_sources.append(source)
             continue
         is_tex = rpath.suffix.lower() == ".tex"
-        matched_headings: list[str] = []
-        if section_query:
-            text, matched_headings = _extract_section_text(text, section_query, is_tex=is_tex)
-            if not text.strip():
-                skipped_sources.append({
-                    "path": str(rpath),
-                    "reason": f"no section matching {section_query!r}",
-                })
-                continue
-        masked, _ = _mask_for_style(text, is_tex=is_tex)
-        if not masked.strip():
-            skipped_sources.append({"path": str(rpath), "reason": "no prose after masking"})
-            continue
         masked_chunks.append(masked)
         if is_tex:
             tex_chunks += 1
-        en_w, zh_c = _prose_scale(masked)
-        total_en += en_w
-        total_zh += zh_c
-        sources.append({
-            "path": str(rpath),
-            "matched_headings": matched_headings,
-            "en_words": en_w,
-            "zh_chars": zh_c,
-        })
-        lower = masked.lower()
-        for label, pat in EN_TIER2_STYLE:
-            counts[f"tier2:{label}"] += len(re.findall(pat, lower))
-        for label, pat in ZH_TIER2_STYLE:
-            counts[f"tier2:{label}"] += len(re.findall(pat, masked))
-        for conn in STOCK_CONNECTORS:
-            counts[f"conn:{conn}"] += len(re.findall(rf"\b{re.escape(conn)}\b", lower))
-        for conn in ZH_CONNECTORS:
-            counts[f"conn:{conn}"] += len(re.findall(re.escape(conn), masked))
-
-    if not masked_chunks:
-        return None
+        total_en += source["en_words"]
+        total_zh += source["zh_chars"]
+        sources.append(source)
+        for name, count in source_profile["markers"]["tier2"].items():
+            counts[f"tier2:{name}"] += count
+        for name, count in source_profile["markers"]["connectors"].items():
+            counts[f"conn:{name}"] += count
 
     combined_masked = "\n\n".join(masked_chunks)
     profile = compute_prose_profile(
@@ -1974,11 +2071,16 @@ def build_ref_baseline(
         cjk_doc=is_cjk_dominant(combined_masked),
         is_tex=(tex_chunks == len(masked_chunks)),
         allowed_parens=allowed_parens,
-    )
+    ) if masked_chunks else None
+    if profile and any(src["paragraph_issue"] for src in sources):
+        profile["mean_sents_per_para"] = None
+        profile["paragraph_issue"] = "unreliable boundaries in reference source(s)"
     return {
         "en_words": total_en,
         "zh_chars": total_zh,
         "counts": counts,
+        "requested_count": len(ref_paths),
+        "success_count": len(sources),
         "section_query": section_query,
         "sources": sources,
         "skipped_sources": skipped_sources,
@@ -2005,6 +2107,8 @@ def run_style_audit(
 ) -> list[Finding]:
     """Advisory scan for AI-style structural signals on masked prose."""
     findings: list[Finding] = []
+    if ref_baseline is not None and ref_baseline.get("success_count") == 0:
+        ref_baseline = None
     ignored = {t.strip().lower() for t in (ignore_terms or []) if t.strip()}
     paragraphs = _split_paragraphs_with_offsets(masked)
     dash_pat = TEX_DASH_RUN if is_tex else DASH_RUN
@@ -2565,8 +2669,8 @@ def run_compare(
     before_is_tex: bool = False,
     after_is_tex: bool = False,
 ) -> dict:
-    b_prose = mask_prose(before_text, mask_headings_and_quotes=True, is_tex=before_is_tex)
-    a_prose = mask_prose(after_text, mask_headings_and_quotes=True, is_tex=after_is_tex)
+    b_prose, _ = _mask_for_style(before_text, is_tex=before_is_tex)
+    a_prose, _ = _mask_for_style(after_text, is_tex=after_is_tex)
 
     num_missing, num_added = _counter_diff(_extract_numbers(before_text), _extract_numbers(after_text))
     cite_missing, cite_added = _counter_diff(_extract_citations(before_text), _extract_citations(after_text))
@@ -2627,24 +2731,24 @@ def run_compare(
 
     candidate_rules: list[str] = []
     if b_dashes >= 2 and a_dashes == 0:
-        candidate_rules.append("Author removed all em/double dashes -> consider `no_em_dash: true` or prose clauses.")
+        candidate_rules.append("The revision removed all em/double dashes. Confirm scope before adopting `no_em_dash: true`.")
     elif b_dashes - a_dashes >= 2:
-        candidate_rules.append(f"Author cut dashes ({b_dashes} -> {a_dashes}) -> keep dashes sparse.")
+        candidate_rules.append(f"The revision cut dashes ({b_dashes} -> {a_dashes}).")
     if b_parens - a_parens >= 2:
-        candidate_rules.append(f"Author unpacked substantive parentheticals ({b_parens} -> {a_parens}) -> weave details into main clauses.")
+        candidate_rules.append(f"The revision reduced substantive parentheticals ({b_parens} -> {a_parens}).")
     if conn_removed:
         removed_list = ", ".join(f"{k} (-{v})" for k, v in conn_removed.items())
-        candidate_rules.append(f"Author pruned stock connectors: {removed_list}.")
+        candidate_rules.append(f"The revision pruned stock connectors: {removed_list}.")
     if tier_removed:
         removed_t = ", ".join(f"{k} (-{v})" for k, v in tier_removed.items())
-        candidate_rules.append(f"Author removed elevated/AI-leaning terms: {removed_t} -> consider adding to project `forbid`/`watch`.")
+        candidate_rules.append(f"The revision removed marked terms: {removed_t}.")
     if assertive_delta["delta"] < 0 and hedge_delta["delta"] >= 0:
-        candidate_rules.append("Author softened assertive verbs toward hedged evidence framing.")
+        candidate_rules.append("The revision softened assertive verbs.")
     if b_prof["sentences"] >= 3 and a_prof["sentences"] >= 3 and b_sent_mean > 0:
         rel_shift = (a_sent_mean - b_sent_mean) / b_sent_mean
         if abs(rel_shift) >= 0.20:
             direction = "shorter" if rel_shift < 0 else "longer"
-            candidate_rules.append(f"Author shifted toward {direction} sentences (mean {b_sent_mean:.1f} -> {a_sent_mean:.1f}).")
+            candidate_rules.append(f"The revision shifted toward {direction} sentences (mean {b_sent_mean:.1f} -> {a_sent_mean:.1f}).")
 
     style_deltas = {
         "sentence_mean": {"before": b_sent_mean, "after": a_sent_mean, "delta": round(a_sent_mean - b_sent_mean, 2)},
@@ -2701,7 +2805,7 @@ def format_compare_markdown(report: dict, before_name: str, after_name: str) -> 
     candidate_rules = report.get("style_deltas", {}).get("candidate_rules", [])
     if candidate_rules:
         lines.append("")
-        lines.append("Style & Preference Deltas (candidates for STYLE-PROFILE / .manuscript_lint.json):")
+        lines.append("Style & Preference Deltas (revision observations; future use requires author confirmation):")
         for rule in candidate_rules:
             lines.append(f"- [LEARN] {rule}")
     return "\n".join(lines)
@@ -2740,22 +2844,18 @@ def build_style_profile_report(
 
     effective_role = target_role or ("content-only" if target_path is not None else "unset")
     target_profile: dict | None = None
-    target_headings: list[str] = []
+    target_info = None
+    blocked = None if baseline["profile"] else "no usable benchmark prose for the requested scope"
     contrastive_deltas: list[dict[str, object]] = []
 
     if target_path is not None:
-        t_text, t_err = read_text(target_path)
-        if t_err and not t_text:
-            raise ValueError(t_err)
-        t_tex = target_path.suffix.lower() == ".tex"
         effective_sec = target_section if target_section is not None else section_query
-        if effective_sec:
-            extracted, target_headings = _extract_section_text(t_text, effective_sec, is_tex=t_tex)
-            if extracted.strip():
-                t_text = extracted
-        t_masked, t_cjk = _mask_for_style(t_text, is_tex=t_tex)
-        target_profile = compute_prose_profile(t_masked, cjk_doc=t_cjk, is_tex=t_tex)
+        target_info, _, target_profile = _profile_source(target_path, effective_sec)
+        target_info.update(role=effective_role, profile=target_profile)
+        if target_info.get("reason"):
+            blocked = target_info["reason"]
 
+    if target_profile and not blocked:
         ref_prof: dict = baseline["profile"]  # type: ignore[assignment]
         metrics_to_compare = [
             ("Sentence length mean", ref_prof["sentence_length"]["mean"], target_profile["sentence_length"]["mean"]),
@@ -2768,6 +2868,8 @@ def build_style_profile_report(
             ("Reporting verbs / 1k", ref_prof["rates_per_1k"]["reporting_verbs"], target_profile["rates_per_1k"]["reporting_verbs"]),
         ]
         for label, r_val, t_val in metrics_to_compare:
+            if r_val is None or t_val is None:
+                continue
             contrastive_deltas.append({
                 "metric": label,
                 "benchmark": r_val,
@@ -2779,22 +2881,19 @@ def build_style_profile_report(
         "mode": "profile",
         "section_query": section_query,
         "draft_style_role": effective_role,
+        "requested_count": baseline["requested_count"],
+        "success_count": baseline["success_count"],
+        "comparison_blocked": blocked,
         "sources": baseline["sources"],
         "skipped_sources": baseline.get("skipped_sources", []),
         "profile": baseline["profile"],
-        "target": {
-            "path": str(target_path),
-            "role": effective_role,
-            "matched_headings": target_headings,
-            "profile": target_profile,
-        } if target_path is not None else None,
+        "target": target_info,
         "contrastive_deltas": contrastive_deltas,
     }
 
 
 def format_style_profile_markdown(report: dict) -> str:
     prof: dict = report["profile"]
-    unit_lbl = "chars" if prof["language"] == "zh" else "words"
     sec_label = report.get("section_query") or "All body prose"
     role_val = report.get("draft_style_role", "unset")
     role_note = {
@@ -2809,14 +2908,32 @@ def format_style_profile_markdown(report: dict) -> str:
         "## 1. Benchmark Sources",
         f"- Section scope: `{sec_label}`",
         f"- Draft style role: {role_note}",
-        f"- Corpus scale: {prof['unit_scale']} {unit_lbl}, {prof['paragraphs']} paragraphs, {prof['sentences']} sentences",
+        f"- References used: {report['success_count']} / {report['requested_count']} requested",
     ]
     for src in report.get("sources", []):
         hd = ", ".join(src["matched_headings"]) if src["matched_headings"] else "full body"
-        lines.append(f"- `{src['path']}` ({hd})")
+        lines.append(f"- `{src['path']}` ({src['backend']}, {hd})")
+        if src["paragraph_issue"]:
+            lines.append(f"  - Paragraph boundaries uncertain: {src['paragraph_issue']}")
     for sk in report.get("skipped_sources", []):
-        lines.append(f"- Skipped `{sk['path']}` ({sk['reason']})")
+        hd = ", ".join(sk["matched_headings"]) or "—"
+        lines.append(f"- Skipped `{sk['path']}` ({sk['backend'] or 'no backend'}, headings: {hd}, {sk['reason']})")
 
+    if report["target"]:
+        target = report["target"]
+        scope = ", ".join(target["matched_headings"]) or target["section"] or "full body"
+        lines.append(f"- Target `{target['path']}` ({target['backend'] or 'no backend'}, {scope})")
+        if target.get("paragraph_issue"):
+            lines.append(f"  - Sentences per paragraph unavailable: {target['paragraph_issue']}")
+    if report["comparison_blocked"]:
+        lines.append(f"- Comparison blocked: {report['comparison_blocked']}")
+    if prof is None:
+        return "\n".join(lines)
+
+    unit_lbl = "chars" if prof["language"] == "zh" else "words"
+    lines.append(f"- Corpus scale: {prof['unit_scale']} {unit_lbl}, {prof['sentences']} sentences")
+    para_mean = prof["mean_sents_per_para"]
+    para_label = f"{para_mean:.1f}" if para_mean is not None else f"Unavailable ({prof['paragraph_issue']})"
     sl = prof["sentence_length"]
     rates = prof["rates_per_1k"]
     lines.extend([
@@ -2826,7 +2943,7 @@ def format_style_profile_markdown(report: dict) -> str:
         "| --- | ---: |",
         f"| Sentence length ({unit_lbl}, mean ± SD) | {sl['mean']:.1f} ± {sl['stdev']:.1f} |",
         f"| Sentence length (p25 / p75 / max) | {sl['p25']:.1f} / {sl['p75']:.1f} / {sl['max']} |",
-        f"| Sentences per paragraph (mean) | {prof['mean_sents_per_para']:.1f} |",
+        f"| Sentences per paragraph (mean) | {para_label} |",
         f"| Substantive parens / 1k {unit_lbl} | {rates['parens']:.2f} |",
         f"| Dashes / 1k {unit_lbl} | {rates['dashes']:.2f} |",
         f"| Semicolons / 1k {unit_lbl} | {rates['semicolons']:.2f} |",
@@ -2869,12 +2986,15 @@ def format_style_profile_markdown(report: dict) -> str:
         "- **Hedging & causal calibration**: <!-- Conditions under which stronger vs. hedged verbs appear -->",
         "- **Paragraph closure**: <!-- Local synthesis, boundary, or transition to the next question -->",
         "",
-        "## 6. Contrastive Deltas & Anti-Patterns",
-        "- **Avoid**: <!-- e.g., broad framing openers, dense parenthetical explanations, stock connector clustering -->",
-        "- **Prefer**: <!-- e.g., direct observation-first openings, inline qualification -->",
+        "## 6. Function-paired comparison",
+        "Pair passages that perform the same argumentative task. Record locations and reasoning in your own words.",
+        "| Shared function | Benchmark passage | Draft passage | Split or keep together, and why |",
+        "| --- | --- | --- | --- |",
+        "| | | | |",
+        "Split where a change of evidence or scope needs a separate inference. Keep both sides of a comparison together when they share a condition or denominator.",
         "",
-        "## 7. Author Revision Preferences (from compare diffs)",
-        "- <!-- Confirmed preferences distilled from author edits and .manuscript_lint.json -->",
+        "## 7. Revision provenance and author preferences",
+        "Record AI-assisted or unknown-origin diffs as local observations. For a durable preference, record the author's own edit or explicit confirmation, scope, and confirmation of future use.",
     ])
     return "\n".join(lines)
 
@@ -2922,7 +3042,7 @@ def _main_profile(argv: list[str]) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(rendered_md)
-    return 0
+    return int(bool(report["comparison_blocked"]))
 
 
 def _main_compare(argv: list[str]) -> int:
@@ -3055,12 +3175,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(
             json.dumps(
-                {"metrics": all_metrics, "findings": [asdict(item) for item in all_findings]},
+                {"metrics": all_metrics, "findings": [asdict(item) for item in all_findings],
+                 **({"ref_baseline": ref_baseline} if ref_baseline is not None else {})},
                 ensure_ascii=False,
                 indent=2,
             )
         )
     else:
+        if ref_baseline is not None:
+            print(f"References used: {ref_baseline['success_count']} / {ref_baseline['requested_count']} requested")
+            for source in ref_baseline["sources"] + ref_baseline["skipped_sources"]:
+                detail = source.get("reason") or ", ".join(source["matched_headings"]) or "full body"
+                print(f"  {source['path']} ({source['backend'] or 'no backend'}): {detail}")
+            if not ref_baseline["sources"]:
+                print("Reference comparison blocked: no usable reference prose")
         for item in all_findings:
             print(f"[{item.severity.upper()}] {item.path}:{item.line}:{item.column}: {item.kind}: {item.detail}")
         for m in all_metrics:
