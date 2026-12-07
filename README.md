@@ -21,7 +21,7 @@
 | **1. 普通润色 / 中英互译，同时防 AI 乱加花活** | `帮我润色这段话，不要用长破折号、正文加粗和括号堆数据，保留原有科学结论和引用。` | 默认基线自动防浮夸、禁默认 `—`/装饰性加粗、数据融入主句 |
 | **2. 只查 AI 味儿与跨段套话（不改正文）** | `只做一次 AI 味与句式重复扫描，列出具体位置和原因，先别改写我的正文。` | `manuscript_lint.py --style-audit`（查破折号/括号扎堆、句尾分词、跨段重复） |
 | **3. 改完长文后，核对有没有顺手改丢数字或引文** | `对比修改前后的两份文件，检查有没有漏掉任何数字、参考文献或图表引用。` | `manuscript_lint.py compare`（跨 `.md`/`.tex`/`.docx` 硬核对数字、引文、图号） |
-| **4. 拿 1–2 篇目标期刊实刊原文对齐写法** | `先分析这几篇目标期刊范文 Discussion 的句长、连接词密度和论证节奏，生成一份 STYLE-PROFILE.md，再按这个基线润色我的 Discussion。` | `profile` / `--ref --ref-section` 实刊基线档案与多维对照（只学节奏、密度与表达习惯，绝不抄范文事实与结论） |
+| **4. 拿 1–2 篇目标期刊实刊原文对齐写法** | `先分析这几篇目标期刊范文 Discussion 的句长、连接词密度和论证节奏，生成一份 STYLE-PROFILE.md；当前初稿是 AI 写的，只保留数据和术语、不学初稿语体，按范文基线重写。` | `profile`（支持 `--target-role content-only / anchor` 显式区分初稿仅作底稿还是风格锚点）与 `--ref --ref-section` 多维对照 |
 | **5. 给当前论文项目配一套专属机械体检门槛** | `按目标期刊要求，帮我在当前项目生成一份 .manuscript_lint.json 体检配置。` | 自定义摘要字数上限、禁长破折号、禁 `~`、严格防括号或项目禁词 |
 
 ## 怎么开始
@@ -218,8 +218,8 @@ python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `
   --ref references_selected/ --ref-section Discussion `
   --ignore robust
 
-# 4) 提取可复用受控风格档案（支持按章节提取 + 与自己初稿正反对照）
-python scripts/manuscript_lint.py profile references_selected/ --section Discussion --target manuscript.md --out STYLE-PROFILE.md
+# 4) 提取可复用受控风格档案（支持按章节提取 + 与自己初稿正反对照；可用 --target-role 显式声明初稿仅作待清洗内容底稿 content-only，还是保留其语体作 anchor）
+python scripts/manuscript_lint.py profile references_selected/ --section Discussion --target manuscript.md --target-role content-only --out STYLE-PROFILE.md
 
 # 5) 改后保真门控与改稿偏好提取（大段重写后默认随同运行；支持跨载体，例如 .docx 与 .md 互比；硬核对数字、引文、图表号，软提示否定/方向/情态偏移与候选写作偏好）
 python scripts/manuscript_lint.py compare before.docx after.docx

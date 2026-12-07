@@ -153,11 +153,17 @@ analysis require an explicit request.
 
 ## Select sources and preserve the carrier
 
-The author's explicit style choice controls. Otherwise use surrounding approved
-prose for continuity, and neutral field-appropriate prose when no manuscript
-style basis exists. Older drafts supply terminology and study context;
-expression comes from them only when requested. Ask about an older draft's
-expression role only if that unresolved choice materially changes the result.
+The author's explicit style choice controls. Surrounding prose acts as the
+style anchor only when it reflects the author's approved voice—never assume an
+AI-generated or rough first draft is a style benchmark. Offer the author an
+explicit choice whenever the draft's style status is unsettled and would
+materially affect substantive rewriting or reference alignment: (a) treat the
+current draft as **content-only** (keep its facts and terminology, replace its
+expression with selected references or neutral field-appropriate prose), or
+(b) treat the current draft as the **style anchor** (preserve its existing
+voice and cadence). Older drafts supply terminology and study context;
+expression comes from them only when requested. Ask about a draft's expression
+role only if that unresolved choice materially changes the result.
 Load [style-source-contract.md](references/style-source-contract.md) for new
 drafting, substantive rewriting, style coordination, or a designated style
 sample; it owns the source-priority matrix and disclosure rules.

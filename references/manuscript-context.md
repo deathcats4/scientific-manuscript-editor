@@ -110,6 +110,7 @@ The context has seven parts:
 - Study object:
 - Current manuscript scope:
 - Intended reader or venue constraint:
+- Draft style role: <!-- approved-anchor (preserve draft voice) | content-only (AI/rough draft; use STYLE-PROFILE.md or neutral prose) -->
 
 ## Canonical terminology
 | Concept | Preferred term | Allowed variant | Do not merge with | Status/source |

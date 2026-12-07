@@ -25,8 +25,11 @@ are:
    load-bearing gap.
 5. **Source role and authorization** — whether a supplied paper is being used
    for facts, citation support, terminology, reasoning, comparison, or style;
-   ask about its role only when unrecoverable and consequential. Request new
-   literature retrieval only when needed and not already authorized.
+   and, for substantive rewriting when the current draft may be AI-generated or
+   rough, whether the current draft should be treated as a **style anchor** or
+   as **content-only** (replacing its expression with benchmark or neutral
+   prose). Ask only when unrecoverable and consequential. Request new literature
+   retrieval only when needed and not already authorized.
 6. **Delivery** — manuscript-only text, findings before rewriting, a proposed
    organization, a provisional draft, or progressive paragraph-by-paragraph
    collaboration.

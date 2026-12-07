@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-07 — Added an explicit author choice (content-only vs. approved style anchor) for current drafts, plus --target-role in manuscript_lint.py profile.
 - 2026-12-07 — Added manuscript_lint.py profile subcommand, --ref-section multi-dimensional style drift checks, controlled STYLE-PROFILE.md workflow, and revision-diff preference extraction in compare.
 - 2026-12-05 — Broadened style-audit reporting-verb clustering to match all 'consistent with' variants without requiring 'is'.
 

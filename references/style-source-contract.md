@@ -50,10 +50,26 @@ Establish these fields internally:
 | Manuscript-wide coordination | Current manuscript continuity, with section-specific reference sets | Reconcile section-appropriate tendencies; keep each section's rhetorical work distinct | Current accepted wording and terminology; expression only after explicit request |
 | No style source supplied | Neutral, direct, field-appropriate prose | Use no reference corpus | Treat an untrusted draft as content and context, not a voice sample |
 
-The surrounding approved manuscript is both a continuity constraint and the
-default style basis for newly drafted material. A reference style supplements
-that voice when the author selects it; the established local expression remains
-the anchor for the document.
+The surrounding manuscript is the default style basis **only when its prose is
+already author-approved**. Because many working drafts start as AI-generated or
+uncalibrated rough text, distinguish two draft roles explicitly:
+
+- **Content-only / cleanup draft (`content-only`)**: keep the draft's facts,
+  numbers, citations, and accepted terminology, but do **not** inherit its
+  sentence molds, connector density, or voice; write/rewrite using the
+  author-selected reference profile (`STYLE-PROFILE.md`) or neutral
+  field-appropriate academic prose.
+- **Approved style anchor (`approved-anchor`)**: preserve the draft's existing
+  voice and local cadence while improving clarity and reasoning.
+
+When the current draft's style status is unrecorded and would materially change
+substantive drafting or rewriting (for instance, when the draft shows AI-style
+clustering or the author supplies external style benchmarks), ask once using a
+compact choice (see [author-intent-interview.md](author-intent-interview.md))
+and record the answer in `MANUSCRIPT-CONTEXT.md`. When the author chooses
+`content-only`, any supplied reference profile outranks the draft's phrasing.
+Otherwise, a reference style supplements an approved local voice rather than
+replacing it unless a style transformation is requested.
 
 ## Select and separate references
 
@@ -105,10 +121,12 @@ Use plain language, not internal labels. Examples:
 - "你明确要求参考旧稿的表达方式，因此本次保留了它的句式和节奏；科学内容、论断强度和引用仍以当前稿件为准。"
 - "没有指定风格样本，本次使用符合该章节的中性学术写法。"
 
+If the current draft's style status is unsettled and materially affects
+substantive rewriting (for example, the draft may be AI-generated or rough),
+ask once: "当前初稿只作为科学内容和术语底稿（改用目标期刊范文/中性学术写法），还是同时把当前初稿的语体句式作为风格基准保留？"
 If an older draft would materially change the result and its expression role is
 unstated, ask once: "旧稿只用于保持术语和内容连续性，还是也参考它的表达方式？"
-When the choice would not materially affect the result, use the current approved
-manuscript and continue.
+When the choice would not materially affect the result, proceed directly.
 
 ## Final acceptance gate
 

@@ -22,15 +22,22 @@ question; otherwise keep the analysis to that role.
 
 ## Prioritize the style source explicitly
 
-For new drafting and substantive rewriting, the surrounding approved manuscript
-is the default style basis when the new text must fit an existing document; an
-author-selected reference set becomes the style benchmark when the author asks
-to learn from it. For a local edit, the approved prose surrounding the requested
-passage remains the primary continuity reference: literature may calibrate
-terminology or resolve a specific expression, but it does not replace the
-document's existing voice unless the author requests a style transformation.
-When style provenance is uncertain, follow the author's explicit request; in its
-absence, keep the source outside the style anchor and describe that choice in
+For new drafting and substantive rewriting, do **not** silently assume the
+current draft is an approved human-written style anchor—many drafts start as
+AI-generated or rough text. Give the author a clear choice when the draft's
+style role is unsettled and would change the result:
+
+- **Treat the current draft as content-only** (default recommendation when the
+  draft looks AI-generated or the author supplies style benchmarks): preserve the
+  draft's facts, numbers, and terminology, but discard its phrasing in favor of
+  the selected reference profile (`STYLE-PROFILE.md`) or neutral academic prose.
+- **Treat the current draft as an approved style anchor**: preserve its existing
+  voice while applying only targeted terminology or reasoning improvements.
+
+For a local edit where surrounding prose is already author-approved, local
+continuity remains primary unless the author requests a style shift. When style
+provenance is uncertain, follow the author's explicit choice; in its absence,
+keep unapproved sources outside the style anchor and describe that choice in
 ordinary language.
 
 For the task-specific priority matrix, the older-draft question and defaults,

@@ -2369,12 +2369,14 @@ def build_style_profile_report(
     section_query: str | None = None,
     target_path: Path | None = None,
     target_section: str | None = None,
+    target_role: str | None = None,
 ) -> dict | None:
     """Build a quantitative style-benchmark report and optional target contrastive delta."""
     baseline = build_ref_baseline(ref_inputs, section_query=section_query)
     if not baseline:
         return None
 
+    effective_role = target_role or ("content-only" if target_path is not None else "unset")
     target_profile: dict | None = None
     target_headings: list[str] = []
     contrastive_deltas: list[dict[str, object]] = []
@@ -2414,10 +2416,12 @@ def build_style_profile_report(
     return {
         "mode": "profile",
         "section_query": section_query,
+        "draft_style_role": effective_role,
         "sources": baseline["sources"],
         "profile": baseline["profile"],
         "target": {
             "path": str(target_path),
+            "role": effective_role,
             "matched_headings": target_headings,
             "profile": target_profile,
         } if target_path is not None else None,
@@ -2429,6 +2433,11 @@ def format_style_profile_markdown(report: dict) -> str:
     prof: dict = report["profile"]
     unit_lbl = "chars" if prof["language"] == "zh" else "words"
     sec_label = report.get("section_query") or "All body prose"
+    role_val = report.get("draft_style_role", "unset")
+    role_note = {
+        "content-only": "`content-only` (keep draft facts/terms only; replace AI/rough phrasing with benchmark or neutral style)",
+        "anchor": "`anchor` (preserve approved draft voice; apply benchmark only for targeted calibration)",
+    }.get(role_val, "`unset` (ask author before treating current draft prose as a style anchor)")
     lines = [
         "# Controlled Style Profile (STYLE-PROFILE)",
         "",
@@ -2436,6 +2445,7 @@ def format_style_profile_markdown(report: dict) -> str:
         "",
         "## 1. Benchmark Sources",
         f"- Section scope: `{sec_label}`",
+        f"- Draft style role: {role_note}",
         f"- Corpus scale: {prof['unit_scale']} {unit_lbl}, {prof['paragraphs']} paragraphs, {prof['sentences']} sentences",
     ]
     for src in report.get("sources", []):
@@ -2513,6 +2523,12 @@ def _main_profile(argv: list[str]) -> int:
     parser.add_argument("--section", default=None, help="Extract only matching section (e.g. Discussion, Introduction)")
     parser.add_argument("--target", default=None, help="Optional target draft file for contrastive delta")
     parser.add_argument("--target-section", default=None, help="Section to extract from --target (defaults to --section)")
+    parser.add_argument(
+        "--target-role",
+        choices=("content-only", "anchor"),
+        default=None,
+        help="Whether --target is a content-only AI/rough draft or an approved style anchor",
+    )
     parser.add_argument("--out", default=None, help="Optional path to write Markdown profile (e.g. STYLE-PROFILE.md)")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
@@ -2523,6 +2539,7 @@ def _main_profile(argv: list[str]) -> int:
             section_query=args.section,
             target_path=Path(args.target) if args.target else None,
             target_section=args.target_section,
+            target_role=args.target_role,
         )
     except (OSError, ValueError) as exc:
         print(f"profile error: {exc}", file=sys.stderr)

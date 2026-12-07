@@ -503,8 +503,21 @@ We observed complex pyrite zoning—with three distinct generations—across the
         self.assertEqual(0, rc)
         rendered = out_profile.read_text(encoding="utf-8")
         self.assertIn("# Controlled Style Profile", rendered)
+        self.assertIn("`content-only`", rendered)
         self.assertIn("Target vs. Benchmark Contrastive Delta", rendered)
         self.assertIn("`Discussion`", rendered)
+
+        anchor_report = ml.build_style_profile_report(
+            [str(ref_md)],
+            section_query="Discussion",
+            target_path=target_md,
+            target_role="anchor",
+        )
+        self.assertEqual("anchor", anchor_report["draft_style_role"])
+        self.assertIn("`anchor`", ml.format_style_profile_markdown(anchor_report))
+
+        unset_report = ml.build_style_profile_report([str(ref_md)], section_query="Discussion")
+        self.assertEqual("unset", unset_report["draft_style_role"])
 
     def test_ref_style_drift_and_compare_preference_learning(self):
         ref_clean = self.write_doc(
