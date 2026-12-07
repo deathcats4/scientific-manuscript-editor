@@ -114,10 +114,14 @@ Reference learning runs on two tracks: **Track A (prose & reasoning)** governs
 body expression, while **Track B (venue format & structure)** governs how the
 manuscript's non-body containers are built—macro section architecture (merged
 `Results and discussion` vs. separate sections, standalone `Conclusions`,
-abstract length), figure/table callouts (`Fig.` vs. `Figure`, `(a)` vs. `(A)`),
-caption phrasing and abbreviation placement, table-footnote markers (`^{a}`, `*`,
-`Note:`), citation format, US/UK spelling, and required back-matter
-declarations (`CRediT`, competing interests, data availability).
+post-References `Methods` / `Online Methods`, Arabic vs. IEEE Roman/lettered
+headings, and Chinese spaced/numeral headings), abstract and main-text length
+limits (word count for English, CJK char count for Chinese), figure/table/equation
+callouts (`Fig.` / `Figure` / `图 N`, `(a)` / `(A)`, `Eq.` / `式 (N)`), caption
+phrasing and abbreviation placement, table-footnote markers (`^{a}`, `*`,
+`Note:`, `注：`), citation format, US/UK spelling, and required declarations or
+deliverables (`CRediT`, competing interests, data availability, ethics, `TOC
+graphic` / graphical abstract).
 
 Apply this priority order when learning format rules:
 

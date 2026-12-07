@@ -513,30 +513,88 @@ def _extract_docx_text(path: Path) -> tuple[str, str | None]:
         return "", f"cannot read .docx carrier: {exc}"
 
 
+_ROMAN_NUM_PAT = r"(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)"
+_ZH_NUM_PAT = r"[一二三四五六七八九十]+"
 PDF_KNOWN_SECTION_RE = re.compile(
-    r"^(?:\d+(?:\.\d+)*\.?\s+)?"
-    r"(?:Abstract|Introduction|Background|Geological\s+background|"
-    r"Materials?\s+and\s+methods?|Methodology|Methods?|Experimental(?:\s+(?:procedures?|methodology|methods?))?|"
-    r"Results?(?:\s+(?:and|&)\s+discussion)?|Discussion(?:\s+and\s+conclusions?)?|"
+    rf"^(?:(?:\d+(?:\.\d+)*\.?|[A-H]\.|{_ROMAN_NUM_PAT}\.|第\s*[0-9{_ZH_NUM_PAT[1:-1]}]+\s*[章节部分]|{_ZH_NUM_PAT}[、.．])\s*)?"
+    r"(?:Abstract|Introduction|Background|Geological\s+background|Related\s+work|Literature\s+review|Theoretical\s+framework|"
+    r"Materials?\s+and\s+methods?|Methodology|Online\s+methods?|Methods?|Experimental(?:\s+(?:setup|procedures?|methodology|methods?))?|"
+    r"Evaluation|Results?(?:\s+(?:and|&)\s+discussion)?|Discussion(?:\s+and\s+conclusions?)?|"
     r"Conclusions?|Summary|Acknowledgements?|Acknowledgments?|References|Bibliography|"
-    r"CRediT(?: authorship contribution statement)?|Declaration\s+of\s+competing\s+interests?|Data\s+availability|Figure captions|"
-    r"摘要|引言|背景|材料与方法|实验方法|方法|结果与讨论|结果|讨论|结论|致谢|参考文献)[:：.]?$",
+    r"Extended\s+data|Supplementary\s+(?:information|materials?|notes?|methods?)|"
+    r"CRediT(?:\s+authorship\s+contribution\s+statement)?|Declaration\s+of\s+competing\s+interests?|Competing\s+interests?|"
+    r"Data\s+availability|Code\s+availability|Ethics\s+statement|Funding|Figure\s+(?:captions|legends)|"
+    r"摘要|引言|绪论|前言|背景|研究背景|文献综述|理论基础|材料与方法|研究方法|实验方法|实验设计|试验方法|方法|"
+    r"结果与分析|结果与讨论|分析与讨论|结果|讨论|结论与展望|结论|结语|致谢|基金项目|作者贡献|利益冲突|数据可用性|参考文献|图题|图表说明)[:：.]?$",
     re.IGNORECASE,
 )
 PDF_NUMBERED_HEADING_RE = re.compile(r"^([1-9]\d?(?:\.[1-9]\d?)*)\.?\s+([A-Z\u4e00-\u9fff][^\n]{1,100})$")
+PDF_ROMAN_HEADING_RE = re.compile(rf"^({_ROMAN_NUM_PAT})\.\s+([A-Z\u4e00-\u9fff][^\n]{{1,100}})$")
+PDF_LETTER_SUBHEADING_RE = re.compile(r"^([A-H])\.\s+([A-Z][^\n]{1,100})$")
+PDF_ZH_HEADING_RE = re.compile(rf"^(?:({_ZH_NUM_PAT})[、．.]\s*|(?:（|\()({_ZH_NUM_PAT})(?:）|\))\s*|(第\s*[0-9一二三四五六七八九十]+\s*[章节部分])\s+)([\u4e00-\u9fffA-Za-z][^\n]{{1,60}})$")
+_ZH_CLASSIFIER_START_RE = re.compile(r"^(?:个|种|次|组|条|项|年|月|日|天|小时|分钟|秒|倍|篇|页|章|节|例|株|名|位|类|家|所)")
 PDF_LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl"})
 
 
-def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: float) -> str | None:
-    s = re.sub(r"\s+", " ", text).strip()
+def _normalize_heading_spaces(text: str) -> str:
+    s = re.sub(r"[\s\u3000]+", " ", text).strip()
     if re.fullmatch(r"(?:[A-Za-z]\s+){3,}[A-Za-z]", s):
         s = s.replace(" ", "").title()
-    if not s or len(s) > 160 or s.endswith((",", ";")) or "~" in s or "=" in s:
+    return re.sub(r"(?<=[\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])", "", s)
+
+
+def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: float) -> str | None:
+    s = _normalize_heading_spaces(text)
+    if not s or len(s) > 160 or s.endswith((",", ";", "，", "；")) or "~" in s or "=" in s:
         return None
     words = s.split()
     if len(words) > 18:
         return None
     if s[0].isdigit() and not PDF_NUMBERED_HEADING_RE.fullmatch(s):
+        return None
+
+    m_roman = PDF_ROMAN_HEADING_RE.match(s)
+    if m_roman:
+        title_part = m_roman.group(2).strip()
+        if (
+            not title_part.endswith((".", "。", ",", ";", "，", "；"))
+            and not re.search(r"\b(?:of|in|to|the|and|or|a|an)$", title_part, re.I)
+            and len(words) <= 12
+            and (
+                PDF_KNOWN_SECTION_RE.match(title_part)
+                or title_part.isupper()
+                or is_bold
+                or max_size >= body_size * 1.03
+                or (2 <= len(title_part.split()) <= 8 and "," not in title_part)
+            )
+        ):
+            return f"## {s}"
+        return None
+
+    m_letter = PDF_LETTER_SUBHEADING_RE.match(s)
+    if m_letter:
+        title_part = m_letter.group(2).strip()
+        if (
+            len(words) <= 8
+            and "," not in title_part
+            and not title_part.endswith((".", ",", ";"))
+            and not re.search(r"\b(?:of|in|to|the|and|or|a|an)$", title_part, re.I)
+            and (len(title_part.split()) >= 2 or bool(PDF_KNOWN_SECTION_RE.match(title_part)))
+            and (is_bold or max_size >= body_size * 1.03 or bool(PDF_KNOWN_SECTION_RE.match(title_part)))
+        ):
+            return f"### {s}"
+        return None
+
+    m_zh = PDF_ZH_HEADING_RE.match(s)
+    if m_zh:
+        sub_num, title_part = m_zh.group(2), m_zh.group(4).strip()
+        if not title_part.endswith(("。", "，", "；", "！", "？", ".", ",", ";")) and (
+            is_bold
+            or max_size >= body_size * 1.03
+            or PDF_KNOWN_SECTION_RE.match(title_part)
+            or (len(title_part) <= 22 and not re.search(r"[。，；！？,.;?!]", title_part))
+        ):
+            return f"{'###' if sub_num else '##'} {s}"
         return None
 
     m_num = PDF_NUMBERED_HEADING_RE.match(s)
@@ -546,19 +604,22 @@ def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: fl
             return None
         if re.search(r"\b(?:of|in|to|the|and|or|a|an)$", title_part, re.I):
             return None
-        if title_part.endswith(".") and not PDF_KNOWN_SECTION_RE.match(s):
+        if title_part.endswith((".", "。")) and not PDF_KNOWN_SECTION_RE.match(s):
             return None
+        is_cjk_title = bool(re.match(r"[\u4e00-\u9fff]", title_part)) and len(title_part) <= 24 and not re.search(
+            r"[。，；！？,.;?!、]", title_part
+        ) and not _ZH_CLASSIFIER_START_RE.match(title_part)
         is_subsection = "." in num_part and all(len(n) == 1 for n in num_part.split(".")) and len(words) <= 12
         numbered_title = s.startswith(num_part + ". ") and len(words) <= 9 and not re.search(r"[.;?!]", title_part)
-        if not (numbered_title or is_subsection or is_bold or max_size >= body_size * 1.04 or PDF_KNOWN_SECTION_RE.match(s)):
+        if not (numbered_title or is_subsection or is_cjk_title or is_bold or max_size >= body_size * 1.04 or PDF_KNOWN_SECTION_RE.match(s)):
             return None
         # Reject single-number affiliation / numbered-list prose items
-        if "." not in num_part and not PDF_KNOWN_SECTION_RE.match(s) and not (is_bold or max_size >= body_size * 1.04) and len(words) > 7:
+        if "." not in num_part and not PDF_KNOWN_SECTION_RE.match(s) and not is_cjk_title and not (is_bold or max_size >= body_size * 1.04) and len(words) > 7:
             return None
         level = 2 if "." not in num_part else min(4, 2 + num_part.count("."))
         return f"{'#' * level} {s}"
 
-    if not re.match(r"^[A-Z\u4e00-\u9fff]", s) or s.endswith("."):
+    if not re.match(r"^[A-Z\u4e00-\u9fff]", s) or s.endswith((".", "。")):
         return None
     if PDF_KNOWN_SECTION_RE.match(s) and (is_bold or max_size >= body_size * 1.02 or len(words) <= 4):
         return f"## {s}"
@@ -1043,15 +1104,19 @@ def split_sections(lines: list[str]) -> tuple[int, int]:
     ref_idx = len(lines)
     cap_idx = len(lines)
     for i, line in enumerate(lines):
-        stripped = line.strip()
+        stripped = _normalize_heading_spaces(line)
         if ref_idx == len(lines) and (
-            re.match(r"^#{1,6}\s+(?:\d+[.)]?\s+)?(?:References|Bibliography|参考文献)\s*$", stripped, re.IGNORECASE)
+            re.match(
+                rf"^#{{1,6}}\s+(?:(?:\d+[.)]?|{_ROMAN_NUM_PAT}\.|{_ZH_NUM_PAT}[、.．])\s+)?(?:References|Bibliography|参考文献)[:：]?$",
+                stripped,
+                re.IGNORECASE,
+            )
             or re.match(r"^\\(?:section|chapter)\*?\{(?:References|Bibliography|参考文献)\}", stripped, re.IGNORECASE)
             or re.match(r"^\\begin\{thebibliography\}", stripped)
         ):
             ref_idx = i
         if cap_idx == len(lines) and re.match(
-            r"^#{1,6}\s+(?:FIGURE CAPTIONS|图题)\s*$", stripped, re.IGNORECASE
+            r"^#{1,6}\s+(?:FIGURE CAPTIONS|FIGURE LEGENDS|图题|图表说明)[:：]?$", stripped, re.IGNORECASE
         ):
             cap_idx = i
     return ref_idx, cap_idx
@@ -1060,7 +1125,7 @@ def split_sections(lines: list[str]) -> tuple[int, int]:
 def extract_abstract(text: str) -> tuple[str | None, int]:
     """Return (abstract_text, start_line_1based)."""
     m = re.search(
-        r"^#{1,3}\s+(?:Abstract|摘要)\s*\n+(.+?)(?=\n+(?:\*\*)?(?:Keywords|Key\s*words|关键词)|\n+#{1,3}\s|\Z)",
+        r"^#{1,3}\s+(?:Abstract|摘[\s\u3000]*要)\s*\n+(.+?)(?=\n+(?:\*\*)?(?:Keywords|Key\s*words|关键词)|\n+#{1,3}\s|\Z)",
         text,
         re.MULTILINE | re.DOTALL | re.IGNORECASE,
     )
@@ -1777,8 +1842,14 @@ def _prose_scale(masked: str) -> tuple[int, int]:
 
 
 def _strip_section_number(title: str) -> str:
-    cleaned = re.sub(r"^\s*(?:第\s*[0-9一二三四五六七八九十]+\s*[章节部分]|chapter\s+\d+|section\s+\d+|\d+(?:\.\d+)*)[.\s、:：-]*", "", title.strip(), flags=re.IGNORECASE)
-    return cleaned.strip() or title.strip()
+    norm = _normalize_heading_spaces(title)
+    cleaned = re.sub(
+        r"^\s*(?:第\s*[0-9一二三四五六七八九十]+\s*[章节部分]|(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\.\s+|[A-H]\.\s+|[一二三四五六七八九十]+[、.．]\s*|(?:（|\()[一二三四五六七八九十]+(?:）|\))\s*|chapter\s+\d+|section\s+\d+|\d+(?:\.\d+)*)[.\s、:：-]*",
+        "",
+        norm,
+        flags=re.IGNORECASE,
+    )
+    return cleaned.strip() or norm
 
 
 def _extract_section_text(text: str, section_query: str, is_tex: bool = False) -> tuple[str, list[str]]:
@@ -2025,6 +2096,15 @@ def compute_prose_profile(
     }
 
 
+def _normalize_plain_headings(text: str, *, is_tex: bool) -> str:
+    if is_tex:
+        return text
+    return "\n".join(
+        line if line.lstrip().startswith("#") else (_format_pdf_heading(line, 10, False, 10) or line)
+        for line in text.splitlines()
+    )
+
+
 def _profile_source(
     path: Path, section: str | None, allowed_parens: set[str] | None = None
 ) -> tuple[dict, str, dict | None]:
@@ -2037,8 +2117,7 @@ def _profile_source(
         source["reason"] = error or "no extractable text"
         return source, "", None
     is_tex = path.suffix.lower() == ".tex"
-    if path.suffix.lower() == ".txt":
-        text = "\n".join(_format_pdf_heading(line, 10, False, 10) or line for line in text.splitlines())
+    text = _normalize_plain_headings(text, is_tex=is_tex)
     if is_tex:
         source["all_headings"] = [
             m.group(1).strip()
@@ -2072,13 +2151,20 @@ def _profile_source(
 
 
 _NUMERIC_BRACKET_CITE_RE = re.compile(r"(?<!\^)\[\s*\d+(?:\s*[-–,]\s*\d+)*\s*\](?!\()")
-_CAPTION_SAMPLE_RE = re.compile(r"^(?:\*\*)?(Fig(?:ure)?\.?|Table)\s*S?\d+\s*([.:])(?:\*\*)?(\s+\S.*)", re.IGNORECASE)
+_CAPTION_SAMPLE_RE = re.compile(
+    r"^(?:\*\*)?(Fig(?:ure)?\.?|Table|图|表)\s*S?\d+(?:\s*([.:：|]))?(?:\*\*)?(\s+\S.*)",
+    re.IGNORECASE,
+)
 _TABLE_NOTE_LINE_RE = re.compile(
-    r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：]|Abbreviations?\s*[:：])\s*\S",
+    r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：]|Abbreviations?\s*[:：]|\*?(?:注|表注|说明)\*?\s*[:：]|\*?(?:缩略语|缩写)\*?\s*[:：])\s*\S",
     re.IGNORECASE,
 )
 _PDF_SUPERSCRIPT_NOTE_RE = re.compile(
     r"^[a-f*†‡]\s+[A-Z][a-z]{2,}.*\b(?i:determined|measured|reported|below detection|not detected|n\.d\.|mean|SD|abbreviat|standard|analytical|total)\b"
+)
+_POST_REF_METHOD_RE = re.compile(
+    r"^(?:online\s+)?methods?$|^materials?\s+and\s+methods?$|^experimental(?:\s+(?:setup|procedures?|methods?))?$",
+    re.IGNORECASE,
 )
 
 
@@ -2103,16 +2189,35 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
     rules: dict[str, object] = {"path": str(guide_path), "backend": backend}
     notes: list[str] = []
 
-    abs_win = re.sub(r"\s+", " ", _guide_window(plain, r"(?:^|\n)\s*(?:#{1,4}\s+|[-*]\s+)?abstract\b"))
+    abs_win = re.sub(r"\s+", " ", _guide_window(plain, r"(?:^|\n)\s*(?:#{1,4}\s+|[-*]\s+)?(?:abstract|摘要)\b"))
     m_abs = re.search(
         r"(?:maximum|max(?:imum)?(?:\s+of)?|up\s+to|limit(?:ed)?\s+to|no\s+more\s+than|exceed|under|<=|≤|:)\s*(\d{2,4})\s*words\b",
         abs_win,
         re.IGNORECASE,
-    ) or re.search(r"摘要[^。\n]{0,60}?(\d{2,4})\s*字", collapsed)
+    ) or re.search(r"摘要[^。\n]{0,60}?(\d{2,4})\s*(?:个)?(?:汉字|字|词|words)", collapsed, re.IGNORECASE)
     if m_abs:
         limit = int(m_abs.group(1))
         rules["abstract_word_limit"] = limit
         notes.append(f"Abstract limit: <= {limit} words/chars")
+
+    main_win = re.sub(
+        r"\s+",
+        " ",
+        _guide_window(
+            plain,
+            r"(?:^|\n)\s*(?:#{1,4}\s+|[-*]\s+)?(?:main\s+text|body\s+text|manuscript\s+length|word\s+limit|article\s+length|正文|全文字数)\b",
+        ),
+    )
+    m_main = re.search(
+        r"(?:maximum|max(?:imum)?(?:\s+of)?|up\s+to|limit(?:ed)?\s+to|no\s+more\s+than|exceed|under|<=|≤|:)\s*(\d[\d,]{2,5})\s*words\b",
+        main_win,
+        re.IGNORECASE,
+    ) or re.search(r"(?:正文|全文)[^。\n]{0,40}?(?:不超过|控制在|限|<=|≤)\s*(\d[\d,]{2,5})\s*(?:个)?(?:汉字|字|words)", collapsed, re.IGNORECASE)
+    if m_main:
+        main_limit = int(m_main.group(1).replace(",", ""))
+        if 500 <= main_limit <= 30000:
+            rules["main_text_word_limit"] = main_limit
+            notes.append(f"Main text limit: <= {main_limit} words/chars")
 
     hl_win = re.sub(r"\s+", " ", _guide_window(plain, r"(?:^|\n)\s*(?:#{1,4}\s+|[-*]\s+)?highlights?\b"))
     m_hl = re.search(
@@ -2130,10 +2235,10 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         rules["highlights"] = ", ".join(hl_parts)
         notes.append(f"Highlights: {rules['highlights']}")
 
-    if re.search(r"\bdouble[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b", collapsed, re.IGNORECASE):
+    if re.search(r"\bdouble[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b|双盲|匿名审稿", collapsed, re.IGNORECASE):
         rules["blinding"] = "double-blind"
         notes.append("Review model: double-blind / double-anonymized")
-    elif re.search(r"\bsingle[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b", collapsed, re.IGNORECASE):
+    elif re.search(r"\bsingle[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b|单盲", collapsed, re.IGNORECASE):
         rules["blinding"] = "single-blind"
         notes.append("Review model: single-blind / single-anonymized")
 
@@ -2153,21 +2258,23 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         rules["spelling"] = "UK"
         notes.append("Spelling: UK English")
 
-    if re.search(r"\b(?:author[- ]year|Harvard|APA)\b", collapsed, re.IGNORECASE):
+    if re.search(r"\b(?:author[- ]year|Harvard|APA)\b|著者[-—–]?出版年制", collapsed, re.IGNORECASE):
         rules["citation_style"] = "author-year"
         notes.append("Citations: author-year")
-    elif re.search(r"\b(?:numbered\s+(?:reference|citation)|Vancouver|IEEE)\b", collapsed, re.IGNORECASE):
+    elif re.search(r"\b(?:numbered\s+(?:reference|citation)|Vancouver|IEEE)\b|顺序编码制|GB/T\s*7714", collapsed, re.IGNORECASE):
         rules["citation_style"] = "numeric"
         notes.append("Citations: numeric")
 
     decl_hits: list[str] = []
     for label, pat in (
-        ("CRediT", r"\bCRediT\b|author\s+contributions?"),
-        ("Competing interest", r"competing\s+interests?|conflict\s+of\s+interest"),
-        ("Data availability", r"data\s+availability"),
-        ("Generative AI declaration", r"generative\s+ai|ai[- ]assisted\s+technologies"),
-        ("Acknowledgements", r"acknowledgements?"),
-        ("Funding", r"\bfunding\b"),
+        ("CRediT", r"\bCRediT\b|author\s+contributions?|作者贡献"),
+        ("Competing interest", r"competing\s+interests?|conflict\s+of\s+interest|利益冲突"),
+        ("Data availability", r"data\s+availability|数据可用性?"),
+        ("Generative AI declaration", r"generative\s+ai|ai[- ]assisted\s+technologies|生成式\s*AI|人工智能辅助"),
+        ("Ethics statement", r"\bethics\s+(?:statement|approval|declaration)\b|ethical\s+approval|伦理审批|伦理声明"),
+        ("TOC Graphic / Graphical Abstract", r"\bTOC\s+graphic\b|\btable\s+of\s+contents\s+graphic\b|\bgraphical\s+abstract\b|图文摘要"),
+        ("Acknowledgements", r"acknowledgements?|致谢"),
+        ("Funding", r"\bfunding\b|基金资助|资助项目"),
     ):
         if re.search(pat, collapsed, re.IGNORECASE):
             decl_hits.append(label)
@@ -2181,6 +2288,7 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
 
 def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     """Inspect structural, caption, table-note, display, citation, and spelling conventions."""
+    raw_text = _normalize_plain_headings(raw_text, is_tex=is_tex)
     lines = raw_text.splitlines()
     ref_idx, cap_idx = split_sections(lines)
     body_end = min(ref_idx, cap_idx)
@@ -2188,7 +2296,11 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
 
     cm_body = mask_code_and_math(body_raw, is_tex=is_tex)
     abs_text, _ = extract_abstract(mask_code_and_math(raw_text, is_tex=is_tex))
-    abs_words = len(EN_WORD.findall(abs_text)) if abs_text else None
+    if abs_text:
+        abs_en, abs_zh = _prose_scale(abs_text)
+        abs_words = abs_zh if is_cjk_dominant(abs_text) else abs_en
+    else:
+        abs_words = None
     body_en, body_zh = _prose_scale(mask_prose(body_raw, mask_headings_and_quotes=True, is_tex=is_tex))
 
     top_headings: list[str] = []
@@ -2201,28 +2313,50 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
                 max_depth = max(max_depth, depth)
                 if depth == 1:
                     top_headings.append(m.group(2).strip())
+        if ref_idx < len(lines):
+            post_end = cap_idx if cap_idx > ref_idx else len(lines)
+            for ln in lines[ref_idx + 1 : post_end]:
+                m = re.match(r"^\s*\\section\*?(?:\[[^\]]*\])?\{([^}]*)\}", ln)
+                if m and _POST_REF_METHOD_RE.match(_strip_section_number(m.group(1))):
+                    top_headings.append(f"{m.group(1).strip()} (post-ref)")
     else:
         for ln in lines[:body_end]:
             m = re.match(r"^(#{1,6})\s+(.+?)\s*$", ln)
             if m:
                 lvl = len(m.group(1))
-                title = m.group(2).strip()
-                if title.lower().startswith(("references", "参考文献", "figure captions", "图题")) or _is_declaration_heading(title):
+                title = _normalize_heading_spaces(m.group(2))
+                if title.lower().startswith(("references", "参考文献", "figure captions", "figure legends", "图题")) or _is_declaration_heading(title):
                     continue
                 if lvl >= 2:
                     max_depth = max(max_depth, lvl - 1)
                 if lvl == 2:
                     top_headings.append(title)
+        if ref_idx < len(lines):
+            post_end = cap_idx if cap_idx > ref_idx else len(lines)
+            for ln in lines[ref_idx + 1 : post_end]:
+                m = re.match(r"^##\s+(.+?)\s*$", ln)
+                if m:
+                    title = _normalize_heading_spaces(m.group(1))
+                    if _POST_REF_METHOD_RE.match(_strip_section_number(title)):
+                        top_headings.append(f"{title} (post-ref)")
 
-    merged_rd = any("result" in h.lower() and "discussion" in h.lower() for h in top_headings)
-    standalone_conc = any("conclus" in h.lower() or "结论" in h for h in top_headings)
+    merged_rd = any(
+        ("result" in h.lower() and "discussion" in h.lower()) or ("结果" in h and ("讨论" in h or "分析" in h))
+        for h in top_headings
+    )
+    standalone_conc = any(
+        any(tok in h.lower() for tok in ("conclus", "结论", "结语"))
+        for h in top_headings
+    )
 
     fig_abbr = len(re.findall(r"\bFigs?\.\s*S?\d+", cm_body))
     fig_full = len(re.findall(r"\bFigures?\s*S?\d+", cm_body))
-    sub_lower = len(re.findall(r"\bFigs?\.?\s*S?\d+[a-z]\b|\([a-z]\)", cm_body))
-    sub_upper = len(re.findall(r"\bFigures?\s*S?\d+[A-Z]\b|\([A-Z]\)", cm_body))
+    fig_zh = len(re.findall(r"图\s*\d+", cm_body))
+    sub_lower = len(re.findall(r"\bFigs?\.?\s*S?\d+[a-z]\b|图\s*\d+[a-z]|\([a-z]\)", cm_body))
+    sub_upper = len(re.findall(r"\bFigures?\s*S?\d+[A-Z]\b|图\s*\d+[A-Z]|\([A-Z]\)", cm_body))
     eq_abbr = len(re.findall(r"\bEqs?\.\s*\(?\d+\)?", cm_body))
     eq_full = len(re.findall(r"\bEquations?\s*\(?\d+\)?", cm_body))
+    eq_zh = len(re.findall(r"(?:公式|式)\s*[（(]?\d+[)）]?", cm_body))
 
     author_year_cites = sum(_extract_citations(cm_body).values())
     numeric_cites = len(_NUMERIC_BRACKET_CITE_RE.findall(cm_body))
@@ -2238,12 +2372,13 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     decl_found: list[str] = []
     full_lower = raw_text.lower()
     for label, pat in (
-        ("CRediT", r"\bcredit\b|author\s+contribution"),
-        ("Competing interest", r"competing\s+interest|conflict\s+of\s+interest"),
-        ("Data availability", r"data\s+availability"),
-        ("Generative AI declaration", r"generative\s+ai|ai[- ]assisted\s+technologies"),
-        ("Acknowledgements", r"acknowledg(?:e)?ment"),
-        ("Funding", r"\bfunding\b"),
+        ("CRediT", r"\bcredit\b|author\s+contribution|作者贡献"),
+        ("Competing interest", r"competing\s+interest|conflict\s+of\s+interest|利益冲突"),
+        ("Data availability", r"data\s+availability|数据可用性?"),
+        ("Generative AI declaration", r"generative\s+ai|ai[- ]assisted\s+technologies|生成式\s*ai"),
+        ("Ethics statement", r"\bethics\s+(?:statement|approval|declaration)\b|ethical\s+approval|伦理审批|伦理声明"),
+        ("Acknowledgements", r"acknowledg(?:e)?ment|致谢"),
+        ("Funding", r"\bfunding\b|基金资助|基金项目"),
     ):
         if re.search(pat, full_lower):
             decl_found.append(label)
@@ -2256,10 +2391,11 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
         body_lines = [ln for ln in pchunk.splitlines() if not ln.lstrip().startswith("#")]
         p_flat = re.sub(r"\s+", " ", " ".join(body_lines)).strip()
         m_cap = _CAPTION_SAMPLE_RE.match(p_flat)
-        if m_cap:
-            prefix = f"{m_cap.group(1)} N{m_cap.group(2)}"
+        if m_cap and (m_cap.group(2) or p_flat.startswith("**")):
+            sep = m_cap.group(2) or ""
+            prefix = f"{m_cap.group(1)} N{sep}"
             caption_prefixes[prefix] += 1
-            if re.search(r"\b[A-Z][A-Za-z0-9]{0,5}\s*=\s*[a-z]|Abbreviations?\s*:", p_flat):
+            if re.search(r"\b[A-Z][A-Za-z0-9]{0,5}\s*=\s*[a-z]|Abbreviations?\s*:|注[:：].*=", p_flat):
                 has_inline_abbrev = True
             if len(caption_samples) < 2:
                 caption_samples.append(p_flat[:210] + ("..." if len(p_flat) > 210 else ""))
@@ -2269,10 +2405,13 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     for ln in lines:
         s = ln.strip()
         if _TABLE_NOTE_LINE_RE.match(s) or _PDF_SUPERSCRIPT_NOTE_RE.match(s):
+            s_plain = s.lstrip("*")
             if s.startswith("^") or _PDF_SUPERSCRIPT_NOTE_RE.match(s):
                 table_note_styles["superscript-letter"] += 1
-            elif s.lower().startswith("abbreviations"):
+            elif s_plain.lower().startswith("abbreviations") or s_plain.startswith(("缩略语", "缩写")):
                 table_note_styles["Abbreviations:"] += 1
+            elif s_plain.startswith(("注", "表注", "说明")):
+                table_note_styles["注："] += 1
             else:
                 table_note_styles["Note:"] += 1
             if len(table_note_samples) < 2:
@@ -2281,6 +2420,7 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     return {
         "path": str(path),
         "name": path.name,
+        "is_cjk": is_cjk_dominant(body_raw),
         "abstract_words": abs_words,
         "body_words": body_en or body_zh,
         "top_headings": top_headings[:10],
@@ -2289,10 +2429,12 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
         "standalone_conclusion": standalone_conc,
         "fig_abbr": fig_abbr,
         "fig_full": fig_full,
+        "fig_zh": fig_zh,
         "sub_lower": sub_lower,
         "sub_upper": sub_upper,
         "eq_abbr": eq_abbr,
         "eq_full": eq_full,
+        "eq_zh": eq_zh,
         "author_year_cites": author_year_cites,
         "numeric_cites": numeric_cites,
         "cite_and": cite_and,
@@ -2322,10 +2464,12 @@ def extract_format_snapshot(
 
     tot_fig_abbr = sum(p["fig_abbr"] for p in papers)
     tot_fig_full = sum(p["fig_full"] for p in papers)
+    tot_fig_zh = sum(p.get("fig_zh", 0) for p in papers)
     tot_sub_lo = sum(p["sub_lower"] for p in papers)
     tot_sub_hi = sum(p["sub_upper"] for p in papers)
     tot_eq_abbr = sum(p["eq_abbr"] for p in papers)
     tot_eq_full = sum(p["eq_full"] for p in papers)
+    tot_eq_zh = sum(p.get("eq_zh", 0) for p in papers)
     tot_ay = sum(p["author_year_cites"] for p in papers)
     tot_num = sum(p["numeric_cites"] for p in papers)
     tot_and = sum(p["cite_and"] for p in papers)
@@ -2351,7 +2495,7 @@ def extract_format_snapshot(
                 note_samples.append({"source": p["name"], "text": smp})
 
     if tot_fig_abbr == 0 and tot_fig_full == 0:
-        fig_style = "unobserved"
+        fig_style = "图 N" if tot_fig_zh > 0 else "unobserved"
     elif tot_fig_abbr > 0 and tot_fig_full > 0:
         fig_style = f"mixed: Fig. N ({tot_fig_abbr}) / Figure N ({tot_fig_full})"
     elif tot_fig_abbr >= tot_fig_full:
@@ -2361,9 +2505,10 @@ def extract_format_snapshot(
     subpanel_style = "(a)" if tot_sub_lo >= tot_sub_hi else "(A)"
     if tot_sub_lo == 0 and tot_sub_hi == 0:
         subpanel_style = "unobserved"
-    eq_style = "Eq. (N)" if tot_eq_abbr >= tot_eq_full else "Equation (N)"
     if tot_eq_abbr == 0 and tot_eq_full == 0:
-        eq_style = "unobserved"
+        eq_style = "式 (N)" if tot_eq_zh > 0 else "unobserved"
+    else:
+        eq_style = "Eq. (N)" if tot_eq_abbr >= tot_eq_full else "Equation (N)"
 
     if guide and guide.get("citation_style"):
         cite_style = f"{guide['citation_style']} (guide)"
@@ -2377,7 +2522,7 @@ def extract_format_snapshot(
 
     if guide and guide.get("spelling"):
         spelling_style = f"{guide['spelling']} (guide)"
-    elif tot_us == 0 and tot_uk == 0:
+    elif (tot_us == 0 and tot_uk == 0) or (papers and all(p.get("is_cjk") for p in papers) and (tot_us + tot_uk) < 5):
         spelling_style = "unobserved"
     elif tot_us >= tot_uk:
         spelling_style = f"US English ({tot_us} vs {tot_uk} UK)"
@@ -3418,7 +3563,7 @@ def format_style_profile_markdown(report: dict) -> str:
         if fmt.get("papers"):
             lines.extend([
                 "",
-                "| Benchmark Paper | Abstract (w) | Body Scale | Merged R&D? | Standalone Conc? | Top-level Headings |",
+                "| Benchmark Paper | Abstract (w/c) | Body Scale | Merged R&D? | Standalone Conc? | Top-level Headings |",
                 "| --- | ---: | ---: | :---: | :---: | --- |",
             ])
             for pinfo in fmt["papers"]:

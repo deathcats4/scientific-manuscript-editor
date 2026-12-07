@@ -955,6 +955,134 @@ Bob Li: Data curation.
         self.assertTrue(drift)
         self.assertIn("[section 'Discussion']", drift[0].detail)
 
+    def test_broad_publisher_ieee_nature_and_cjk_format_support(self):
+        # 1. IEEE Roman-numeral & lettered subheadings without false positives
+        self.assertEqual("## I. INTRODUCTION", ml._format_pdf_heading("I. INTRODUCTION", 12.0, True, 10.0))
+        self.assertEqual("## IV. DISCUSSION", ml._format_pdf_heading("IV. DISCUSSION", 12.0, True, 10.0))
+        self.assertEqual("### A. Sample Prep", ml._format_pdf_heading("A. Sample Prep", 11.0, True, 10.0))
+        self.assertIsNone(ml._format_pdf_heading("I am investigating this sample.", 10.0, False, 10.0))
+        self.assertIsNone(ml._format_pdf_heading("A. Smith (2021) reported porosity.", 10.0, False, 10.0))
+        self.assertIsNone(ml._format_pdf_heading("A. Smith", 10.0, True, 10.0))
+
+        ieee_txt = self.write_doc(
+            "ieee_paper.txt",
+            """Abstract
+This study evaluates transient impedance.
+
+I. INTRODUCTION
+Previous studies reported sharp decay [1].
+
+II. METHODS
+A. Sample Prep
+Cores were dried prior to testing [2].
+
+IV. DISCUSSION
+These trends may reflect pore connectivity and likely indicate capillary trapping [1,2]. This behavior could limit flow across tight layers.
+
+V. REFERENCES
+[1] Smith A. 2020.
+[2] Doe B. 2021.
+""",
+        )
+        ieee_report = ml.build_style_profile_report([str(ieee_txt)], section_query="Discussion")
+        self.assertIsNotNone(ieee_report)
+        self.assertEqual(["IV. DISCUSSION"], ieee_report["sources"][0]["matched_headings"])
+        ieee_fmt = ieee_report["format_snapshot"]
+        self.assertIn("IV. DISCUSSION", ieee_fmt["papers"][0]["top_headings"])
+        self.assertEqual("numeric [N]", ieee_fmt["conventions"]["citation_style"])
+
+        # 2. Chinese journal spaced headings, CJK abstract char count, captions, notes & Chinese guide
+        self.assertEqual("## 引言", ml._format_pdf_heading("引\u3000言", 12.0, True, 10.0))
+        self.assertEqual("## 1 引言", ml._format_pdf_heading("1 引 言", 10.0, False, 10.0))
+        self.assertEqual("## 一、 实验材料与方法", ml._format_pdf_heading("一、 实验材料 与 方法", 10.0, False, 10.0))
+        self.assertEqual("## 参考文献", ml._format_pdf_heading("参 考 文 献", 12.0, True, 10.0))
+        self.assertIsNone(ml._format_pdf_heading("3 个样品测得如下数据", 10.0, False, 10.0))
+
+        zh_guide = self.write_doc(
+            "zh_guide.md",
+            """# 投稿须知
+- 摘要不超过 300 字，正文不超过 8000 字。
+- 本刊实行双盲匿名审稿，参考文献采用顺序编码制（GB/T 7714）。
+- 需附作者贡献、利益冲突、基金资助及伦理声明。
+""",
+        )
+        zh_paper = self.write_doc(
+            "zh_paper.md",
+            """## 摘　要
+本文测定了页岩样品孔隙度演化规律。
+
+## 1 引　言
+页岩储层非均质性显著 [1]。如图 1 所示，渗透率遵循式 (1) 变化 [2]。
+
+图 1：不同温度下孔隙度变化曲线
+
+表 1：样品基础物性参数汇总
+
+注：TOC 为总有机碳含量，数据为三次平行测定均值。
+
+## 3 结果与分析
+孔隙度变化可能与黏土矿物脱水有关，这表明微裂缝发育控制渗透率演化。因此，后续实验仍需约束有效应力条件。
+
+## 4 结论
+温度升高显著促进微孔发育。
+
+## 参 考 文 献
+[1] 张三. 页岩孔隙演化[J]. 石油学报, 2023.
+""",
+        )
+        zh_report = ml.build_style_profile_report([str(zh_paper)], section_query="结果与分析", guide_path=zh_guide)
+        self.assertIsNotNone(zh_report)
+        self.assertEqual(["3 结果与分析"], zh_report["sources"][0]["matched_headings"])
+        zh_fmt = zh_report["format_snapshot"]
+        self.assertEqual(16, zh_fmt["papers"][0]["abstract_words"])
+        self.assertTrue(zh_fmt["papers"][0]["merged_results_discussion"])
+        self.assertTrue(zh_fmt["papers"][0]["standalone_conclusion"])
+        self.assertEqual("图 N", zh_fmt["conventions"]["figure_callout"])
+        self.assertEqual("式 (N)", zh_fmt["conventions"]["equation_callout"])
+        self.assertEqual("注：", zh_fmt["conventions"]["table_note_style"])
+        self.assertEqual(300, zh_fmt["guide"]["abstract_word_limit"])
+        self.assertEqual(8000, zh_fmt["guide"]["main_text_word_limit"])
+        self.assertEqual("double-blind", zh_fmt["guide"]["blinding"])
+        self.assertEqual("numeric", zh_fmt["guide"]["citation_style"])
+        self.assertIn("Ethics statement", zh_fmt["guide"]["required_declarations"])
+
+        # 3. Nature/ACS post-References Methods + '|' caption prefix + main_text_word_limit + TOC Graphic
+        nature_guide = self.write_doc(
+            "nature_acs_guide.md",
+            """# Author Guide
+- Main text: maximum 2,500 words (excluding Methods and References).
+- Provide a TOC graphic, Ethics statement, and Data availability section.
+""",
+        )
+        nature_paper = self.write_doc(
+            "nature_post_ref.md",
+            """## Introduction
+Carbonate precipitation shapes fluid pathways [1].
+
+## Results
+Precipitation fronts advance radially (Fig. 1a).
+
+Fig. 1 | Overview of radial precipitation front.
+
+## Discussion
+Diffusion-limited growth likely dominates late-stage sealing.
+
+## References
+[1] Roe C. Nature 2022.
+
+## Methods
+Core floods were conducted at 60 C.
+""",
+        )
+        nat_report = ml.build_style_profile_report([str(nature_paper)], guide_path=nature_guide)
+        self.assertIsNotNone(nat_report)
+        nat_fmt = nat_report["format_snapshot"]
+        self.assertEqual(2500, nat_fmt["guide"]["main_text_word_limit"])
+        self.assertIn("TOC Graphic / Graphical Abstract", nat_fmt["guide"]["required_declarations"])
+        self.assertIn("Ethics statement", nat_fmt["guide"]["required_declarations"])
+        self.assertIn("Methods (post-ref)", nat_fmt["papers"][0]["top_headings"])
+        self.assertEqual("Fig. N|", nat_fmt["conventions"]["caption_prefix"])
+
 
 if __name__ == "__main__":
     unittest.main()
