@@ -10,6 +10,10 @@ Supported manuscript carriers:
   - Word (.docx): read-only stdlib XML extraction of body paragraphs, tables,
       footnotes, and endnotes (skips <w:del> tracked deletions, raw field codes,
       and reviewer comments; masks OMML equations).
+  - PDF (.pdf): read-only layout-aware extraction (via pymupdf or pypdf fallback)
+      supporting two-column reading order, header/footer & page-number removal,
+      paragraph reconstruction, hyphen repair, and section-heading detection
+      for --ref, profile, compare, and explicit file checks.
 
 Modes:
   1. Default universal checks (low false-positive across disciplines):
@@ -59,8 +63,10 @@ import zipfile
 
 TEXT_EXTENSIONS = {".md", ".qmd", ".rmd", ".txt", ".tex", ".rst", ".csv", ".tsv"}
 WORD_EXTENSIONS = {".docx"}
+PDF_EXTENSIONS = {".pdf"}
 SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | WORD_EXTENSIONS
-UNSUPPORTED_CARRIER_EXTENSIONS = {".doc", ".pdf", ".odt", ".rtf"}
+REF_SUPPORTED_EXTENSIONS = SUPPORTED_EXTENSIONS | PDF_EXTENSIONS
+UNSUPPORTED_CARRIER_EXTENSIONS = {".doc", ".odt", ".rtf"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -149,8 +155,10 @@ INLINE_PAREN_MATH = re.compile(r"\\\(.*?\\\)")
 INLINE_CODE = re.compile(r"`[^`\n]+`")
 LATEX_REF_CMD = re.compile(r"\\(?:cite[a-z]*|ref|eqref|autoref|cref|label)\*?(?:\[[^\]]*\])?\{[^}]*\}")
 PAREN_CITE_RE = re.compile(
-    r"[（(](?:[^()（）\u4e00-\u9fff\n]{0,40}?(?:et al\.|[A-Z][a-zA-Z\-]+)\s*,?\s*(?:18|19|20)\d{2}[a-z]?"
-    r"(?:\s*[;；]\s*[^()（）\u4e00-\u9fff\n]{0,45}?(?:18|19|20)\d{2}[a-z]?)*)[）)]"
+    r"[（(](?:[^()（）\u4e00-\u9fff\n]{0,90}?(?:et al\.|[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\-']+)"
+    r"\s*,?\s*(?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:(?:18|19|20)?\d{2}[a-z]?|[a-z]))*"
+    r"(?:\s*[;；]\s*[^()（）\u4e00-\u9fff\n]{0,90}?(?:et al\.|[A-Z][A-Za-zÀ-ÖØ-öø-ÿ\-']+)"
+    r"\s*,?\s*(?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:(?:18|19|20)?\d{2}[a-z]?|[a-z]))*)*)[）)]"
 )
 AUTHOR_YEAR_CITE_RE = re.compile(
     r"\b([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+and\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?)"
@@ -341,7 +349,8 @@ class Finding:
     detail: str
 
 
-def iter_paths(inputs: list[str]) -> list[Path]:
+def iter_paths(inputs: list[str], *, include_pdf: bool = False) -> list[Path]:
+    allowed_exts = REF_SUPPORTED_EXTENSIONS if include_pdf else SUPPORTED_EXTENSIONS
     paths: set[Path] = set()
     for value in inputs or ["."]:
         candidate = Path(value)
@@ -355,7 +364,7 @@ def iter_paths(inputs: list[str]) -> list[Path]:
                     continue
                 if path.name.startswith("~$"):
                     continue
-                if path.suffix.lower() in SUPPORTED_EXTENSIONS:
+                if path.suffix.lower() in allowed_exts:
                     paths.add(path)
     return sorted(paths)
 
@@ -481,11 +490,313 @@ def _extract_docx_text(path: Path) -> tuple[str, str | None]:
         return "", f"cannot read .docx carrier: {exc}"
 
 
+PDF_KNOWN_SECTION_RE = re.compile(
+    r"^(?:\d+(?:\.\d+)*\.?\s+)?"
+    r"(?:Abstract|Introduction|Background|Geological\s+background|"
+    r"Materials?\s+and\s+methods?|Methodology|Methods?|Experimental(?:\s+(?:procedures?|methodology|methods?))?|"
+    r"Results?(?:\s+and\s+discussion)?|Discussion(?:\s+and\s+conclusions?)?|"
+    r"Conclusions?|Summary|Acknowledgements?|Acknowledgments?|References|Bibliography|"
+    r"CRediT\b.*|Declaration\s+of\s+competing\s+interest.*|Data\s+availability|"
+    r"摘要|引言|背景|材料与方法|实验方法|方法|结果与讨论|结果|讨论|结论|致谢|参考文献)\b",
+    re.IGNORECASE,
+)
+PDF_NUMBERED_HEADING_RE = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+([A-Z\u4e00-\u9fff][^\n]{1,100})$")
+
+
+def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: float) -> str | None:
+    s = re.sub(r"\s+", " ", text).strip()
+    if not s or len(s) > 120 or s.endswith((",", ";")):
+        return None
+    words = s.split()
+    if len(words) > 12:
+        return None
+
+    m_num = PDF_NUMBERED_HEADING_RE.match(s)
+    if m_num:
+        num_part, title_part = m_num.group(1), m_num.group(2).strip()
+        if title_part.endswith(".") and not PDF_KNOWN_SECTION_RE.match(s):
+            return None
+        is_subsection = "." in num_part and len(words) <= 10 and not title_part.endswith((".", ",", ";"))
+        if not (is_subsection or is_bold or max_size >= body_size * 1.04 or PDF_KNOWN_SECTION_RE.match(s)):
+            return None
+        # Reject single-number affiliation / numbered-list prose items
+        if "." not in num_part and not PDF_KNOWN_SECTION_RE.match(s) and len(words) > 7:
+            return None
+        level = 2 if "." not in num_part else min(4, 2 + num_part.count("."))
+        return f"{'#' * level} {s}"
+
+    if PDF_KNOWN_SECTION_RE.match(s) and (is_bold or max_size >= body_size * 1.02 or len(words) <= 4):
+        return f"## {s}"
+    return None
+
+
+def _join_pdf_lines(lines_text: list[str]) -> str:
+    out = ""
+    for raw in lines_text:
+        part = raw.strip()
+        if not part:
+            continue
+        if not out:
+            out = part
+            continue
+        if re.search(r"[A-Za-z]-$", out) and re.match(r"^[a-z]", part):
+            out = out[:-1] + part
+        elif re.search(r"[\u4e00-\u9fff]$", out) and re.match(r"^[\u4e00-\u9fff]", part):
+            out += part
+        else:
+            out += " " + part
+    return out
+
+
+def _order_pdf_blocks(blocks: list[dict], page_w: float) -> list[dict]:
+    """Order PDF text blocks for single- or two-column academic layouts."""
+    if len(blocks) <= 1 or page_w <= 0:
+        return sorted(blocks, key=lambda b: (round(b["y0"], 1), round(b["x0"], 1)))
+
+    mid = page_w * 0.5
+    left: list[dict] = []
+    right: list[dict] = []
+    full: list[dict] = []
+    for b in blocks:
+        x0, x1 = b["x0"], b["x1"]
+        cx = 0.5 * (x0 + x1)
+        width = x1 - x0
+        if width > page_w * 0.54 and x0 < page_w * 0.42 and x1 > page_w * 0.58:
+            full.append(b)
+        elif cx <= mid and x1 <= page_w * 0.58:
+            left.append(b)
+        elif cx > mid and x0 >= page_w * 0.42:
+            right.append(b)
+        else:
+            full.append(b)
+
+    if len(left) >= 2 and len(right) >= 2:
+        col_top = min(min(b["y0"] for b in left), min(b["y0"] for b in right))
+        top_full = sorted([b for b in full if b["y1"] <= col_top + 4.0], key=lambda b: (b["y0"], b["x0"]))
+        bot_full = sorted([b for b in full if b["y1"] > col_top + 4.0], key=lambda b: (b["y0"], b["x0"]))
+        left_sorted = sorted(left, key=lambda b: (b["y0"], b["x0"]))
+        right_sorted = sorted(right, key=lambda b: (b["y0"], b["x0"]))
+        for b in left_sorted:
+            b["col"] = "left"
+        for b in right_sorted:
+            b["col"] = "right"
+        for b in top_full + bot_full:
+            b["col"] = "full"
+        return top_full + left_sorted + right_sorted + bot_full
+
+    ordered = sorted(blocks, key=lambda b: (round(b["y0"], 1), round(b["x0"], 1)))
+    for b in ordered:
+        b["col"] = "full"
+    return ordered
+
+
+def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
+    """Read-only layout-aware extraction from academic PDFs (pymupdf preferred, pypdf fallback)."""
+    try:
+        import pymupdf  # type: ignore[import-not-found]
+    except ImportError:
+        pymupdf = None  # type: ignore[assignment]
+
+    if pymupdf is not None:
+        try:
+            doc = pymupdf.open(str(path))
+        except (OSError, RuntimeError, ValueError) as exc:
+            return "", f"cannot read .pdf carrier: {exc}"
+
+        pages_data: list[tuple[float, float, list[dict]]] = []
+        font_weights: Counter[float] = Counter()
+        margin_freq: Counter[str] = Counter()
+
+        try:
+            for page in doc:
+                pw = float(page.rect.width)
+                ph = float(page.rect.height)
+                raw_dict = page.get_text("dict", flags=pymupdf.TEXTFLAGS_TEXT)
+                page_blocks: list[dict] = []
+                for blk in raw_dict.get("blocks", []):
+                    if blk.get("type") != 0:
+                        continue
+                    lines_out: list[dict] = []
+                    for ln in blk.get("lines", []):
+                        spans = ln.get("spans", [])
+                        txt_parts: list[str] = []
+                        max_sz = 0.0
+                        bold_chars = 0
+                        total_chars = 0
+                        for sp in spans:
+                            stxt = sp.get("text", "")
+                            if not stxt:
+                                continue
+                            txt_parts.append(stxt)
+                            sz = round(float(sp.get("size", 10.0)), 1)
+                            max_sz = max(max_sz, sz)
+                            nch = len(stxt.strip())
+                            total_chars += nch
+                            if int(sp.get("flags", 0)) & 16:
+                                bold_chars += nch
+                            if ph > 0 and ph * 0.08 <= ln["bbox"][1] <= ph * 0.92:
+                                font_weights[sz] += nch
+                        line_txt = re.sub(r"[ \t]+", " ", "".join(txt_parts)).strip()
+                        if not line_txt:
+                            continue
+                        x0, y0, x1, y1 = [float(v) for v in ln["bbox"]]
+                        # Skip isolated margin line numbers
+                        if re.fullmatch(r"\d{1,4}", line_txt) and (x1 < pw * 0.11 or x0 > pw * 0.89):
+                            continue
+                        lines_out.append({
+                            "text": line_txt,
+                            "x0": x0,
+                            "y0": y0,
+                            "x1": x1,
+                            "y1": y1,
+                            "size": max_sz or 10.0,
+                            "bold": (bold_chars * 2 >= max(total_chars, 1)),
+                        })
+                    if not lines_out:
+                        continue
+                    bx0 = min(l["x0"] for l in lines_out)
+                    by0 = min(l["y0"] for l in lines_out)
+                    bx1 = max(l["x1"] for l in lines_out)
+                    by1 = max(l["y1"] for l in lines_out)
+                    joined_blk = " ".join(l["text"] for l in lines_out)
+                    if ph > 0 and (by0 < ph * 0.085 or by1 > ph * 0.915) and len(joined_blk) <= 140:
+                        norm_hdr = re.sub(r"\d+", "#", joined_blk.lower()).strip()
+                        margin_freq[norm_hdr] += 1
+                    page_blocks.append({"x0": bx0, "y0": by0, "x1": bx1, "y1": by1, "lines": lines_out})
+                pages_data.append((pw, ph, page_blocks))
+        finally:
+            doc.close()
+
+        body_size = font_weights.most_common(1)[0][0] if font_weights else 10.0
+        blocks_out: list[str] = []
+
+        for pw, ph, page_blocks in pages_data:
+            kept_blocks: list[dict] = []
+            for b in page_blocks:
+                joined_blk = " ".join(l["text"] for l in b["lines"])
+                norm_hdr = re.sub(r"\d+", "#", joined_blk.lower()).strip()
+                if re.fullmatch(r"(?:page\s*)?\d{1,3}", joined_blk, re.IGNORECASE):
+                    continue
+                in_edge_margin = ph > 0 and (b["y0"] < ph * 0.065 or b["y1"] > ph * 0.935)
+                if in_edge_margin and len(joined_blk) <= 120 and not PDF_KNOWN_SECTION_RE.match(joined_blk):
+                    continue
+                if ph > 0 and (b["y0"] < ph * 0.09 or b["y1"] > ph * 0.91) and margin_freq[norm_hdr] >= 2 and len(joined_blk) <= 140:
+                    continue
+                kept_blocks.append(b)
+
+            ordered = _order_pdf_blocks(kept_blocks, pw)
+            col_bounds: dict[str, tuple[float, float]] = {}
+            for col_name in {b["col"] for b in ordered}:
+                col_lines = [
+                    l for b in ordered if b["col"] == col_name for l in b["lines"]
+                    if l["size"] >= body_size * 0.85
+                ]
+                if col_lines:
+                    col_bounds[col_name] = (
+                        min(l["x0"] for l in col_lines),
+                        max(l["x1"] for l in col_lines),
+                    )
+
+            for blk in ordered:
+                lines = blk["lines"]
+                col_x0, col_x1 = col_bounds.get(blk["col"], (blk["x0"], blk["x1"]))
+                steps = [
+                    lines[i]["y0"] - lines[i - 1]["y0"]
+                    for i in range(1, len(lines))
+                    if 0 < lines[i]["y0"] - lines[i - 1]["y0"] < body_size * 3.0
+                ]
+                med_step = statistics.median(steps) if steps else body_size * 1.25
+
+                para_buf: list[str] = []
+                prev_ln: dict | None = None
+                for ln in lines:
+                    heading = _format_pdf_heading(ln["text"], ln["size"], ln["bold"], body_size)
+                    if heading and (not para_buf or prev_ln is None or ln["y0"] - prev_ln["y0"] > med_step * 1.1):
+                        if para_buf:
+                            blocks_out.append(_join_pdf_lines(para_buf))
+                            para_buf = []
+                        blocks_out.append(heading)
+                        prev_ln = None
+                        continue
+
+                    if prev_ln is not None and para_buf:
+                        v_gap = ln["y0"] - prev_ln["y0"]
+                        indented = (ln["x0"] - col_x0) >= 6.0 and bool(re.search(r"[.!?。！？\"”)]$", prev_ln["text"]))
+                        short_prev = (col_x1 - prev_ln["x1"]) >= 28.0 and bool(re.search(r"[.!?。！？]$", prev_ln["text"]))
+                        if v_gap > max(med_step * 1.45, body_size * 1.8) or indented or short_prev:
+                            blocks_out.append(_join_pdf_lines(para_buf))
+                            para_buf = []
+                    para_buf.append(ln["text"])
+                    prev_ln = ln
+
+                if para_buf:
+                    blocks_out.append(_join_pdf_lines(para_buf))
+
+        # Merge paragraphs broken cleanly across column or page boundaries
+        merged: list[str] = []
+        caption_start_re = re.compile(r"^(?:Fig(?:ure)?\.?|Table|Scheme|Plate)\s*S?\d+", re.IGNORECASE)
+        open_tail_re = re.compile(r"(?:[,;(\-–]|(?:\b(?:and|or|of|in|to|for|with|by|from|as|at|the|a|an|that|which|where|when|while)))$", re.IGNORECASE)
+        for blk in blocks_out:
+            s = blk.strip()
+            if not s:
+                continue
+            can_merge = (
+                bool(merged)
+                and not merged[-1].startswith("#")
+                and not s.startswith("#")
+                and not caption_start_re.match(s)
+                and not re.search(r"[.!?。！？:：\"”\]]$", merged[-1])
+                and (
+                    bool(re.match(r"^(?:[a-z(,;)]|[\u4e00-\u9fff])", s))
+                    or bool(open_tail_re.search(merged[-1]))
+                )
+            )
+            if can_merge:
+                if re.search(r"[A-Za-z]-$", merged[-1]) and re.match(r"^[a-z]", s):
+                    merged[-1] = merged[-1][:-1] + s
+                elif re.search(r"[\u4e00-\u9fff]$", merged[-1]) and re.match(r"^[\u4e00-\u9fff]", s):
+                    merged[-1] += s
+                else:
+                    merged[-1] += " " + s
+            else:
+                merged.append(s)
+
+        return "\n\n".join(merged), None
+
+    try:
+        import pypdf  # type: ignore[import-not-found]
+    except ImportError:
+        return "", "cannot read .pdf carrier: install 'pymupdf' or 'pypdf'"
+
+    try:
+        reader = pypdf.PdfReader(str(path))
+        raw_pages = [page.extract_text() or "" for page in reader.pages]
+    except (OSError, ValueError, RuntimeError) as exc:
+        return "", f"cannot read .pdf carrier: {exc}"
+
+    raw = "\n\n".join(raw_pages)
+    raw = re.sub(r"([A-Za-z])-\n([a-z])", r"\1\2", raw)
+    blocks_fb: list[str] = []
+    for chunk in re.split(r"\n{2,}", raw):
+        lines_c = [re.sub(r"[ \t]+", " ", ln).strip() for ln in chunk.splitlines() if ln.strip()]
+        if not lines_c:
+            continue
+        for ln in lines_c:
+            hd = _format_pdf_heading(ln, 11.0, False, 10.0)
+            if hd:
+                blocks_fb.append(hd)
+            else:
+                blocks_fb.append(ln)
+    return "\n\n".join(blocks_fb), None
+
+
 def read_text(path: Path) -> tuple[str, str | None]:
     """Read text from supported carriers, returning (text, error_message_if_any)."""
     suffix = path.suffix.lower()
     if suffix in WORD_EXTENSIONS:
         return _extract_docx_text(path)
+    if suffix in PDF_EXTENSIONS:
+        return _extract_pdf_text(path)
     if suffix in UNSUPPORTED_CARRIER_EXTENSIONS:
         return "", (
             f"unsupported binary/external carrier '{suffix}'; "
@@ -686,9 +997,12 @@ def _declaration_line_indices(lines: list[str]) -> set[int]:
 
 
 def _mask_non_prose_sections(
-    prose_masked: str, raw_lines: list[str], ref_idx: int
+    prose_masked: str,
+    raw_lines: list[str],
+    ref_idx: int,
+    cap_idx: int | None = None,
 ) -> str:
-    """Blank out References and back-matter declaration lines for style auditing."""
+    """Blank out References, figure captions, header metadata, and declaration lines for style auditing."""
     lines = prose_masked.splitlines(keepends=True)
     decl_indices = _declaration_line_indices(raw_lines)
     ref_end = len(raw_lines)
@@ -697,8 +1011,16 @@ def _mask_non_prose_sections(
             if raw_lines[idx].strip().startswith("## "):
                 ref_end = idx
                 break
+    cap_end = len(raw_lines)
+    if cap_idx is not None and cap_idx < len(raw_lines):
+        for idx in range(cap_idx + 1, len(raw_lines)):
+            if raw_lines[idx].strip().startswith("## "):
+                cap_end = idx
+                break
     for idx in range(len(lines)):
-        if idx in decl_indices or (ref_idx <= idx < ref_end):
+        in_cap = cap_idx is not None and (cap_idx <= idx < cap_end)
+        is_meta = _is_header_or_meta_line(raw_lines[idx]) if idx < len(raw_lines) else False
+        if idx in decl_indices or (ref_idx <= idx < ref_end) or in_cap or is_meta:
             lines[idx] = "".join("\n" if ch in ("\r", "\n") else " " for ch in lines[idx])
     return "".join(lines)
 
@@ -1405,9 +1727,9 @@ def _count_substantive_parens(
 
 def _mask_for_style(raw_text: str, is_tex: bool = False) -> tuple[str, bool]:
     raw_lines = raw_text.splitlines()
-    ref_idx, _ = split_sections(raw_lines)
+    ref_idx, cap_idx = split_sections(raw_lines)
     prose_masked = mask_prose(raw_text, mask_headings_and_quotes=True, is_tex=is_tex)
-    style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx)
+    style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx, cap_idx=cap_idx)
     cjk_doc = is_cjk_dominant(style_masked or raw_text)
     return style_masked, cjk_doc
 
@@ -1422,6 +1744,19 @@ def _percentile(sorted_vals: list[int], q: float) -> float:
     hi = min(lo + 1, len(sorted_vals) - 1)
     frac = pos - lo
     return round(sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac, 2)
+
+
+def _strip_standard_parens(para: str, cjk_doc: bool, allowed_parens: set[str] | None = None) -> str:
+    """Blank out standard parentheticals (display/stat/cite) before counting prose semicolons."""
+    def _repl(match: re.Match[str]) -> str:
+        inner = match.group(1).strip()
+        if is_standard_paren(inner, para, cjk_doc, allowed_parens) or re.search(
+            r"\b(?:Figs?\.|Figures?|Tables?|Supplementary\s+(?:Tables?|Figs?\.?)|Eqs?\.|Equations?)\b",
+            inner,
+        ):
+            return " " * len(match.group(0))
+        return match.group(0)
+    return PAREN_ZH.sub(_repl, para)
 
 
 def compute_prose_profile(
@@ -1445,7 +1780,8 @@ def compute_prose_profile(
     for _, para in paragraphs:
         dash_count += len(dash_pat.findall(para))
         paren_count += _count_substantive_parens(para, cjk_doc, allowed_parens)
-        semicolon_count += len(re.findall(r"[;；]", para))
+        para_no_std_parens = _strip_standard_parens(para, cjk_doc, allowed_parens)
+        semicolon_count += len(re.findall(r"[;；]", para_no_std_parens))
         sents = _split_sentences(para)
         valid_in_para = 0
         for sent in sents:
@@ -1559,7 +1895,7 @@ def build_ref_baseline(
     allowed_parens: set[str] | None = None,
 ) -> dict[str, object] | None:
     """Compute normalized per-1000-unit rates and prose profile across reference texts."""
-    ref_paths = iter_paths(ref_inputs)
+    ref_paths = iter_paths(ref_inputs, include_pdf=True)
     if not ref_paths:
         return None
     total_en = 0
@@ -2121,7 +2457,7 @@ def scan_file(
                     )
 
     if style_audit:
-        style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx)
+        style_masked = _mask_non_prose_sections(prose_masked, raw_lines, ref_idx, cap_idx=cap_idx)
         findings.extend(
             run_style_audit(
                 path,

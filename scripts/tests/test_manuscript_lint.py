@@ -559,6 +559,69 @@ Furthermore, dissolution pores remain isolated inside quartz overgrowths where r
         self.assertIn("crucial", rules_text)
         self.assertIn("softened assertive", rules_text)
 
+    def test_semicolon_masking_and_native_pdf_profile(self):
+        md_doc = self.write_doc(
+            "masked_semi.md",
+            """# Study
+
+**Keywords:** Uranium; Micro-CT; TIMA; Heterogeneity
+
+## 1. Results
+Porosity drops across Zone C (Fig. 2a; Table 1). Multi-author works agree (Youlton and Kinnaird, 2013; Zhang et al., 2023a, b).
+
+## FIGURE CAPTIONS
+**Fig. 1.** Overview of (a) pores; (b) pyrite; and (c) pitchblende.
+""",
+        )
+        masked, is_cjk = ml._mask_for_style(md_doc.read_text(encoding="utf-8"))
+        prof = ml.compute_prose_profile(masked, cjk_doc=is_cjk)
+        self.assertEqual(0, prof["counts"]["semicolons"])
+
+        try:
+            import pymupdf  # type: ignore[import-not-found]
+        except ImportError:
+            self.skipTest("pymupdf not installed")
+
+        pdf_path = self.root / "ref_sample.pdf"
+        doc = pymupdf.open()
+        page = doc.new_page(width=595, height=842)
+        # Running header & footer page number (should be stripped)
+        page.insert_text((50, 30), "M. Author / Minerals Engineering 187 (2022) 107811", fontsize=8)
+        page.insert_text((290, 815), "12", fontsize=8)
+        # Two-column text with section headings, hyphenation, and paragraph gap
+        page.insert_textbox(
+            pymupdf.Rect(50, 70, 280, 760),
+            "1. Introduction\n\n"
+            "Uranium leaching depends on pore access.\n"
+            "Previous models overlooked mineral-\n"
+            "ization barriers.\n\n"
+            "2. Discussion\n\n"
+            "Quartz coatings may limit acid flow.\n"
+            "Early grains preserve cores.",
+            fontsize=10,
+        )
+        page.insert_textbox(
+            pymupdf.Rect(310, 70, 540, 760),
+            "2.1 Clay controls\n\n"
+            "Chlorite dissolves rapidly in dilute acid.\n"
+            "This reaction likely alters local pores.\n\n"
+            "References\n\n"
+            "Smith, A., 2020. Uranium pores. Min. Eng. 1, 1-10.",
+            fontsize=10,
+        )
+        doc.save(str(pdf_path))
+        doc.close()
+
+        # Default iter_paths skips PDFs in dirs, while include_pdf=True includes them
+        self.assertNotIn(pdf_path, ml.iter_paths([str(self.root)]))
+        self.assertIn(pdf_path, ml.iter_paths([str(self.root)], include_pdf=True))
+
+        report = ml.build_style_profile_report([str(self.root)], section_query="Discussion")
+        self.assertIsNotNone(report)
+        self.assertEqual(["2. Discussion"], report["sources"][0]["matched_headings"])
+        self.assertGreaterEqual(report["profile"]["paragraphs"], 2)
+        self.assertEqual(4, report["profile"]["sentences"])
+
 
 if __name__ == "__main__":
     unittest.main()
