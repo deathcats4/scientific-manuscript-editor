@@ -623,5 +623,51 @@ Porosity drops across Zone C (Fig. 2a; Table 1). Multi-author works agree (Yoult
         self.assertEqual(4, report["profile"]["sentences"])
 
 
+        # Table footnote lines should not trigger parenthetical-cluster
+        table_fn_doc = self.write_doc(
+            "table_fn.md",
+            """## 3. Results
+Porosity drops across Zone C.
+
+| Col A | Col B |
+|---|---|
+| 1 | 2 |
+
+^{a} Undifferentiated phases (see methods; measured at 15 um); Dash (–) indicates below detection (below 0.01 wt%; n = 3); Extra note (see Table S1).
+""",
+        )
+        fn_findings, _ = ml.scan_file(table_fn_doc, [], style_audit=True)
+        self.assertFalse(any(f.kind == "parenthetical-cluster" for f in fn_findings))
+
+        # README.md inside a reference directory should be skipped when scanning ref dirs
+        self.write_doc("README.md", "## Discussion\nCatalog note that should not pollute benchmarks.\n")
+        self.assertNotIn(self.root / "README.md", ml.iter_paths([str(self.root)], include_pdf=True))
+
+        # Single-block page PDF (len(blocks) == 1) + soft hyphen + skipped_sources test
+        pdf_single = self.root / "single_block_nodisc.pdf"
+        doc2 = pymupdf.open()
+        p2 = doc2.new_page(width=595, height=842)
+        p2.insert_textbox(
+            pymupdf.Rect(50, 70, 540, 760),
+            "1. Introduction\n\n"
+            "Only one block on this page with rela\xad\ntively clean \x01 text.",
+            fontsize=10,
+        )
+        doc2.save(str(pdf_single))
+        doc2.close()
+
+        extracted_single, err_single = ml.read_text(pdf_single)
+        self.assertIsNone(err_single)
+        self.assertIn("relatively", extracted_single)
+        self.assertNotIn("\x01", extracted_single)
+
+        report_with_skip = ml.build_style_profile_report([str(pdf_path), str(pdf_single)], section_query="Discussion")
+        self.assertIsNotNone(report_with_skip)
+        self.assertEqual(1, len(report_with_skip["skipped_sources"]))
+        md_rendered = ml.format_style_profile_markdown(report_with_skip)
+        self.assertIn("Skipped", md_rendered)
+        self.assertIn("single_block_nodisc.pdf", md_rendered)
+
+
 if __name__ == "__main__":
     unittest.main()

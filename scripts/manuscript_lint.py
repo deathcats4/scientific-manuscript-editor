@@ -68,6 +68,12 @@ SUPPORTED_EXTENSIONS = TEXT_EXTENSIONS | WORD_EXTENSIONS
 REF_SUPPORTED_EXTENSIONS = SUPPORTED_EXTENSIONS | PDF_EXTENSIONS
 UNSUPPORTED_CARRIER_EXTENSIONS = {".doc", ".odt", ".rtf"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+REF_DIR_SKIP_NAMES = {
+    "readme.md", "index.md", "changelog.md", "license.md", "skill.md",
+    "agents.md", "style-profile.md", "manuscript-context.md",
+    "manuscript-session-handoff.md", "task_manager.md", "project_context.md",
+    "research_log.md",
+}
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 M_NS = "http://schemas.openxmlformats.org/officeDocument/2006/math"
@@ -364,6 +370,8 @@ def iter_paths(inputs: list[str], *, include_pdf: bool = False) -> list[Path]:
                     continue
                 if path.name.startswith("~$"):
                     continue
+                if include_pdf and path.name.lower() in REF_DIR_SKIP_NAMES:
+                    continue
                 if path.suffix.lower() in allowed_exts:
                     paths.add(path)
     return sorted(paths)
@@ -505,10 +513,10 @@ PDF_NUMBERED_HEADING_RE = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+([A-Z\u4e00-\u9fff]
 
 def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: float) -> str | None:
     s = re.sub(r"\s+", " ", text).strip()
-    if not s or len(s) > 120 or s.endswith((",", ";")):
+    if not s or len(s) > 160 or s.endswith((",", ";")):
         return None
     words = s.split()
-    if len(words) > 12:
+    if len(words) > 18:
         return None
 
     m_num = PDF_NUMBERED_HEADING_RE.match(s)
@@ -516,11 +524,11 @@ def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: fl
         num_part, title_part = m_num.group(1), m_num.group(2).strip()
         if title_part.endswith(".") and not PDF_KNOWN_SECTION_RE.match(s):
             return None
-        is_subsection = "." in num_part and len(words) <= 10 and not title_part.endswith((".", ",", ";"))
+        is_subsection = "." in num_part and len(words) <= 16 and not title_part.endswith((".", ",", ";"))
         if not (is_subsection or is_bold or max_size >= body_size * 1.04 or PDF_KNOWN_SECTION_RE.match(s)):
             return None
         # Reject single-number affiliation / numbered-list prose items
-        if "." not in num_part and not PDF_KNOWN_SECTION_RE.match(s) and len(words) > 7:
+        if "." not in num_part and not PDF_KNOWN_SECTION_RE.match(s) and not (is_bold or max_size >= body_size * 1.04) and len(words) > 7:
             return None
         level = 2 if "." not in num_part else min(4, 2 + num_part.count("."))
         return f"{'#' * level} {s}"
@@ -533,25 +541,29 @@ def _format_pdf_heading(text: str, max_size: float, is_bold: bool, body_size: fl
 def _join_pdf_lines(lines_text: list[str]) -> str:
     out = ""
     for raw in lines_text:
-        part = raw.strip()
+        part = raw.replace("\xad", "").strip()
+        raw_clean = raw.strip()
         if not part:
             continue
         if not out:
-            out = part
+            out = raw_clean
             continue
-        if re.search(r"[A-Za-z]-$", out) and re.match(r"^[a-z]", part):
-            out = out[:-1] + part
+        if re.search(r"[A-Za-z][-\xad]$", out) and re.match(r"^[a-z]", part):
+            out = out[:-1] + raw_clean
         elif re.search(r"[\u4e00-\u9fff]$", out) and re.match(r"^[\u4e00-\u9fff]", part):
-            out += part
+            out += raw_clean
         else:
-            out += " " + part
-    return out
+            out += " " + raw_clean
+    return out.replace("\xad", "")
 
 
 def _order_pdf_blocks(blocks: list[dict], page_w: float) -> list[dict]:
     """Order PDF text blocks for single- or two-column academic layouts."""
     if len(blocks) <= 1 or page_w <= 0:
-        return sorted(blocks, key=lambda b: (round(b["y0"], 1), round(b["x0"], 1)))
+        ordered_small = sorted(blocks, key=lambda b: (round(b["y0"], 1), round(b["x0"], 1)))
+        for b in ordered_small:
+            b["col"] = "full"
+        return ordered_small
 
     mid = page_w * 0.5
     left: list[dict] = []
@@ -636,9 +648,14 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
                                 bold_chars += nch
                             if ph > 0 and ph * 0.08 <= ln["bbox"][1] <= ph * 0.92:
                                 font_weights[sz] += nch
-                        line_txt = re.sub(r"[ \t]+", " ", "".join(txt_parts)).strip()
-                        if not line_txt:
+                        line_txt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", "".join(txt_parts))
+                        line_txt = re.sub(r"[ \t]+", " ", line_txt).strip()
+                        if not line_txt or re.fullmatch(r"[#*•·]+", line_txt):
                             continue
+                        if line_txt.startswith("#"):
+                            line_txt = line_txt.lstrip("#").strip()
+                            if not line_txt:
+                                continue
                         x0, y0, x1, y1 = [float(v) for v in ln["bbox"]]
                         # Skip isolated margin line numbers
                         if re.fullmatch(r"\d{1,4}", line_txt) and (x1 < pw * 0.11 or x0 > pw * 0.89):
@@ -752,7 +769,7 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None]:
                 )
             )
             if can_merge:
-                if re.search(r"[A-Za-z]-$", merged[-1]) and re.match(r"^[a-z]", s):
+                if re.search(r"[A-Za-z][-\xad]$", merged[-1]) and re.match(r"^[a-z]", s):
                     merged[-1] = merged[-1][:-1] + s
                 elif re.search(r"[\u4e00-\u9fff]$", merged[-1]) and re.match(r"^[\u4e00-\u9fff]", s):
                     merged[-1] += s
@@ -957,6 +974,7 @@ def _is_header_or_meta_line(line: str) -> bool:
         )
         or "Corresponding author" in stripped
         or "通讯作者" in stripped
+        or bool(re.match(r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：])", stripped))
     )
 
 
@@ -1903,20 +1921,27 @@ def build_ref_baseline(
     counts: Counter[str] = Counter()
     masked_chunks: list[str] = []
     sources: list[dict[str, object]] = []
+    skipped_sources: list[dict[str, str]] = []
     tex_chunks = 0
 
     for rpath in ref_paths:
-        text, _err = read_text(rpath)
+        text, err = read_text(rpath)
         if not text:
+            skipped_sources.append({"path": str(rpath), "reason": err or "empty text"})
             continue
         is_tex = rpath.suffix.lower() == ".tex"
         matched_headings: list[str] = []
         if section_query:
             text, matched_headings = _extract_section_text(text, section_query, is_tex=is_tex)
             if not text.strip():
+                skipped_sources.append({
+                    "path": str(rpath),
+                    "reason": f"no section matching {section_query!r}",
+                })
                 continue
         masked, _ = _mask_for_style(text, is_tex=is_tex)
         if not masked.strip():
+            skipped_sources.append({"path": str(rpath), "reason": "no prose after masking"})
             continue
         masked_chunks.append(masked)
         if is_tex:
@@ -1956,6 +1981,7 @@ def build_ref_baseline(
         "counts": counts,
         "section_query": section_query,
         "sources": sources,
+        "skipped_sources": skipped_sources,
         "profile": profile,
     }
 
@@ -2754,6 +2780,7 @@ def build_style_profile_report(
         "section_query": section_query,
         "draft_style_role": effective_role,
         "sources": baseline["sources"],
+        "skipped_sources": baseline.get("skipped_sources", []),
         "profile": baseline["profile"],
         "target": {
             "path": str(target_path),
@@ -2787,6 +2814,8 @@ def format_style_profile_markdown(report: dict) -> str:
     for src in report.get("sources", []):
         hd = ", ".join(src["matched_headings"]) if src["matched_headings"] else "full body"
         lines.append(f"- `{src['path']}` ({hd})")
+    for sk in report.get("skipped_sources", []):
+        lines.append(f"- Skipped `{sk['path']}` ({sk['reason']})")
 
     sl = prof["sentence_length"]
     rates = prof["rates_per_1k"]

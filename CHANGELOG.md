@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-07 — Fixed single-block PDF KeyError, excluded reference-dir README/meta files and table footnotes from style scans, stripped soft hyphens/control chars, and listed skipped refs in profile.
 - 2026-12-07 — Added layout-aware native .pdf reading (two-column order, header/page-number removal, paragraph reconstruction, section detection) for --ref/profile/compare, and fixed caption/keyword/citation semicolon inflation.
 - 2026-12-07 — Added an explicit author choice (content-only vs. approved style anchor) for current drafts, plus --target-role in manuscript_lint.py profile.
 - 2026-12-07 — Added manuscript_lint.py profile subcommand, --ref-section multi-dimensional style drift checks, controlled STYLE-PROFILE.md workflow, and revision-diff preference extraction in compare.
