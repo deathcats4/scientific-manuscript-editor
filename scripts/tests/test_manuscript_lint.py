@@ -1461,6 +1461,66 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
         _, abs_ln = ml.extract_abstract("## 摘要：\r\n\r\n测试正文内容。\r\n")
         self.assertEqual(3, abs_ln)
 
+    def test_compare_citation_formats_numeric_zh_ampersand_suffix_and_body_scope(self):
+        # 1. Numeric citations: comma drop, range shrink, range split missing middle, superscript drop, range equivalence
+        r_num = ml.run_compare("渗流规律[1-4]与孔隙结构^[5,7]^。", "渗流规律[1, 2, 4]与孔隙结构^[5]^。")
+        self.assertFalse(r_num["hard_gate_passed"])
+        self.assertEqual({"[3]": 1, "[7]": 1}, r_num["hard_checks"]["citations"]["missing"])
+        self.assertEqual({}, r_num["hard_checks"]["numbers"]["missing"])
+
+        r_num_eq = ml.run_compare("Models capture dissolution [1, 2, 3].", "Models capture dissolution [1–3].")
+        self.assertTrue(r_num_eq["hard_gate_passed"])
+
+        # 2. Chinese author-year: parenthetical, mixed ZH/EN parenthetical, narrative single/multi, letter suffix, sep equivalence
+        r_zh = ml.run_compare(
+            "黏土包裹制约浸出（张三等，2023a, b；Smith & Lee, 2020），李四和王五（2021）及黄涛（2017）亦有报道。",
+            "黏土包裹制约浸出（张三等，2023a；Smith & Lee, 2020），已有研究及黄涛（2017）亦有报道。",
+        )
+        self.assertFalse(r_zh["hard_gate_passed"])
+        self.assertEqual({"张三等, 2023b": 1, "李四和王五, 2021": 1}, r_zh["hard_checks"]["citations"]["missing"])
+        self.assertEqual({}, r_zh["hard_checks"]["numbers"]["missing"])
+
+        r_zh_eq = ml.run_compare("微裂缝控制渗流（李四、王五，2021）。", "李四和王五（2021）发现微裂缝控制渗流。")
+        self.assertTrue(r_zh_eq["hard_gate_passed"])
+
+        # 3. English '&' normalization (APA parenthetical <-> narrative) and '2023a, b, 2024' suffix expansion
+        r_en = ml.run_compare(
+            "Gradients align with Hou et al. (2023a, b, 2024) and (Radwany & Barton, 2022).",
+            "Gradients align with Hou et al. (2023a, 2024).",
+        )
+        self.assertFalse(r_en["hard_gate_passed"])
+        self.assertEqual(
+            {"Hou et al., 2023b": 1, "Radwany and Barton, 2022": 1},
+            r_en["hard_checks"]["citations"]["missing"],
+        )
+        self.assertEqual({}, r_en["hard_checks"]["numbers"]["missing"])
+
+        r_en_eq = ml.run_compare(
+            "Locking restricts recovery (Radwany & Barton, 2022; Hou et al., 2023a, b).",
+            "Radwany and Barton (2022) and Hou et al. (2023a, 2023b) showed locking restricts recovery.",
+        )
+        self.assertTrue(r_en_eq["hard_gate_passed"])
+
+        # 4. Negative controls: non-citation ZH nouns, [2020] year, markdown links, math/code brackets, ref-section-only edits
+        r_neg_zh = ml.run_compare("本区（2022）采用该方案（2024）。", "本区在 2022 年采用 2024 年方案。")
+        self.assertEqual({}, r_neg_zh["hard_checks"]["citations"]["missing"])
+        self.assertEqual({}, r_neg_zh["hard_checks"]["citations"]["added"])
+
+        r_math = ml.run_compare("Compute $A[1]$ with `arr[2]` and [2020] log.", "Compute $A[3]$ with `arr[2]` and [2020] log.")
+        self.assertEqual({}, r_math["hard_checks"]["citations"]["missing"])
+        self.assertEqual({}, r_math["hard_checks"]["citations"]["added"])
+        self.assertEqual({"1": 1}, r_math["hard_checks"]["numbers"]["missing"])
+
+        r_link = ml.run_compare("Dataset [1](https://example.org/a).", "Dataset [2](https://example.org/b).")
+        self.assertEqual({}, r_link["hard_checks"]["citations"]["missing"])
+        self.assertEqual({}, r_link["hard_checks"]["citations"]["added"])
+
+        r_ref_only = ml.run_compare(
+            "## 1. Intro\nFlow drops (Smith & Lee, 2020).\n\n## References\n- Smith, A., 2020. Old.\n",
+            "## 1. Intro\nFlow declines (Smith and Lee, 2020).\n\n## References\n- Smith, A., Lee, B., 2020. New. doi:10.1016/j.x.2020.1\n",
+        )
+        self.assertTrue(r_ref_only["hard_gate_passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

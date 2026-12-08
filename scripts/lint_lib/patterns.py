@@ -130,8 +130,8 @@ CAPTION_RE = re.compile(
     re.I,
 )
 AUTHOR_YEAR_CITE_RE = re.compile(
-    r"\b([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+and\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?)"
-    r"(?:\s*,|\s*[（(])\s*((?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:18|19|20)\d{2}[a-z]?)*)"
+    r"\b([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+(?:and|&)\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?)"
+    r"(?:\s*,|\s*[（(])\s*((?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:(?:18|19|20)\d{2}[a-z]?|[a-z]\b))*)"
 )
 NON_AUTHOR_CAPS = {
     "january", "february", "march", "april", "may", "june", "july",

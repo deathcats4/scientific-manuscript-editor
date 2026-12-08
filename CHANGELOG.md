@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-08 — Extended compare citation fidelity checks to cover numeric [1,2]/[2-4] ranges, Chinese author-year, ampersand (&) two-author, and 2023a, b letter-suffix citations within body prose only.
 - 2026-12-08 — Modularized manuscript_lint.py into scripts/lint_lib/ with isolated import validation, deduplicated overlapping reference rules, made .manuscript_lint.json merging non-destructive, added Markdown/Word numeric citation checks, and fixed real-paper CJK/PDF/DOCX/compare/ignore edge cases.
 - 2026-12-07 — Separated venue contracts and per-section baselines into non-destructive VENUE-PROFILE.md (with optional AUTHOR-VOICE.md and cached baseline JSON), linked venue profiles across all section/handoff references, fixed section-scoped ref-excess, CJK abstract limits, approved-anchor defaults, and removed hedging-rate drift warnings.
 - 2026-12-07 — Add IEEE Roman/lettered headings, Nature/ACS post-ref Methods & limits, and Chinese journal format extraction.

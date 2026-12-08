@@ -224,7 +224,7 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     eq_full = len(re.findall(r"\bEquations?\s*\(?\d+\)?", cm_body))
     eq_zh = len(re.findall(r"(?:公式|式)\s*[（(]?\d+[)）]?", cm_body))
 
-    author_year_cites = sum(_extract_citations(cm_body).values())
+    author_year_cites = sum(_extract_citations(cm_body, include_numeric=False, is_tex=is_tex).values())
     numeric_cites = len(_NUMERIC_BRACKET_CITE_RE.findall(cm_body))
     cite_and = len(re.findall(r"[（(][^()（）\n]{0,80}\band\b[^()（）\n]{0,40}(?:18|19|20)\d{2}", cm_body))
     cite_amp = len(re.findall(r"[（(][^()（）\n]{0,80}&[^()（）\n]{0,40}(?:18|19|20)\d{2}", cm_body))
