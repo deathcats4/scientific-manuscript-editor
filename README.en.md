@@ -2,45 +2,69 @@
   <a href="./README.md">简体中文</a> · <strong>English</strong>
 </p>
 
-[![GitHub Stars](https://img.shields.io/github/stars/deathcats4/scientific-manuscript-editor?style=flat-square&color=1b2a4a&label=Stars)](https://github.com/deathcats4/scientific-manuscript-editor/stargazers) [![Version](https://img.shields.io/badge/version-1.14.0-525c64?style=flat-square)](./CHANGELOG.md) [![Workflow Stage](https://img.shields.io/badge/Research_Workflow-04_Manuscript_Editing-b83b32?style=flat-square)](https://github.com/deathcats4) [![License: MIT](https://img.shields.io/badge/license-MIT-60675f?style=flat-square)](./LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/deathcats4/scientific-manuscript-editor?style=flat-square&color=292e2b&label=Stars)](https://github.com/deathcats4/scientific-manuscript-editor/stargazers) [![License: MIT](https://img.shields.io/badge/license-MIT-60675f?style=flat-square)](./LICENSE)
 
-<p align="center">
-  <img src="./assets/readme/hero.webp" width="100%" alt="Scientific Manuscript Editor: keep scientific judgment with the author, delegate structured editing and verification to the workflow. Shows overclaim calibration, auditable reasoning brief, and sub-second manuscript_lint.py post-edit comparison.">
-</p>
+# scientific-manuscript-editor
 
-**`scientific-manuscript-editor`** is an author-centered **AI Agent Skill** for drafting, revising, translating, de-AI-ifying, and reviewing Chinese and English scientific manuscripts. It addresses prose naturalness, evidence-to-claim reasoning, and cross-manuscript consistency while keeping causal judgment and claim strength firmly under the author's control.
+A full-lifecycle **Agent Skill** for Chinese and English scientific manuscript writing, revision, and review—built for Codex, Claude Code, Cursor, Antigravity, ZCode, and any `SKILL.md`-compatible agent.
 
-**Compatibility:** Ships a standard `SKILL.md` package for **Claude Code, Codex, Cursor, Antigravity, ZCode**, and other skill-enabled agents, plus a local sub-second read-only linter ([scripts/manuscript_lint.py](./scripts/manuscript_lint.py)) covering `.md`, `.tex`, and `.docx`.
+Rather than a single polishing prompt, it packages **18 modular writing & review references** plus a sub-second local verification script covering section drafting, evidence-to-claim review, reference learning, bilingual translation, multi-session revision, AI-style cleanup, and pre-submission fidelity checks.
 
 ---
 
-## 5 Ready-to-Use Capabilities Beyond Basic Polishing
+## Core Design Principles
 
-Describe your goal in plain language—no internal terminology required:
+Four principles govern the entire skill:
 
-| What you need | Prompt you can paste directly | Underlying capability |
+1. **The author owns scientific judgment; the AI works strictly within supplied evidence**
+   The skill separates what the current draft states, what the author explicitly approved, and what remains an unconfirmed AI suggestion. When key data, figures, or citations are missing, it stops and surfaces the gap instead of filling it with fluent prose.
+2. **Structure follows scientific function—not rigid templates or blanket word bans**
+   Each section serves its real scientific job (figure captions work as reading instructions rather than mini-essays; Discussions define bounded understanding rather than repeating Results). Naturalness edits protect meaningful qualifiers, contrasts, topic sentences, and transitions before removing real prose defects.
+3. **Long manuscripts are treated as dependency graphs, not isolated snippets**
+   Small language edits leave sound paragraph architecture untouched. After deletions or merges, the skill checks whether a display, equation, or supplement lost its only introduction, whether demonstratives still resolve, and whether Title–Abstract–Conclusion stay aligned. Edits preserve `.docx`, `.tex`, and `.md` carriers and can span multi-day sessions without losing context.
+4. **Editorial rules handle reasoning and prose; a deterministic script catches mechanical slips**
+   Eighteen focused references guide logic, genre, and register, while the bundled read-only [manuscript_lint.py](./scripts/manuscript_lint.py) checks numbers, citations, figure labels, punctuation clusters, and cross-paragraph repetition across `.md`, `.tex`, and `.docx` in under a second.
+
+---
+
+## What It Handles Across a Manuscript
+
+Describe your task in plain language—no internal terms needed:
+
+| Manuscript task | What it actually does | Example prompt |
 | --- | --- | --- |
-| **1. Polish / translate without AI flourishes** | `Polish this passage without em-dashes, decorative bolding, or parenthetical stat dumps; keep my scientific claims and citations intact.` | Built-in naturalness baseline keeps data in main clauses and avoids inflated verbs |
-| **2. Audit AI-style patterns without editing prose** | `Run a read-only AI-style and cross-paragraph repetition audit; list locations and reasons before rewriting anything.` | `manuscript_lint.py --style-audit` (dash/parenthesis clusters, trailing participles, N-gram repeats) |
-| **3. Verify no numbers or citations were dropped** | `Compare the before and after drafts to verify no numbers, citations, or figure references were lost.` | `manuscript_lint.py compare` (cross-format `.md` / `.tex` / `.docx` fidelity gate) |
-| **4. Calibrate prose against 1–2 journal papers** | `Analyze connector density and argument pacing in these reference papers, then polish my Discussion to match.` | `--ref` journal baseline calibration (transfers rhythm only, never copies source facts) |
-| **5. Set per-manuscript lint rules** | `Generate a project-local .manuscript_lint.json config matching my target journal's constraints.` | Configurable abstract word limit, `--no-em-dash`, `--no-tilde`, strict parens, forbidden terms |
+| **1. Section drafting & restructuring** | Covers Title, Abstract, Introduction, Methods, Results (plus captions), Discussion, and Conclusion; recovers your argument basis from supplied data, figures, and notes first | `Draft the Results and figure captions from these tables and notes without speculating beyond the measurements.` |
+| **2. Evidence & reasoning review** | Audits evidence-to-claim jumps, causal overreach, and missing boundaries; supports diagnosis-only or separate Scientific Fidelity vs. Prose Quality review | `Check whether this Discussion mechanism is actually supported by the Results before rewriting anything.` |
+| **3. Reference learning & authorized search** | Assigns each paper a narrow role (fact, terminology, reasoning, style sample, comparison); transfers journal pacing without copying facts. When retrieval is authorized, searches contrary evidence and checks retraction/preprint status | `Analyze connector habits and pacing in these 2 target-journal papers, then polish my Discussion without copying their facts.` |
+| **4. Local polishing, translation & AI-style audit** | Keeps structure intact on sentence edits; full/multi-section translations check terminology, modality, Title–Abstract–Conclusion agreement, and cross-references; supports read-only AI-style scans | `Run a read-only AI-style and repetition audit listing dash/parenthesis clusters and repeated phrases without editing my text.` |
+| **5. Multi-round & cross-session revision** | Checks post-deletion reference chains and resolves repeated claims by latest accepted author state and evidence; maintains project context and session handoff packets | `Condense Section 3 for major revision and verify all figure numbers, cross-references, and abstract claims stay consistent.` |
+| **6. Pre-submission checks & post-edit fidelity** | Cross-format `.md` / `.tex` / `.docx` comparison verifying zero dropped numbers, citations, or display labels, plus project-local `.manuscript_lint.json` rules | `Compare the before and after files to verify no numbers, citations, or figure references were lost.` |
+
+Not sure where to start with a rough draft? Ask directly:
+
+```text
+I'm not sure how to handle this passage. Give me three relevant routes, what each delivers, and the best next prompt to send.
+```
 
 ---
 
-## Proportional Depth & Deterministic Guardrails
+## 3 Practical Mechanisms for Long Manuscripts
 
-<p align="center">
-  <img src="./assets/readme/workflow-proof.webp" width="100%" alt="Three proportional editing depths (Local edit, Substantive revision, Manuscript-wide synthesis) paired with four deterministic manuscript_lint.py guardrails across Markdown, LaTeX, and Word.">
-</p>
-
-- **Auditable Reasoning Brief before substantive rewrites**: Exposes reader takeaway, evidence roles, necessary inferences, and sentence-to-sentence bridges grounded in your supplied material—never hidden model chain-of-thought. Request "manuscript-only" to omit the brief while keeping the same internal checks.
-- **Explicit Author Control (`MANUSCRIPT-CONTEXT.md`)**: Separates current draft stance (`working`), author-approved judgments (`accepted`), and unconfirmed proposals (`provisional`). Stops and reports missing load-bearing evidence instead of inventing mechanisms or data.
-- **Two-stage naturalness checks**: Guides paragraph function during drafting without stripping useful topic sentences, then audits section-scale repetitions after drafting.
+- **Inspectable reasoning summary before substantive rewrites**: On paragraph or section revisions, the skill briefly lists what the reader should take away, which evidence supports which claim, how sentences bridge, and any unresolved gaps so you can verify against your figures. Ask for **manuscript-only output** whenever you want prose only.
+- **Persistent project state vs. next-session handoff**: For multi-week manuscripts, the skill separates durable scientific state (`MANUSCRIPT-CONTEXT.md`) from next-session continuation tasks (`MANUSCRIPT-SESSION-HANDOFF.md`) so rejected ideas never drift back into the draft.
+- **Carrier-safe editing**: Preserves LaTeX math, macros, and citation commands, and inspects Word `.docx` XML read-only (skipping `<w:del>` tracked deletions, field codes, comments, and `~$` lock files).
 
 ---
 
-## Installation & Quick Start
+## Boundaries
+
+- Never fabricates data, mechanisms, or citations; surfaces missing load-bearing material explicitly.
+- Does not search external literature unless explicitly authorized.
+- `manuscript_lint.py` is strictly read-only and never replaces the author's scientific judgment.
+
+---
+
+## Install
 
 Clone into your agent's skills directory and reload:
 
@@ -48,60 +72,51 @@ Clone into your agent's skills directory and reload:
 # Codex
 git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.codex/skills/scientific-manuscript-editor
 
-# General .agents (Antigravity, etc.)
+# Antigravity / general .agents
 git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.agents/skills/scientific-manuscript-editor
 
 # Claude Code
 git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.claude/skills/scientific-manuscript-editor
-```
 
-Example prompts:
-
-```text
-Make this Discussion clearer while keeping my scientific conclusions and citations unchanged.
-```
-
-```text
-Check whether this mechanistic interpretation is supported by the Results before rewriting.
+# ZCode
+git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcode/skills/scientific-manuscript-editor
 ```
 
 ---
 
-## Local Mechanical & Fidelity Checks (`manuscript_lint.py`)
+## Standalone Local Script (Optional)
 
-Run [scripts/manuscript_lint.py](./scripts/manuscript_lint.py) directly for sub-second read-only checks on `.md`, `.qmd`, `.rmd`, `.txt`, `.rst`, `.tex`, and `.docx`:
+Run [scripts/manuscript_lint.py](./scripts/manuscript_lint.py) directly across `.md`, `.qmd`, `.rmd`, `.txt`, `.rst`, `.tex`, and `.docx`:
 
 ```bash
-# 1) Default mechanical hygiene check
+# 1) Basic mechanical checks
 python scripts/manuscript_lint.py manuscript.docx
 
-# 2) Project config or custom journal flags
+# 2) Project config rules
 python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
 
-# 3) Style & journal-reference baseline audit
+# 3) Read-only AI-style & repetition scan (optional --ref target-journal papers)
 python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit --ref references_selected/
 
-# 4) Cross-format post-edit fidelity comparison
+# 4) Cross-format post-edit fidelity comparison (numbers, citations, figure refs)
 python scripts/manuscript_lint.py compare before.docx after.docx
 ```
 
-See the [Chinese README](./README.md) or [references/](./references/) for the full 18-document editorial reference index and carrier boundaries.
+See the [Chinese README](./README.md) or [references/](./references/) for the full 18-module index and carrier details.
 
 ---
 
-## Position in the Research Workflow
+## Part of the Research Workflow Suite
 
-| Stage | Repository | Handoff |
-| --- | --- | --- |
-| **Upstream · Reading QA** | [notebooklm-research-workflow](https://github.com/deathcats4/notebooklm-research-workflow) | Audit literature tables & primary evidence before drafting |
-| **This Repo · Writing** | **scientific-manuscript-editor** | Author-centered drafting, reasoning audit, and post-edit verification |
-| **Sibling · Figures** | [reconstruct-editable-figure](https://github.com/deathcats4/reconstruct-editable-figure) | Reconstruct legacy figures into faithful editable SVGs during revision |
-| **Downstream · Slides** | [scholar-ppt-cn](https://github.com/deathcats4/scholar-ppt-cn) | Turn finished papers into editable Chinese academic PPTX decks |
+- Literature deep-reading & anti-hallucination QA → [notebooklm-research-workflow](https://github.com/deathcats4/notebooklm-research-workflow)
+- Manuscript drafting, review & revision → **scientific-manuscript-editor** (this repo)
+- Editable SVG figure reconstruction → [reconstruct-editable-figure](https://github.com/deathcats4/reconstruct-editable-figure)
+- Paper to editable Chinese academic PPTX → [scholar-ppt-cn](https://github.com/deathcats4/scholar-ppt-cn)
 
-[Browse all 9 Research Workflow Skills →](https://github.com/deathcats4) · [Bilibili Channel (阿杜与猫) →](https://space.bilibili.com/13878648)
+[Browse all 9 Research Workflow Skills →](https://github.com/deathcats4) · [Bilibili (阿杜与猫) →](https://space.bilibili.com/13878648)
 
 ---
 
 ## License
 
-Released under the [MIT License](./LICENSE).
+[MIT License](./LICENSE)
