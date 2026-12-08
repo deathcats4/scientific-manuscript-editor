@@ -1741,6 +1741,86 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
         docx_findings, _ = ml.scan_file(docx_p, [])
         self.assertTrue(any(f.kind == "docx-meta" and "python-docx" in f.detail for f in docx_findings))
 
+    def test_batch1_mechanical_format_checks_en_and_zh(self):
+        # 1. Sections, broken section ref, heading trailing punct, table footnotes, equations,
+        #    abstract citation, Latin abbrev, range overlap, unit spacing mix, minus mix,
+        #    unbalanced parens, duplicate word, keywords punct, abstract-only & single-use acronyms
+        filler = " ".join(["Sandstone porosity controls fluid accessibility across mineral domains."] * 25)
+        en_doc = (
+            "# Title\n\n"
+            "## Abstract\n"
+            "We measure pore networks via automated mineralogy (TIMA) following prior work (Smith, 2020).\n\n"
+            "**Keywords:** Porosity; Uranium.\n\n"
+            "## 1. Introduction.\n"
+            "As shown in Section 2.3 and Eq. (2), the the porosity varies from 5–10 µm and 12µm "
+            "(see Smith et al, 2020; e.g pores; r = −0.50 vs r = -0.40) and TIMA confirms it. "
+            "We also introduce single-use optical microscopy (OM) here. "
+            "Unclosed paren (missing right side.\n\n"
+            f"{filler}\n\n"
+            "> **Eq. (1):** `a = b`\n\n"
+            "## 2. Methods\n\n"
+            "### 2.1. Sampling\n"
+            "Samples were prepared.\n\n"
+            "### 2.3. Analysis\n"
+            "Skipped section 2.2.\n\n"
+            "| Sample | Value^{a} | Extra^{b} |\n"
+            "|---|---:|---:|\n"
+            "| S1 | 1.0 | 2.0 |\n\n"
+            "^{a} Primary note. ^{c} Orphan note.\n\n"
+            "## References\n"
+            "- Smith, A., 2020. Study. Journal 1, 1-10.\n"
+        )
+        en_findings = self._scan(en_doc)
+        en_kinds = {f.kind for f in en_findings}
+        for expected_kind in (
+            "abstract-citation",
+            "keywords-punct",
+            "heading-punct",
+            "section-order",
+            "display-order",
+            "display-ref",
+            "duplicate-word",
+            "range-overlap",
+            "unit-spacing-mix",
+            "minus-sign-mix",
+            "latin-abbrev",
+            "unbalanced-parens",
+            "acronym-body-undef",
+            "acronym-single-use",
+            "table-note-missing",
+            "table-note-orphan",
+        ):
+            self.assertIn(expected_kind, en_kinds, f"missing {expected_kind}; got {sorted(en_kinds)}")
+
+        # Broken section ref (Section 2.9 does not exist)
+        bad_sec_ref = self._scan(
+            "## 1. Intro\nSee Section 2.9.\n\n## 2. Methods\n### 2.1. Prep\nDone.\n"
+        )
+        self.assertTrue(any(f.kind == "section-ref" and "2.9" in f.detail for f in bad_sec_ref))
+
+        # 2. Numeric citations order & bibliography gap + Chinese ASCII punctuation mix & footnote ^{b}
+        zh_doc = (
+            "## 1. 引言\n"
+            "储层孔隙结构控制渗流,进而影响浸出效率[3]。具体方法见第2.5节与[1]。\n\n"
+            "## 2. 方法\n\n"
+            "### 2.1. 取样\n"
+            "| 样品 | 孔隙度^{a} | 连通度^{b} |\n"
+            "|---|---:|---:|\n"
+            "| S1 | 6.32 | 2.87 |\n\n"
+            "^{a} 微米尺度。^{b} 六连通结果。\n\n"
+            "## 参考文献\n"
+            "[1] 张三. 论文一. 2020.\n"
+            "[3] 李四. 论文三. 2022.\n"
+        )
+        zh_findings = self._scan(zh_doc)
+        zh_kinds = {f.kind for f in zh_findings}
+        self.assertIn("mixed-punctuation", zh_kinds)
+        self.assertIn("section-ref", zh_kinds)
+        self.assertIn("ref-number-gap", zh_kinds)
+        self.assertIn("citation-order", zh_kinds)
+        # Chinese footnote 。^{b} must NOT false-fire table-note-missing
+        self.assertNotIn("table-note-missing", zh_kinds)
+
 
 if __name__ == "__main__":
     unittest.main()

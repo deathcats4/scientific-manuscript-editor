@@ -10,6 +10,7 @@ import zipfile
 
 from .carriers import _read_carrier
 from .patterns import (
+    AUTHOR_YEAR_CITE_RE,
     INLINE_BOLD_RE,
     LATEX_CITE_KEYS_RE,
     LOCAL_PATH,
@@ -21,6 +22,7 @@ from .patterns import (
     RUNIN_BOLD_LABEL_RE,
     STD_EN_EXACT,
     STD_ZH_EXACT,
+    TABLE_NOTE_RE,
     US_UK_PAIRS,
     YEARS,
     Finding,
@@ -474,7 +476,67 @@ def check_displays(
                 f"Table {num} has caption but is never cited in body", 1, "error",
             )
 
-    # Equation callout style mix: Eq. (1) vs Eq. 1
+    # Equation numbering order, bidirectional coverage, and Eq. (1) vs Eq. 1 style mix
+    eq_def_re = re.compile(
+        r"^\s*(?:>\s*)?(?:\*{1,2})?(?:Eq\.|Equation|式)\s*\((\d+)\)(?:\*{1,2})?\s*[:：]?"
+    )
+    eq_tag_re = re.compile(r"\\tag\{\s*(\d+)\s*\}")
+    defined_eqs: dict[int, int] = {}
+    eq_def_lines: set[int] = set()
+    for ln_idx, line in enumerate(lines[:ref_idx], start=1):
+        m_ed = eq_def_re.match(line)
+        if m_ed:
+            defined_eqs.setdefault(int(m_ed.group(1)), ln_idx)
+            eq_def_lines.add(ln_idx)
+            continue
+        m_tag = eq_tag_re.search(line)
+        if m_tag:
+            defined_eqs.setdefault(int(m_tag.group(1)), ln_idx)
+            eq_def_lines.add(ln_idx)
+
+    eq_ref_re = (
+        re.compile(r"(?:公式|式)\s*[（(]?(\d+)[）)]?")
+        if cjk_doc
+        else re.compile(r"\b(?:Eqs?\.|Equations?)\s*\(?(\d+)\)?(?:[–\-]\(?(\d+)\)?)?")
+    )
+    eq_first_order: list[tuple[int, int]] = []
+    seen_eqs: set[int] = set()
+    for ln_idx, line in enumerate(body_lines, start=1):
+        if ln_idx in eq_def_lines or line.strip().startswith(("#", "|")):
+            continue
+        for m_eq in eq_ref_re.finditer(line):
+            start_n = int(m_eq.group(1))
+            end_n = int(m_eq.group(2)) if (not cjk_doc and m_eq.group(2)) else start_n
+            if end_n < start_n or (end_n - start_n) > 30:
+                end_n = start_n
+            for n in range(start_n, end_n + 1):
+                if n not in seen_eqs:
+                    seen_eqs.add(n)
+                    eq_first_order.append((n, ln_idx))
+
+    max_eq = 0
+    for num, ln_idx in eq_first_order:
+        if num > max_eq + 1:
+            add_line_finding(
+                findings, path, ln_idx, "display-order",
+                f"Equation {num} cited before Equation {max_eq + 1}", 1, "error",
+            )
+        if num > max_eq:
+            max_eq = num
+
+    if defined_eqs:
+        for num in sorted(seen_eqs - set(defined_eqs)):
+            ln = next(l for n, l in eq_first_order if n == num)
+            add_line_finding(
+                findings, path, ln, "display-ref",
+                f"Equation ({num}) cited in body but not defined", 1, "error",
+            )
+        for num in sorted(set(defined_eqs) - seen_eqs):
+            add_line_finding(
+                findings, path, defined_eqs[num], "display-ref",
+                f"Equation ({num}) defined but never cited in body", 1, "warn",
+            )
+
     if not cjk_doc:
         eq_paren_cnt = 0
         eq_bare_cnt = 0
@@ -1034,7 +1096,17 @@ def check_citations_and_refs(
                 num_refs[rnum] = idx + 1
         if not num_refs:
             return 0
+        sorted_ref_nums = sorted(num_refs)
+        if sorted_ref_nums[0] == 1:
+            for exp_n, act_n in enumerate(sorted_ref_nums, start=1):
+                if act_n != exp_n:
+                    add_line_finding(
+                        findings, path, num_refs[act_n], "ref-number-gap",
+                        f"numbered reference list skips [{exp_n}] before [{act_n}]", 1, "error",
+                    )
+                    break
         cited_nums: dict[int, int] = {}
+        cited_order: list[tuple[int, int]] = []
         bracket_re = re.compile(r"(?<!\^)\[\s*(\d+(?:\s*[-–,，]\s*\d+)*)\s*\](?!\()")
         for ln_idx, line in enumerate(lines[:ref_idx], start=1):
             if line.strip().startswith("#"):
@@ -1049,9 +1121,24 @@ def check_citations_and_refs(
                         lo, hi = int(m_rng.group(1)), int(m_rng.group(2))
                         if 1 <= lo <= hi and hi - lo <= 50:
                             for n in range(lo, hi + 1):
-                                cited_nums.setdefault(n, ln_idx)
+                                if n not in cited_nums:
+                                    cited_nums[n] = ln_idx
+                                    cited_order.append((n, ln_idx))
                     elif part.isdigit():
-                        cited_nums.setdefault(int(part), ln_idx)
+                        n = int(part)
+                        if n not in cited_nums:
+                            cited_nums[n] = ln_idx
+                            cited_order.append((n, ln_idx))
+        max_cited = 0
+        for n, ln in cited_order:
+            if n in num_refs:
+                if n > max_cited + 1:
+                    add_line_finding(
+                        findings, path, ln, "citation-order",
+                        f"numeric citation [{n}] appears before [{max_cited + 1}]", 1, "warn",
+                    )
+                if n > max_cited:
+                    max_cited = n
         for n, ln in sorted(cited_nums.items()):
             if n not in num_refs:
                 add_line_finding(
@@ -1181,11 +1268,24 @@ def _find_body_start_for_acronyms(lines: list[str], body_end: int) -> int:
 
 
 def check_acronyms(path: Path, lines: list[str], ref_idx: int, cap_idx: int, findings: list[Finding]) -> None:
-    """Check acronyms explicitly defined via 'Full Phrase (ACR)' in main English body."""
+    """Check acronyms defined via 'Full Phrase (ACR)' in Abstract and main English body."""
     body_end = min(ref_idx, cap_idx)
     body_start = _find_body_start_for_acronyms(lines, body_end)
 
+    skip_acrs = {"IV", "VI", "II", "III", "SD", "SE", "CI", "IQR", "DOI", "URL", "DNA", "RNA", "US", "UK"}
     def_re = re.compile(r"\b[A-Za-z][A-Za-z0-9\-]+\s+\(([A-Z]{2,8}(?:-[A-Z]{2,5})?)\)")
+
+    abs_defs: dict[str, int] = {}
+    if body_start > 0:
+        for i in range(0, body_start):
+            stripped = lines[i].strip()
+            if not stripped or stripped.startswith(("#", "|", ">", "\\", "**Keywords", "Keywords")):
+                continue
+            for m in def_re.finditer(stripped):
+                acr = m.group(1)
+                if acr not in skip_acrs:
+                    abs_defs.setdefault(acr, i + 1)
+
     defs: dict[str, list[tuple[int, int]]] = defaultdict(list)
     for i in range(body_start, body_end):
         stripped = lines[i].strip()
@@ -1193,9 +1293,16 @@ def check_acronyms(path: Path, lines: list[str], ref_idx: int, cap_idx: int, fin
             continue
         for m in def_re.finditer(stripped):
             acr = m.group(1)
-            if acr in {"IV", "VI", "II", "III", "SD"}:
+            if acr in skip_acrs:
                 continue
             defs[acr].append((i + 1, m.start(1)))
+
+    # Collect body + captions/tables (excluding References) for reuse counting
+    body_only_text = "\n".join(lines[body_start:body_end])
+    body_word_count = len(re.findall(r"\b[A-Za-z]{2,}\b", body_only_text))
+    non_ref_text = "\n".join(
+        lines[i] for i in range(body_start, len(lines)) if not (ref_idx <= i < cap_idx)
+    )
 
     for acr, def_locs in defs.items():
         first_def_line, first_def_col = def_locs[0]
@@ -1218,6 +1325,402 @@ def check_acronyms(path: Path, lines: list[str], ref_idx: int, cap_idx: int, fin
                     1, "error",
                 )
                 break
+        if body_word_count >= 150:
+            total_mentions = len(use_re.findall(non_ref_text))
+            if total_mentions <= len(def_locs):
+                add_line_finding(
+                    findings, path, first_def_line, "acronym-single-use",
+                    f"acronym '{acr}' defined in body on line {first_def_line} is never used again",
+                    1, "warn",
+                )
+
+    if body_word_count >= 150:
+        for acr, abs_ln in abs_defs.items():
+            if acr in defs:
+                continue
+            use_re = re.compile(rf"\b{re.escape(acr)}\b")
+            for i in range(body_start, body_end):
+                stripped = lines[i].strip()
+                if not stripped or stripped.startswith(("#", "|", ">", "\\")):
+                    continue
+                if use_re.search(stripped):
+                    add_line_finding(
+                        findings, path, i + 1, "acronym-body-undef",
+                        f"acronym '{acr}' defined in Abstract (line {abs_ln}) but used in body without redefinition",
+                        1, "warn",
+                    )
+                    break
+
+
+def check_sections_and_headings(
+    path: Path,
+    lines: list[str],
+    ref_idx: int,
+    cap_idx: int,
+    cjk_doc: bool,
+    findings: list[Finding],
+    *,
+    is_tex: bool = False,
+) -> None:
+    """Check section numbering order/duplicates, broken section cross-refs, and heading trailing punctuation."""
+    body_end = min(ref_idx, cap_idx)
+    if is_tex:
+        return
+
+    heading_re = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
+    num_head_re = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+\S")
+    skip_punct_re = re.compile(
+        r"^(?:Table|Fig(?:ure)?\.?|Supplementary|Extended\s+Data|Appendix|附表|附图|附录)\b",
+        re.IGNORECASE,
+    )
+
+    numbered_secs: list[tuple[tuple[int, ...], int, str]] = []
+    defined_sec_ids: set[str] = set()
+    seen_tuples: dict[tuple[int, ...], int] = {}
+
+    for idx in range(body_end):
+        m_h = heading_re.match(lines[idx].strip())
+        if not m_h:
+            continue
+        level = len(m_h.group(1))
+        title = m_h.group(2).strip()
+        if level >= 2 and not skip_punct_re.match(title):
+            if re.search(r"[.。:：;；,，]$", title) and not re.search(
+                r"(?:et\s+al\.|e\.g\.|i\.e\.|Inc\.|Ltd\.|U\.S\.|U\.K\.|etc\.)$", title
+            ):
+                add_line_finding(
+                    findings, path, idx + 1, "heading-punct",
+                    f"heading ends with trailing punctuation: {title!r}", 1, "warn",
+                )
+        m_num = num_head_re.match(title)
+        if m_num:
+            sec_id = m_num.group(1)
+            sec_tuple = tuple(int(p) for p in sec_id.split("."))
+            if sec_tuple in seen_tuples:
+                add_line_finding(
+                    findings, path, idx + 1, "section-order",
+                    f"duplicate section number '{sec_id}' (first seen on line {seen_tuples[sec_tuple]})",
+                    1, "error",
+                )
+            else:
+                seen_tuples[sec_tuple] = idx + 1
+            numbered_secs.append((sec_tuple, idx + 1, sec_id))
+            defined_sec_ids.add(sec_id)
+            if len(sec_tuple) >= 2:
+                defined_sec_ids.add(str(sec_tuple[0]))
+
+    if len(numbered_secs) >= 2:
+        last_by_parent: dict[tuple[int, ...], int] = {}
+        has_top_one = any(t[0] == 1 for t, _, _ in numbered_secs)
+        for sec_tuple, ln, sec_id in numbered_secs:
+            parent = sec_tuple[:-1]
+            cur = sec_tuple[-1]
+            if parent not in last_by_parent:
+                if (parent != () or has_top_one) and cur > 1:
+                    expected = ".".join(str(x) for x in (*parent, 1))
+                    add_line_finding(
+                        findings, path, ln, "section-order",
+                        f"section {sec_id} appears before section {expected}", 1, "error",
+                    )
+                last_by_parent[parent] = cur
+            else:
+                prev = last_by_parent[parent]
+                if cur > prev + 1:
+                    expected = ".".join(str(x) for x in (*parent, prev + 1))
+                    add_line_finding(
+                        findings, path, ln, "section-order",
+                        f"section {sec_id} appears before section {expected}", 1, "error",
+                    )
+                if cur > prev:
+                    last_by_parent[parent] = cur
+
+    if len(defined_sec_ids) >= 2:
+        sec_ref_re = (
+            re.compile(r"第\s*(\d+(?:\.\d+)*)\s*节")
+            if cjk_doc
+            else re.compile(r"(?:\b(?:Sections?|Secs?\.)\s*|§\s*)(\d+(?:\.\d+)*)(?:\s*[–\-]\s*(\d+(?:\.\d+)*))?")
+        )
+        for ln_idx in range(1, body_end + 1):
+            line = lines[ln_idx - 1]
+            if line.strip().startswith(("#", "|")):
+                continue
+            for m_sr in sec_ref_re.finditer(line):
+                refs_to_check = [m_sr.group(1)]
+                if not cjk_doc and m_sr.group(2):
+                    refs_to_check.append(m_sr.group(2))
+                for ref_id in refs_to_check:
+                    if ref_id not in defined_sec_ids:
+                        add_line_finding(
+                            findings, path, ln_idx, "section-ref",
+                            f"Section {ref_id} cited in body does not match any section heading",
+                            m_sr.start() + 1, "error",
+                        )
+
+
+def check_table_footnotes(path: Path, lines: list[str], findings: list[Finding]) -> None:
+    """Check bidirectional match between Markdown table superscript markers ^{a} and footnotes below."""
+    sup_re = re.compile(r"\^\{([a-g])\}")
+    note_def_re = re.compile(r"(?:^|(?<=[\s。；.;]))\^\{([a-g])\}")
+
+    i = 0
+    n = len(lines)
+    while i < n:
+        if not lines[i].strip().startswith("|"):
+            i += 1
+            continue
+        tbl_start = i
+        body_markers: dict[str, int] = {}
+        while i < n and lines[i].strip().startswith("|"):
+            for m in sup_re.finditer(lines[i]):
+                body_markers.setdefault(m.group(1), i + 1)
+            i += 1
+        # Inspect footnote lines directly following the table (skip at most 1 blank line)
+        j = i
+        blanks = 0
+        note_markers: dict[str, int] = {}
+        while j < n:
+            s = lines[j].strip()
+            if not s:
+                blanks += 1
+                if blanks > 1:
+                    break
+                j += 1
+                continue
+            if s.startswith(("#", "|", "<!--", "---")):
+                break
+            if TABLE_NOTE_RE.match(s) or s.startswith("^{"):
+                for m in note_def_re.finditer(s):
+                    note_markers.setdefault(m.group(1), j + 1)
+                blanks = 0
+                j += 1
+                continue
+            break
+
+        if body_markers or note_markers:
+            for mk, ln in sorted(body_markers.items(), key=lambda kv: kv[1]):
+                if mk not in note_markers:
+                    add_line_finding(
+                        findings, path, ln, "table-note-missing",
+                        f"table footnote marker '^ {{{mk}}}' used in table (line {ln}) but not defined in footnote below".replace("^ {", "^{"),
+                        1, "error",
+                    )
+            for mk, ln in sorted(note_markers.items(), key=lambda kv: kv[1]):
+                if mk not in body_markers:
+                    add_line_finding(
+                        findings, path, ln, "table-note-orphan",
+                        f"table footnote marker '^ {{{mk}}}' defined in footnote but not referenced in table above (lines {tbl_start + 1}-{i})".replace("^ {", "^{"),
+                        1, "warn",
+                    )
+
+
+def check_abstract_citations(
+    path: Path,
+    abstract_text: str | None,
+    abs_line: int,
+    has_numeric_refs: bool,
+    findings: list[Finding],
+) -> None:
+    """Warn if citations appear inside the Abstract."""
+    if not abstract_text:
+        return
+    if (
+        LATEX_CITE_KEYS_RE.search(abstract_text)
+        or AUTHOR_YEAR_CITE_RE.search(abstract_text)
+        or re.search(r"[（(][^（）()\n]{2,40}[,，]\s*(?:18|19|20)\d{2}[a-z]?[）)]", abstract_text)
+        or (has_numeric_refs and re.search(r"(?<!\^)\[\s*\d+(?:\s*[-–,，]\s*\d+)*\s*\](?!\()", abstract_text))
+    ):
+        add_line_finding(
+            findings, path, abs_line, "abstract-citation",
+            "citation detected in Abstract (most journals disallow citations in the Abstract)",
+            1, "warn",
+        )
+
+
+def check_numbers_units_and_ranges(
+    path: Path,
+    lines: list[str],
+    ref_idx: int,
+    cap_idx: int,
+    cjk_doc: bool,
+    findings: list[Finding],
+) -> None:
+    """Check range syntax overlaps (from 5–10), value-unit spacing mixes, and minus-sign mixes."""
+    body_end = min(ref_idx, cap_idx)
+    range_overlap_re = re.compile(
+        r"\b(?:from|between)\s+[-−]?\d+(?:\.\d+)?"
+        r"(?:\s*(?:%|wt%|vol%|area%|°C|µm|μm|nm|mm|cm|m|km|mg|g|kg|s|min|h|d|K|kV|W|mL|L|ppm|ppb))?"
+        r"\s*[–\-]\s*[-−]?\d+(?:\.\d+)?(?!-\d{2}\b)",
+        re.IGNORECASE,
+    )
+    si_units = (
+        "µm", "μm", "nm", "mm", "cm", "km", "mg", "kg", "mL",
+        "kV", "eV", "keV", "MeV", "MPa", "GPa", "kPa", "Hz", "kHz", "MHz",
+        "°C", "wt%", "vol%", "area%", "mol%", "ppm", "ppb",
+    )
+    unit_spaced: Counter[str] = Counter()
+    unit_tight: Counter[str] = Counter()
+    unit_first_ln: dict[str, int] = {}
+    unit_pat = re.compile(
+        r"(?<!\w)\d+(?:\.\d+)?(\s*)(" + "|".join(re.escape(u) for u in si_units) + r")(?![A-Za-z0-9_])"
+    )
+    wt_dot_cnt = 0
+    wt_plain_cnt = 0
+    wt_first_ln = 0
+    unicode_minus_cnt = 0
+    ascii_minus_cnt = 0
+    ascii_minus_ln = 0
+    unicode_minus_re = re.compile(r"(?:^|[\s(=,;：，；])\u2212\d+(?:\.\d+)?")
+    ascii_minus_re = re.compile(r"(?:^|[=(,;：，；]\s+|(?<=[=(,;：，；])|(?<=\s))-\d+(?:\.\d+)?(?![\-–]\d)")
+
+    for ln_idx in range(1, body_end + 1):
+        line = lines[ln_idx - 1]
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", "|")):
+            continue
+        if not cjk_doc:
+            for m_ro in range_overlap_re.finditer(line):
+                add_line_finding(
+                    findings, path, ln_idx, "range-overlap",
+                    f"range syntax overlap {m_ro.group(0)!r} (use 'from X to Y' / 'between X and Y' or bare 'X–Y')",
+                    m_ro.start() + 1, "warn",
+                )
+        for m_u in unit_pat.finditer(line):
+            u = m_u.group(2)
+            if m_u.group(1):
+                unit_spaced[u] += 1
+            else:
+                unit_tight[u] += 1
+                unit_first_ln.setdefault(u, ln_idx)
+        m_wtd = re.findall(r"\b(?:wt|vol|mol|at)\.\s*%", line)
+        m_wtp = re.findall(r"\b(?:wt|vol|mol|at)%", line)
+        if m_wtd:
+            wt_dot_cnt += len(m_wtd)
+            wt_first_ln = wt_first_ln or ln_idx
+        if m_wtp:
+            wt_plain_cnt += len(m_wtp)
+        unicode_minus_cnt += len(unicode_minus_re.findall(line))
+        a_hits = list(ascii_minus_re.finditer(line))
+        if a_hits:
+            ascii_minus_cnt += len(a_hits)
+            ascii_minus_ln = ascii_minus_ln or ln_idx
+
+    for u in sorted(set(unit_spaced) & set(unit_tight)):
+        add_line_finding(
+            findings, path, unit_first_ln.get(u, 1), "unit-spacing-mix",
+            f"inconsistent spacing before '{u}': spaced ({unit_spaced[u]}) vs tight ({unit_tight[u]})",
+            1, "warn",
+        )
+    if wt_dot_cnt > 0 and wt_plain_cnt > 0:
+        add_line_finding(
+            findings, path, wt_first_ln or 1, "unit-spacing-mix",
+            f"mixed percent-unit notation: 'wt.%' ({wt_dot_cnt}) vs 'wt%' ({wt_plain_cnt})",
+            1, "warn",
+        )
+    if unicode_minus_cnt > 0 and ascii_minus_cnt > 0:
+        add_line_finding(
+            findings, path, ascii_minus_ln or 1, "minus-sign-mix",
+            f"mixed minus signs for negative values: Unicode '−' ({unicode_minus_cnt}) vs ASCII '-' ({ascii_minus_cnt})",
+            1, "warn",
+        )
+
+
+def check_punctuation_and_typos(
+    path: Path,
+    lines: list[str],
+    ref_idx: int,
+    cap_idx: int,
+    cjk_doc: bool,
+    findings: list[Finding],
+    *,
+    is_tex: bool = False,
+) -> None:
+    """Check Latin abbrev typos, unbalanced parens, duplicate words, keywords punctuation, and CJK ASCII punct."""
+    body_end = min(ref_idx, cap_idx)
+    dup_word_re = re.compile(
+        r"\b(the|a|an|in|of|to|for|with|and|or|is|are|was|were|be|by|on|at|from|as)\s+\1\b",
+        re.IGNORECASE,
+    )
+    kw_line_re = re.compile(r"^(?:\*{1,2})?(?:Keywords?|关键词)(?:\*{1,2})?\s*[:：]")
+    cjk_ascii_punct_re = re.compile(r"[\u4e00-\u9fff]([,;:!?])\s*[\u4e00-\u9fff]")
+    list_item_paren_re = re.compile(r"^\s*(?:[-*]\s+)?(?:\d+|[a-zA-Z])\)")
+
+    # Paragraph-level unbalanced parentheses
+    para_lines: list[tuple[int, str]] = []
+
+    def _flush_para() -> None:
+        if not para_lines:
+            return
+        start_ln = para_lines[0][0]
+        cleaned_lines = [
+            re.sub(r"^\s*(?:[-*]\s+)?(?:\d+|[a-zA-Z])\)\s+", "", txt)
+            for _, txt in para_lines
+        ]
+        joined = " ".join(cleaned_lines)
+        en_open, en_close = joined.count("("), joined.count(")")
+        zh_open, zh_close = joined.count("（"), joined.count("）")
+        if (en_open + zh_open) != (en_close + zh_close):
+            add_line_finding(
+                findings, path, start_ln, "unbalanced-parens",
+                f"unbalanced parentheses in paragraph (open={en_open + zh_open}, close={en_close + zh_close})",
+                1, "error",
+            )
+        para_lines.clear()
+
+    for ln_idx in range(1, body_end + 1):
+        line = lines[ln_idx - 1]
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", "|", ">", "<!--", "---")):
+            _flush_para()
+            continue
+        para_lines.append((ln_idx, stripped))
+
+        if kw_line_re.match(stripped):
+            plain_kw = stripped.rstrip("*_ ").strip()
+            if plain_kw.endswith((".", "。")) and not re.search(r"(?:et\s+al\.|etc\.)$", plain_kw):
+                add_line_finding(
+                    findings, path, ln_idx, "keywords-punct",
+                    "Keywords line should not end with trailing punctuation",
+                    len(stripped), "warn",
+                )
+
+        if not cjk_doc:
+            m_etal_nodot = re.search(r"\bet\s+al\b(?!\.)", line)
+            if m_etal_nodot:
+                add_line_finding(
+                    findings, path, ln_idx, "latin-abbrev",
+                    "'et al' missing trailing period (use 'et al.')",
+                    m_etal_nodot.start() + 1, "warn",
+                )
+            m_etdot = re.search(r"\bet\.\s*al\.?", line)
+            if m_etdot:
+                add_line_finding(
+                    findings, path, ln_idx, "latin-abbrev",
+                    f"{m_etdot.group(0)!r} has stray period after 'et' (use 'et al.')",
+                    m_etdot.start() + 1, "warn",
+                )
+            m_egie = re.search(r"(?<![A-Za-z.])\b(e\.g|i\.e)\b(?!\.)", line)
+            if m_egie:
+                add_line_finding(
+                    findings, path, ln_idx, "latin-abbrev",
+                    f"{m_egie.group(1)!r} missing trailing period (use '{m_egie.group(1)}.')",
+                    m_egie.start() + 1, "warn",
+                )
+            m_dup = dup_word_re.search(line)
+            if m_dup:
+                add_line_finding(
+                    findings, path, ln_idx, "duplicate-word",
+                    f"adjacent duplicate word {m_dup.group(0)!r}",
+                    m_dup.start() + 1, "warn",
+                )
+        elif not is_tex:
+            m_cp = cjk_ascii_punct_re.search(line)
+            if m_cp:
+                add_line_finding(
+                    findings, path, ln_idx, "mixed-punctuation",
+                    f"ASCII punctuation '{m_cp.group(1)}' between Chinese characters",
+                    m_cp.start(1) + 1, "warn",
+                )
+    _flush_para()
 
 
 def check_micro_and_spelling(path: Path, text: str, cjk_doc: bool, findings: list[Finding]) -> None:

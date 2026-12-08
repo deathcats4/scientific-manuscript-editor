@@ -11,14 +11,20 @@ import statistics
 from .carriers import _read_carrier, iter_paths, read_text
 from .checks import (
     _count_substantive_parens,
+    _find_body_start_for_acronyms,
     _strip_standard_parens,
+    check_abstract_citations,
     check_acronyms,
     check_citations_and_refs,
     check_decorative_bold,
     check_displays,
     check_docx_metadata,
     check_micro_and_spelling,
+    check_numbers_units_and_ranges,
     check_parentheses,
+    check_punctuation_and_typos,
+    check_sections_and_headings,
+    check_table_footnotes,
     check_tables,
 )
 from .patterns import (
@@ -922,9 +928,13 @@ def scan_file(
 
     if not is_docx and not is_tex:
         check_tables(path, cm_lines, findings)
+        check_table_footnotes(path, cm_lines, findings)
     if is_docx:
         check_docx_metadata(path, findings)
+    check_sections_and_headings(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings, is_tex=is_tex)
     check_micro_and_spelling(path, code_math_masked, cjk_doc, findings)
+    check_numbers_units_and_ranges(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings)
+    check_punctuation_and_typos(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings, is_tex=is_tex)
     check_decorative_bold(path, cm_lines, body_end, findings)
     total_parens = check_parentheses(
         path, cm_lines, ref_idx, cap_idx, cjk_doc, strict_parens, allowed_parens, findings
@@ -943,6 +953,13 @@ def scan_file(
         check_acronyms(path, cm_lines, ref_idx, cap_idx, findings)
 
     abstract_text, abs_line = extract_abstract(code_math_masked)
+    body_start_for_abs = _find_body_start_for_acronyms(cm_lines, body_end)
+    has_num_refs = bool(
+        ref_idx < len(cm_lines)
+        and any(re.match(r"^\s*(?:\[\d+\]|\d+\.)\s+\S", ln.strip()) for ln in cm_lines[ref_idx + 1 : min(len(cm_lines), ref_idx + 10)])
+    )
+    if body_start_for_abs > 0 and body_start_for_abs < body_end:
+        check_abstract_citations(path, abstract_text, abs_line, has_num_refs, findings)
     if abstract_text:
         abs_en, abs_zh = _prose_scale(abstract_text)
         abstract_is_cjk = is_cjk_dominant(abstract_text)

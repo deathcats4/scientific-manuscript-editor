@@ -18,12 +18,17 @@ Supported manuscript carriers:
 Modes:
   1. Default universal checks (low false-positive across disciplines):
      encoding/U+FFFD, local filesystem paths, raw equation blockquote residue,
-     unresolved placeholders & chat residue, mixed CJK/ASCII punctuation in
-     English prose, micro-prefix symbol splits (ug/µg/μg), US/UK spelling
-     mixes, Markdown table column mismatches, bidirectional Figure/Table
-     numbering & sub-panel checks, bidirectional author-year citation vs.
-     References checks (plus duplicate & letter-year gap checks), acronym
-     used-before-defined checks, and heavy parenthetical overload.
+     unresolved placeholders & chat residue, mixed CJK/ASCII punctuation,
+     micro-prefix symbol splits (ug/µg/μg), US/UK spelling mixes, section
+     numbering order & broken section cross-refs, heading/keywords trailing
+     punctuation, Markdown table column & superscript footnote pairing,
+     bidirectional Figure/Table/Equation/Supplementary numbering, subpanel
+     coverage, and prefix-mix checks (plus --supplement cross-file .md/.docx/
+     .tex/.pdf/.xlsx verification and DOCX generator metadata checks),
+     bidirectional author-year and numeric citation checks (including order,
+     gaps, duplicates, and Abstract citation warnings), Latin abbrev & range-
+     overlap/unit-spacing/minus-sign checks, unbalanced parens & duplicate
+     words, acronym lifecycle checks, and heavy parenthetical overload.
   2. Opt-in journal / author style flags (CLI or --config JSON):
      --strict-parens, --allow-paren, --no-em-dash, --no-tilde,
      --max-abstract-words N, --max-sentence-words N, --forbid TEXT,

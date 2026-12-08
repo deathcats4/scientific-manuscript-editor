@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-08 — Expand default manuscript_lint.py hygiene checks with section order/cross-refs, heading/keywords punctuation, table footnote pairing, equation order/orphans, numeric ref gaps/order, Abstract citations, Latin abbrev typos, range overlaps, unit-spacing/minus mixes, acronym lifecycle checks, unbalanced parens, duplicate words, and CJK ASCII punctuation mixes
 - 2026-12-08 — Detect uncited figure subpanels (display-panel-uncited), main-text Table order/caption mismatches, Eq. (N) vs Eq. N mixes, and default python-docx metadata in manuscript_lint.py, plus export-verification guidance in references/supplementary.md
 - 2026-12-08 — Add references/supplementary.md for supplementary materials and appendices, extract supplementary/appendix venue conventions into VENUE-PROFILE.md, and check supplementary display order, prefix mixes, and --supplement cross-file coverage (including .xlsx) in manuscript_lint.py
 - 2026-12-08 — Extended compare citation fidelity checks to cover numeric [1,2]/[2-4] ranges, Chinese author-year, ampersand (&) two-author, and 2023a, b letter-suffix citations within body prose only.
