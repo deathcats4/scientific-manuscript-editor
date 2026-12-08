@@ -16,6 +16,7 @@ from .checks import (
     check_citations_and_refs,
     check_decorative_bold,
     check_displays,
+    check_docx_metadata,
     check_micro_and_spelling,
     check_parentheses,
     check_tables,
@@ -921,6 +922,8 @@ def scan_file(
 
     if not is_docx and not is_tex:
         check_tables(path, cm_lines, findings)
+    if is_docx:
+        check_docx_metadata(path, findings)
     check_micro_and_spelling(path, code_math_masked, cjk_doc, findings)
     check_decorative_bold(path, cm_lines, body_end, findings)
     total_parens = check_parentheses(

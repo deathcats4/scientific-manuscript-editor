@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-08 — Detect uncited figure subpanels (display-panel-uncited), main-text Table order/caption mismatches, Eq. (N) vs Eq. N mixes, and default python-docx metadata in manuscript_lint.py, plus export-verification guidance in references/supplementary.md
 - 2026-12-08 — Add references/supplementary.md for supplementary materials and appendices, extract supplementary/appendix venue conventions into VENUE-PROFILE.md, and check supplementary display order, prefix mixes, and --supplement cross-file coverage (including .xlsx) in manuscript_lint.py
 - 2026-12-08 — Extended compare citation fidelity checks to cover numeric [1,2]/[2-4] ranges, Chinese author-year, ampersand (&) two-author, and 2023a, b letter-suffix citations within body prose only.
 - 2026-12-08 — Modularized manuscript_lint.py into scripts/lint_lib/ with isolated import validation, deduplicated overlapping reference rules, made .manuscript_lint.json merging non-destructive, added Markdown/Word numeric citation checks, and fixed real-paper CJK/PDF/DOCX/compare/ignore edge cases.

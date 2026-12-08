@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from pathlib import Path
 import re
+import xml.etree.ElementTree as ET
+import zipfile
 
 from .carriers import _read_carrier
 from .patterns import (
@@ -232,17 +234,46 @@ def check_tables(path: Path, lines: list[str], findings: list[Finding]) -> None:
 
 def expand_panel_letters(spec: str) -> set[str]:
     letters: set[str] = set()
-    for part in re.split(r"[,、\s]+", spec):
+    for part in re.split(r"(?:[,、\s]+|\band\b)+", spec):
         part = part.strip()
         if not part:
             continue
-        m = re.fullmatch(r"([a-i])[–\-]([a-i])", part)
+        m = re.fullmatch(r"([a-l])[–\-]([a-l])", part)
         if m:
             for code in range(ord(m.group(1)), ord(m.group(2)) + 1):
                 letters.add(chr(code))
-        elif re.fullmatch(r"[a-i]", part):
+        elif re.fullmatch(r"[a-l]", part):
             letters.add(part)
     return letters
+
+
+def check_docx_metadata(path: Path, findings: list[Finding]) -> None:
+    """Flag default generator metadata (e.g. python-docx) left in DOCX core.xml."""
+    if path.suffix.lower() != ".docx" or not path.is_file():
+        return
+    try:
+        with zipfile.ZipFile(path, "r") as zf:
+            if "docProps/core.xml" not in zf.namelist():
+                return
+            root = ET.fromstring(zf.read("docProps/core.xml"))
+    except (OSError, zipfile.BadZipFile, ET.ParseError):
+        return
+    hits: list[str] = []
+    for elem in root:
+        tag = elem.tag.split("}")[-1].lower()
+        val = (elem.text or "").strip()
+        if not val:
+            continue
+        if tag in {"creator", "description", "lastmodifiedby"} and "python-docx" in val.lower():
+            hits.append(f"{tag}={val!r}")
+        elif tag == "created" and val.startswith("2013-12-23T23:15:00"):
+            hits.append("default python-docx template timestamp (2013-12-23)")
+    if hits:
+        add_line_finding(
+            findings, path, 1, "docx-meta",
+            f"DOCX core properties contain default generator metadata ({', '.join(hits)}); clear or update before submission",
+            1, "warn",
+        )
 
 
 def check_displays(
@@ -258,42 +289,79 @@ def check_displays(
     body_end = min(ref_idx, cap_idx)
     body_lines = lines[:body_end]
 
+    fig_cap_line_re = re.compile(
+        r"^(?:\*{1,2})?(?:Fig\.|Figure|图)\s*(\d+)(?:\*{1,2})?\s*[.:：]?(?:\*{1,2})?[.:：]?(?:\s|$)"
+    )
+    inline_fig_cap_re = re.compile(
+        r"^(?:\*{1,2})?(?:Fig\.|Figure|图)\s*(\d+)(?:\*{1,2})?[.:：](?:\*{1,2})?(?:\s|$)"
+    )
     caption_figs: dict[int, tuple[int, set[str]]] = {}
     if cap_idx < len(lines):
-        cap_re = re.compile(r"^(?:\*\*)?(?:Fig\.|Figure|图)\s*(\d+)\s*[.:：]?(?:\*\*)?[.:：]?(?:\s|$)")
         for idx in range(cap_idx, len(lines)):
-            m = cap_re.match(lines[idx].strip())
+            m = fig_cap_line_re.match(lines[idx].strip())
             if m:
                 num = int(m.group(1))
                 panels: set[str] = set()
-                for pm in re.finditer(r"[（(]([a-i](?:[–\-][a-i])?)[）)]", lines[idx]):
+                for pm in re.finditer(r"[（(]([a-l](?:[–\-][a-l])?)[）)]", lines[idx]):
                     panels |= expand_panel_letters(pm.group(1))
                 caption_figs[num] = (idx + 1, panels)
+    else:
+        for idx, line in enumerate(lines):
+            m = inline_fig_cap_re.match(line.strip())
+            if m:
+                num = int(m.group(1))
+                panels = set()
+                for pm in re.finditer(r"[（(]([a-l](?:[–\-][a-l])?)[）)]", line):
+                    panels |= expand_panel_letters(pm.group(1))
+                caption_figs.setdefault(num, (idx + 1, panels))
 
     fig_first_order: list[tuple[int, int]] = []
     seen_figs: set[int] = set()
+    whole_cited_figs: set[int] = set()
     cited_panels: dict[int, list[tuple[str, int]]] = defaultdict(list)
 
     if cjk_doc:
-        fig_re = re.compile(r"图\s*(\d+)(?:\s*([a-i](?:[–\-][a-i]|、[a-i])*))?(?:[–\-](\d+))?")
+        fig_re = re.compile(
+            r"(?<!附)图\s*(\d+)(?:([a-l](?:[–\-][a-l]|(?:[、,]\s*)[a-l])*)(?![A-Za-z])|\s*[（(]([a-l](?:[–\-][a-l]|[、,]\s*[a-l])*)[）)])?(?:[–\-](\d+))?"
+        )
     else:
         fig_re = re.compile(
-            r"\b(?:Fig\.|Figs\.|Figure|Figures)\s*(\d+)(?:\s*([a-i](?:[–\-][a-i]|,\s*[a-i])*))?(?:[–\-](\d+))?"
+            r"\b(?:(?:Supplementary|Extended\s+Data)\s+)?(?:Fig\.|Figs\.|Figure|Figures)\s*(\d+)(?:([a-l](?:[–\-][a-l]|(?:,\s*|\s+and\s+)[a-l])*)(?![A-Za-z])|\s*\(([a-l](?:[–\-][a-l]|(?:,\s*|\s+and\s+)[a-l])*)\))?(?:[–\-](\d+))?"
         )
+    cont_fig_panel_re = re.compile(r"^\s*(?:,|、|\band\b)\s*(\d+)([a-l])(?![A-Za-z])")
 
     for ln_idx, line in enumerate(body_lines, start=1):
-        if line.strip().startswith(("#", "|")):
+        stripped = line.strip()
+        if stripped.startswith(("#", "|")) or inline_fig_cap_re.match(stripped):
             continue
         for m in fig_re.finditer(line):
+            if not cjk_doc and m.group(0).lower().startswith(("supplementary", "extended")):
+                continue
             start_num = int(m.group(1))
-            end_num = int(m.group(3)) if m.group(3) else start_num
+            panel_spec = m.group(2) or m.group(3)
+            end_num = int(m.group(4)) if m.group(4) else start_num
             for num in range(start_num, end_num + 1):
                 if num not in seen_figs:
                     seen_figs.add(num)
                     fig_first_order.append((num, ln_idx))
-            if m.group(2) and start_num == end_num:
-                for p in expand_panel_letters(m.group(2)):
+            if panel_spec and start_num == end_num:
+                for p in expand_panel_letters(panel_spec):
                     cited_panels[start_num].append((p, ln_idx))
+                # Handle continuations like 'Fig. 7a, 7b, and 7c'
+                pos = m.end()
+                while True:
+                    cm = cont_fig_panel_re.match(line[pos:])
+                    if not cm:
+                        break
+                    c_num = int(cm.group(1))
+                    if c_num not in seen_figs:
+                        seen_figs.add(c_num)
+                        fig_first_order.append((c_num, ln_idx))
+                    cited_panels[c_num].append((cm.group(2), ln_idx))
+                    pos += cm.end()
+            else:
+                for num in range(start_num, end_num + 1):
+                    whole_cited_figs.add(num)
 
     max_so_far = 0
     for num, ln_idx in fig_first_order:
@@ -328,6 +396,104 @@ def check_displays(
                             f"Figure {num}{panel} cited but caption defines panels {sorted(defined_panels)}",
                             1, "error",
                         )
+        for num, (cap_ln, defined_panels) in sorted(caption_figs.items()):
+            if not defined_panels:
+                continue
+            refs_for_num = cited_panels.get(num, ())
+            if not refs_for_num:
+                continue
+            if num in whole_cited_figs and len(refs_for_num) < 2:
+                continue
+            cited_for_num = {p for p, _ in refs_for_num}
+            missing_panels = sorted(defined_panels - cited_for_num)
+            if missing_panels:
+                add_line_finding(
+                    findings, path, cap_ln, "display-panel-uncited",
+                    f"Figure {num} panel(s) {', '.join(missing_panels)} defined in caption but not cited in body",
+                    1, "warn",
+                )
+
+    # Main-text Table 1/2/3 (表1/2/3) order and caption pairing
+    table_cap_re = re.compile(
+        r"^(?:#{1,6}\s+)?(?:\*{1,2})?(?:Table|表)\s*(\d+)(?:\*{1,2})?[.:：](?:\*{1,2})?(?:\s|$)"
+        r"|^(?:#{1,6}\s+|\*{2})(?:Table|表)\s*(\d+)(?:\*{2})?(?:\s|$)"
+    )
+    caption_tables: dict[int, int] = {}
+    table_cap_lines: set[int] = set()
+    for idx, line in enumerate(lines):
+        m_tc = table_cap_re.match(line.strip())
+        if m_tc:
+            tnum = int(m_tc.group(1) or m_tc.group(2))
+            caption_tables.setdefault(tnum, idx + 1)
+            table_cap_lines.add(idx + 1)
+
+    table_first_order: list[tuple[int, int]] = []
+    seen_tables: set[int] = set()
+    if cjk_doc:
+        table_re = re.compile(r"(?<!附)表\s*(\d+)(?:[–\-](\d+))?(?![A-Za-z0-9])")
+    else:
+        table_re = re.compile(r"\b(?:(?:Supplementary|Extended\s+Data)\s+)?Tables?\s*(\d+)(?:[–\-](\d+))?\b")
+
+    for ln_idx, line in enumerate(body_lines, start=1):
+        stripped = line.strip()
+        if ln_idx in table_cap_lines or stripped.startswith(("#", "|")):
+            continue
+        for m in table_re.finditer(line):
+            if not cjk_doc and m.group(0).lower().startswith(("supplementary", "extended")):
+                continue
+            start_num = int(m.group(1))
+            end_num = int(m.group(2)) if m.group(2) else start_num
+            if end_num < start_num or (end_num - start_num) > 30:
+                end_num = start_num
+            for num in range(start_num, end_num + 1):
+                if num not in seen_tables:
+                    seen_tables.add(num)
+                    table_first_order.append((num, ln_idx))
+
+    max_tbl = 0
+    for num, ln_idx in table_first_order:
+        if num > max_tbl + 1:
+            add_line_finding(
+                findings, path, ln_idx, "display-order",
+                f"Table {num} cited before Table {max_tbl + 1}", 1, "error",
+            )
+        if num > max_tbl:
+            max_tbl = num
+
+    if caption_tables:
+        for num in sorted(seen_tables - set(caption_tables)):
+            ln = next(l for n, l in table_first_order if n == num)
+            add_line_finding(
+                findings, path, ln, "display-ref",
+                f"Table {num} cited in body but missing caption", 1, "error",
+            )
+        for num in sorted(set(caption_tables) - seen_tables):
+            ln = caption_tables[num]
+            add_line_finding(
+                findings, path, ln, "display-ref",
+                f"Table {num} has caption but is never cited in body", 1, "error",
+            )
+
+    # Equation callout style mix: Eq. (1) vs Eq. 1
+    if not cjk_doc:
+        eq_paren_cnt = 0
+        eq_bare_cnt = 0
+        first_eq_bare_ln = 0
+        for ln_idx, line in enumerate(lines, start=1):
+            if ln_idx > ref_idx and ln_idx < cap_idx:
+                continue
+            eq_paren_cnt += len(re.findall(r"\bEqs?\.\s*\(\s*\d+", line))
+            bare_hits = list(re.finditer(r"\bEqs?\.\s*\d+\b", line))
+            if bare_hits:
+                eq_bare_cnt += len(bare_hits)
+                if not first_eq_bare_ln:
+                    first_eq_bare_ln = ln_idx
+        if eq_paren_cnt > 0 and eq_bare_cnt > 0:
+            add_line_finding(
+                findings, path, first_eq_bare_ln or 1, "display-style-mix",
+                f"mixed equation callout styles: 'Eq. (N)' ({eq_paren_cnt}) vs 'Eq. N' ({eq_bare_cnt})",
+                1, "warn",
+            )
 
     check_supplementary_displays(
         path,
@@ -718,6 +884,8 @@ def check_supplement_files(
                     )
         if backend == "text" and spath.suffix.lower() in {".md", ".qmd", ".rmd"}:
             check_tables(spath, cm_lines, findings)
+        if spath.suffix.lower() == ".docx":
+            check_docx_metadata(spath, findings)
         for key, def_ln in extract_supplementary_defs(cm_lines, start_idx=0).items():
             all_defs.setdefault(key, (spath, def_ln))
 

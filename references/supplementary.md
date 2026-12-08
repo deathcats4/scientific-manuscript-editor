@@ -102,6 +102,13 @@ When supplementary material is delivered as one or more separate files:
 - If the target venue uses double-blind review, apply the same anonymization to
   the supplementary document and spreadsheet metadata (remove author names,
   affiliations, grant numbers, local paths, and identifying acknowledgements).
+- For "published as received" venues (where the publisher posts supplementary
+  files without copyediting), clear template or script generator metadata
+  (e.g., `python-docx` author/description fields), verify any numerical closure
+  or rounding tolerances claimed in table footnotes programmatically against the
+  actual cells, and inspect every rendered PDF page (headers, page numbers,
+  table boundaries, and captions) rather than assuming export scripts rendered
+  cleanly.
 - If supplementary prose cites works absent from the main References, add a
   dedicated `Supplementary References` section (or follow the venue's specified
   reference-numbering rule) instead of leaving unresolved citations.
