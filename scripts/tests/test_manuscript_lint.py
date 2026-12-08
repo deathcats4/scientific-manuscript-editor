@@ -1521,6 +1521,180 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
         )
         self.assertTrue(r_ref_only["hard_gate_passed"])
 
+    def _write_minimal_xlsx(self, name: str, sheets: list[tuple[str, list[list[str]]]]) -> Path:
+        p = self.root / name
+        s_ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+        r_ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        rel_ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+        sheet_xmls = []
+        rel_xmls = []
+        with zipfile.ZipFile(p, "w") as zf:
+            for idx, (sname, rows) in enumerate(sheets, start=1):
+                sheet_xmls.append(f'<sheet name="{sname}" sheetId="{idx}" r:id="rId{idx}"/>')
+                rel_xmls.append(
+                    f'<Relationship Id="rId{idx}" '
+                    f'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+                    f'Target="worksheets/sheet{idx}.xml"/>'
+                )
+                row_parts = []
+                for r_idx, row in enumerate(rows, start=1):
+                    c_parts = [
+                        f'<c t="inlineStr"><is><t>{cell}</t></is></c>' for cell in row
+                    ]
+                    row_parts.append(f'<row r="{r_idx}">{"".join(c_parts)}</row>')
+                zf.writestr(
+                    f"xl/worksheets/sheet{idx}.xml",
+                    f'<?xml version="1.0" encoding="UTF-8"?>'
+                    f'<worksheet xmlns="{s_ns}"><sheetData>{"".join(row_parts)}</sheetData></worksheet>',
+                )
+            zf.writestr(
+                "xl/workbook.xml",
+                f'<?xml version="1.0" encoding="UTF-8"?>'
+                f'<workbook xmlns="{s_ns}" xmlns:r="{r_ns}"><sheets>{"".join(sheet_xmls)}</sheets></workbook>',
+            )
+            zf.writestr(
+                "xl/_rels/workbook.xml.rels",
+                f'<?xml version="1.0" encoding="UTF-8"?>'
+                f'<Relationships xmlns="{rel_ns}">{"".join(rel_xmls)}</Relationships>',
+            )
+        return p
+
+    def test_supplementary_order_prefix_mix_and_inline_defs(self):
+        # 1. Clean order + sentence-initial Figure S2 vs parenthetical Fig. S1 should not warn
+        clean = (
+            "## 1. Results\n"
+            "Calibration curves agree (Figs. S1a and S2b; Table S1). "
+            "Figure S3 confirms linearity, and Appendix A derives the filter. "
+            "Appendix materials are archived online.\n\n"
+            "## Supplementary data\n"
+            "Supplementary data to this article can be found online at https://example.org/si.\n"
+        )
+        findings = self._scan(clean)
+        kinds = {f.kind for f in findings}
+        self.assertNotIn("display-order", kinds)
+        self.assertNotIn("display-style-mix", kinds)
+        self.assertNotIn("supp-missing", kinds)
+
+        # 2. Out-of-order Table S3 before S2, Appendix C before B, and mixed Fig. S1 vs Supplementary Figure 2
+        broken = (
+            "## 1. Results\n"
+            "Raw measurements appear in Table S1 and Table S3 before Table S2. "
+            "See Fig. S1 and Supplementary Figure 2 for controls. "
+            "Derivations appear in Appendix A and Appendix C.\n"
+        )
+        b_findings = self._scan(broken)
+        order_msgs = [f.detail for f in b_findings if f.kind == "display-order"]
+        self.assertTrue(any("Supplementary Table S3 cited before Supplementary Table S2" in m for m in order_msgs))
+        self.assertTrue(any("Appendix C cited before Appendix B" in m for m in order_msgs))
+        mix_msgs = [f.detail for f in b_findings if f.kind == "display-style-mix"]
+        self.assertTrue(any("Supplementary Fig." in m for m in mix_msgs))
+
+        # 3. Single-file manuscript with inline supplementary definitions catches missing & orphan
+        inline_doc = (
+            "## 1. Results\n"
+            "Dataset summaries appear in Table S1 and Table S2.\n\n"
+            "## References\n"
+            "- Doe, J., 2020. Sample.\n\n"
+            "## Supplementary Material\n"
+            "**Table S1.** Primary dataset.\n\n"
+            "**Table S3.** Uncited extra dataset.\n"
+        )
+        i_findings = self._scan(inline_doc)
+        self.assertTrue(any(f.kind == "supp-missing" and "Table S2" in f.detail for f in i_findings))
+        self.assertTrue(any(f.kind == "supp-orphan" and "Table S3" in f.detail for f in i_findings))
+
+        # 4. Chinese supplementary order and prefix-mix checks (附表1/附表3/附表S2, 附录A/附录C)
+        zh_doc = (
+            "## 1. 结果\n"
+            "全岩主量数据见附表1和附表3，微量元素补充见附表S2，推导见附录A与附录C。\n"
+        )
+        zh_findings = self._scan(zh_doc)
+        self.assertTrue(any(f.kind == "display-order" and "Supplementary Table S3" in f.detail for f in zh_findings))
+        self.assertTrue(any(f.kind == "display-order" and "Appendix C" in f.detail for f in zh_findings))
+        self.assertTrue(any(f.kind == "display-style-mix" and "附表" in f.detail for f in zh_findings))
+
+    def test_cross_file_supplement_and_xlsx_hygiene(self):
+        main_p = self.write_doc(
+            "main.md",
+            "## 1. Results\n"
+            "Full element data are listed in Table S1 and Table S2, with spectra in Fig. S1. "
+            "Missing validation is cited as Table S3.\n\n"
+            "## References\n"
+            "- Doe, J., 2020. Ref.\n",
+        )
+        si_md = self.write_doc(
+            "Supplementary_Information.md",
+            "# Supplementary Information\n\n"
+            "## Fig. S1\n"
+            "Representative Raman spectra corresponding to Fig. 2.\n\n"
+            "## Fig. S3\n"
+            "Uncited extra micrograph saved at D:\\lab\\raw\\img01.tif [TBD].\n",
+        )
+        si_xlsx = self._write_minimal_xlsx(
+            "Raw_Data.xlsx",
+            [
+                ("README", [["Sheet", "Description"], ["Table_S1", "Major elements"]]),
+                ("Table_S1", [["Sample", "Fe (wt%)"], ["HHG-1", "45.2"]]),
+                ("Dataset_2", [["Table S2. Trace element concentrations (ppm)"], ["Sample", "As"]]),
+            ],
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ml.main([str(main_p), "--supplement", str(si_md), "--supplement", str(si_xlsx), "--json"])
+        self.assertEqual(rc, 1)
+        payload = json.loads(buf.getvalue())
+        findings = payload["findings"]
+        self.assertEqual(payload["supplement_summary"]["cited_count"], 4)
+        self.assertTrue(any(f["kind"] == "supp-missing" and "Table S3" in f["detail"] for f in findings))
+        self.assertFalse(any(f["kind"] == "supp-missing" and ("Table S1" in f["detail"] or "Table S2" in f["detail"] or "Fig. S1" in f["detail"]) for f in findings))
+        self.assertTrue(any(f["kind"] == "supp-orphan" and "Fig. S3" in f["detail"] for f in findings))
+        self.assertTrue(any(f["kind"] == "local-path" and "Supplementary_Information.md" in f["path"] for f in findings))
+        self.assertTrue(any(f["kind"] == "placeholder" and "Supplementary_Information.md" in f["path"] for f in findings))
+
+        # Missing --supplement path fails cleanly with exit code 1
+        err_buf = io.StringIO()
+        with contextlib.redirect_stderr(err_buf):
+            rc_missing = ml.main([str(main_p), "--supplement", str(self.root / "nope.docx")])
+        self.assertEqual(rc_missing, 1)
+        self.assertIn("supplement path not found", err_buf.getvalue())
+
+    def test_profile_extracts_supplementary_conventions(self):
+        ref_p = self.write_doc(
+            "ref_paper.md",
+            "## Abstract\nWe quantify sulfur cycling across three basins.\n\n"
+            "## 1. Results\n"
+            "Isotope profiles vary across strata (Extended Data Fig. 1; Table S1; Appendix A). "
+            "Additional sensitivity checks appear in Extended Data Fig. 2 and Table S2. "
+            "The variance remains bounded across all forty measured samples in the basin.\n",
+        )
+        guide_p = self.write_doc(
+            "GUIDE.md",
+            "## Extended Data\n"
+            "Extended Data figures and tables are limited to up to 10 items.\n\n"
+            "## Supplementary Information\n"
+            "Compile text and supplementary figures into a single PDF. "
+            "Large datasets may be submitted as Excel spreadsheets. "
+            "Ensure all supplementary files are anonymized for double-blind review.\n",
+        )
+        vp = self.root / "VENUE-PROFILE.md"
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ml.main([
+                "profile", str(ref_p), "--section", "Results",
+                "--guide", str(guide_p), "--venue", "Test Journal",
+                "--out", str(vp),
+            ])
+        self.assertEqual(rc, 0)
+        vp_text = vp.read_text(encoding="utf-8")
+        self.assertIn("Extended Data (<= 10 items)", vp_text)
+        self.assertIn("single PDF", vp_text)
+        self.assertIn("Excel/CSV datasets", vp_text)
+        self.assertIn("anonymized/double-blind", vp_text)
+        self.assertIn("Supplementary / Appendix callouts:", vp_text)
+        self.assertIn("Extended Data Fig. N (2)", vp_text)
+        self.assertIn("Table SN (2)", vp_text)
+        self.assertIn("Appendix A/N (1)", vp_text)
+
 
 if __name__ == "__main__":
     unittest.main()

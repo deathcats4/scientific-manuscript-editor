@@ -109,7 +109,8 @@ argument, and evidence threshold)** informs section drafting and claim
 calibration (`introduction.md`, `methods.md`, `results.md`, `discussion.md`,
 `synthesis.md`, `scientific-integrity.md`), while **Track B (venue format &
 submission contract)** governs non-body containers (`results.md` captions/table
-notes, `synthesis.md` limits/Highlights, `continuity-and-consistency.md`
+notes, `supplementary.md` supplementary/appendix tiering, callout prefixes, and
+carriers, `synthesis.md` limits/Highlights, `continuity-and-consistency.md`
 blinding/declarations/callouts, and `.manuscript_lint.json` hard checks).
 
 Apply this priority order when learning format rules:
@@ -126,7 +127,9 @@ Apply this priority order when learning format rules:
 2. **Use 1–3 recent target-venue benchmark papers for text-level micro-conventions**
    where the guide is silent (e.g., whether Results and Discussion merge,
    post-References Methods, caption opening style, inline abbreviation keys,
-   table-note markers, or `Fig.` vs. `Figure`). Keep Track B format extraction
+   table-note markers, `Fig.` vs. `Figure`, or supplementary/appendix callout
+   prefixes such as `Table S1` vs. `Supplementary Table 1` vs. `Extended Data`
+   vs. `Appendix A` vs. `附表1`). Keep Track B format extraction
    limited to target-venue papers—do not pool peer-venue PDFs into Track B
    conventions, or label cross-venue benchmarks as Track A prose-only.
 3. **Retrieve an official guide online only with author authorization**: check

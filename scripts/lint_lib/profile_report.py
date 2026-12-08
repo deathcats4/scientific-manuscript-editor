@@ -147,6 +147,49 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         rules["required_declarations"] = decl_hits
         notes.append(f"Declarations mentioned: {', '.join(decl_hits)}")
 
+    supp_chunks: list[str] = []
+    for m_s in re.finditer(
+        r"(?:^|\n)\s*(?:#{1,4}\s+|[-*]\s+)?(?:supplementary\s+(?:information|materials?|data|files?)|supporting\s+information|extended\s+data|electronic\s+supplementary|appendi(?:x|ces)|补充材料|附表|附图|电子附件)\b",
+        plain,
+        re.IGNORECASE,
+    ):
+        tail = plain[m_s.start() : m_s.start() + 650]
+        stop = re.search(r"\n#{1,4}\s|\n[-*]\s+[A-Z][^\n]{1,40}:", tail[len(m_s.group(0)) :])
+        supp_chunks.append(tail[: len(m_s.group(0)) + stop.start()] if stop else tail)
+    supp_scope = re.sub(r"\s+", " ", " ".join(supp_chunks))
+
+    supp_notes: list[str] = []
+    if re.search(r"\bextended\s+data\b", collapsed, re.IGNORECASE):
+        m_ed = re.search(
+            r"extended\s+data[^.\n]{0,90}?(?:up\s+to|maximum\s+(?:of\s+)?|no\s+more\s+than|max(?:imum)?|<=|≤)\s*(\d{1,2})\b",
+            collapsed,
+            re.IGNORECASE,
+        )
+        supp_notes.append(f"Extended Data (<= {m_ed.group(1)} items)" if m_ed else "Extended Data")
+    for label, pat in (
+        ("Supplementary Information", r"\bsupplementary\s+information\b"),
+        ("Supporting Information", r"\bsupporting\s+information\b"),
+        ("Supplementary Materials", r"\bsupplementary\s+materials?\b"),
+        ("Supplementary Data", r"\bsupplementary\s+data\b"),
+        ("Electronic Supplementary Material", r"\belectronic\s+supplementary\s+materials?\b|\bESM\b"),
+        ("Appendix", r"\bappendi(?:x|ces)\b|附录"),
+        ("补充材料/电子附件", r"补充材料|电子附件"),
+    ):
+        if re.search(pat, collapsed, re.IGNORECASE):
+            supp_notes.append(label)
+    if supp_scope:
+        if re.search(r"\b(?:single|one)\s+PDF\b|合并为一个\s*PDF|单一\s*PDF", supp_scope, re.IGNORECASE):
+            supp_notes.append("single PDF")
+        if re.search(r"\b(?:excel|\.xlsx?|\.csv|spreadsheet)s?\b", supp_scope, re.IGNORECASE):
+            supp_notes.append("Excel/CSV datasets")
+        if re.search(r"\b(?:double[- ]?blind|anonymi[sz]ed?|blind(?:ed)?)\b|双盲|匿名", supp_scope, re.IGNORECASE):
+            supp_notes.append("anonymized/double-blind")
+        if re.search(r"\bpages?\s+S1\b|\bnumbered\s+S1\b|\bS1,\s*S2\b", supp_scope, re.IGNORECASE):
+            supp_notes.append("S-numbered pages")
+    if supp_notes:
+        rules["supplementary"] = supp_notes
+        notes.append(f"Supplementary: {', '.join(supp_notes)}")
+
     rules["notes"] = notes
     return rules
 
@@ -223,6 +266,62 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     eq_abbr = len(re.findall(r"\bEqs?\.\s*\(?\d+\)?", cm_body))
     eq_full = len(re.findall(r"\bEquations?\s*\(?\d+\)?", cm_body))
     eq_zh = len(re.findall(r"(?:公式|式)\s*[（(]?\d+[)）]?", cm_body))
+
+    supp_callouts: Counter[str] = Counter()
+    supp_callout_re = re.compile(
+        r"(?P<ed_fig_abbr>\bExtended\s+Data\s+Figs?\.\s*\d+)"
+        r"|(?P<ed_fig_full>\bExtended\s+Data\s+Figures?\s*\d+)"
+        r"|(?P<ed_table>\bExtended\s+Data\s+Tables?\s*\d+)"
+        r"|(?P<s_fig_abbr_s>\bSupplementary\s+Figs?\.\s*S\d+)"
+        r"|(?P<s_fig_abbr_n>\bSupplementary\s+Figs?\.\s*\d+)"
+        r"|(?P<s_fig_full_s>\bSupplementary\s+Figures?\s*S\d+)"
+        r"|(?P<s_fig_full_n>\bSupplementary\s+Figures?\s*\d+)"
+        r"|(?P<s_tab_s>\bSupplementary\s+Tables?\s*S\d+)"
+        r"|(?P<s_tab_n>\bSupplementary\s+Tables?\s*\d+)"
+        r"|(?P<s_text>\bSupplementary\s+(?:Text|Notes?|Methods?|Data|Datasets?|Files?)\s*S?\d+)"
+        r"|(?P<fig_s_upper>\bFigs?\.\s*S\d+)"
+        r"|(?P<fig_s_lower>\bfigs?\.\s*S\d+)"
+        r"|(?P<figure_s>\bFigures?\s*S\d+)"
+        r"|(?P<tab_s_upper>\bTables?\s*S\d+)"
+        r"|(?P<tab_s_lower>\btables?\s*S\d+)"
+        r"|(?P<other_s>\b(?:Text|Data|data|Scheme)\s*S\d+)"
+        r"|(?P<app_disp>\b(?:Figs?\.|Figure|Table)\s+[A-Z]\.?\d+\b)"
+        r"|(?P<app_sec>\bAppendix\s+(?:[A-Z](?:\.\d+)?|\d+)\b)"
+        r"|(?P<zh_fig_s>附图\s*[Ss]\d+)"
+        r"|(?P<zh_fig_n>附图\s*\d+)"
+        r"|(?P<zh_tab_s>附表\s*[Ss]\d+)"
+        r"|(?P<zh_tab_n>附表\s*\d+)"
+        r"|(?P<zh_app>附录\s*(?:[A-Z](?:\.\d+)?|\d+|[一二三四五六七八九十]+))"
+    )
+    supp_labels = {
+        "ed_fig_abbr": "Extended Data Fig. N",
+        "ed_fig_full": "Extended Data Figure N",
+        "ed_table": "Extended Data Table N",
+        "s_fig_abbr_s": "Supplementary Fig. SN",
+        "s_fig_abbr_n": "Supplementary Fig. N",
+        "s_fig_full_s": "Supplementary Figure SN",
+        "s_fig_full_n": "Supplementary Figure N",
+        "s_tab_s": "Supplementary Table SN",
+        "s_tab_n": "Supplementary Table N",
+        "s_text": "Supplementary Text/Note/Data",
+        "fig_s_upper": "Fig. SN",
+        "fig_s_lower": "fig. SN",
+        "figure_s": "Figure SN",
+        "tab_s_upper": "Table SN",
+        "tab_s_lower": "table SN",
+        "other_s": "Text/Data/Scheme SN",
+        "app_disp": "Appendix Fig./Table A.N",
+        "app_sec": "Appendix A/N",
+        "zh_fig_s": "附图 SN",
+        "zh_fig_n": "附图 N",
+        "zh_tab_s": "附表 SN",
+        "zh_tab_n": "附表 N",
+        "zh_app": "附录 A/N",
+    }
+    for m_sc in supp_callout_re.finditer(cm_body):
+        grp = m_sc.lastgroup
+        if grp:
+            supp_callouts[supp_labels[grp]] += 1
 
     author_year_cites = sum(_extract_citations(cm_body, include_numeric=False, is_tex=is_tex).values())
     numeric_cites = len(_NUMERIC_BRACKET_CITE_RE.findall(cm_body))
@@ -309,6 +408,7 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
         "eq_abbr": eq_abbr,
         "eq_full": eq_full,
         "eq_zh": eq_zh,
+        "supp_callouts": dict(supp_callouts),
         "author_year_cites": author_year_cites,
         "numeric_cites": numeric_cites,
         "cite_and": cite_and,
@@ -353,6 +453,7 @@ def extract_format_snapshot(
     cap_prefix_counts: Counter[str] = Counter()
     note_style_counts: Counter[str] = Counter()
     decl_counts: Counter[str] = Counter()
+    supp_callout_counts: Counter[str] = Counter()
     cap_samples: list[dict[str, str]] = []
     note_samples: list[dict[str, str]] = []
 
@@ -360,6 +461,7 @@ def extract_format_snapshot(
         cap_prefix_counts.update(p["caption_prefixes"])
         note_style_counts.update(p["table_note_styles"])
         decl_counts.update(p["declarations"])
+        supp_callout_counts.update(p.get("supp_callouts", {}))
         for smp in p["caption_samples"]:
             if len(cap_samples) < 3:
                 cap_samples.append({"source": p["name"], "text": smp})
@@ -427,6 +529,11 @@ def extract_format_snapshot(
             "figure_callout": fig_style,
             "subpanel_label": subpanel_style,
             "equation_callout": eq_style,
+            "supplementary_callout": (
+                ", ".join(f"{k} ({v})" for k, v in supp_callout_counts.most_common(6))
+                if supp_callout_counts
+                else "unobserved"
+            ),
             "citation_style": cite_style,
             "spelling": spelling_style,
             "caption_prefix": cap_prefix_counts.most_common(1)[0][0] if cap_prefix_counts else "unobserved",
@@ -623,6 +730,7 @@ def _render_venue_format_block(report: dict, *, preserved_meta: dict[str, str] |
         lines.extend([
             "",
             f"- In-text callouts: figures `{conv['figure_callout']}`, subpanels `{conv['subpanel_label']}`, equations `{conv['equation_callout']}`",
+            f"- Supplementary / Appendix callouts: `{conv.get('supplementary_callout', 'unobserved')}`",
             f"- Captions & table notes: prefix `{conv['caption_prefix']}`, inline abbrev key `{conv['inline_caption_abbrev']}`, table-note style `{conv['table_note_style']}`",
             f"- Citations & spelling: `{conv['citation_style']}`, spelling `{conv['spelling']}`",
             f"- Back-matter declarations seen: {decl_str}",

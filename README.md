@@ -150,6 +150,7 @@ agent 或重复流程。
 - [论文跨会话交接](references/manuscript-session-handoff.md)
 - [科学审查双轴](references/scientific-review-axes.md)
 - [自然度与 AI 风格检查](references/academic-naturalness.md)
+- [补充材料与附录](references/supplementary.md)
 
 如果你希望对一个方案进行连续、尖锐的压力测试，请明确说“请像 Grill Me 一样挑战这个方案”。
 普通论文任务不会自动进入完整 Grill。
@@ -206,6 +207,7 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 # 1) 默认跨学科通用硬检查（含正文装饰性加粗 / 段首加粗冒号 warn 提醒；支持 Markdown、LaTeX 与 Word .docx）
 python scripts/manuscript_lint.py manuscript.md
 python scripts/manuscript_lint.py manuscript.docx
+python scripts/manuscript_lint.py manuscript.docx --supplement Supplementary_Information.docx --supplement Raw_Data.xlsx
 python scripts/manuscript_lint.py manuscript.tex
 
 # 2) 叠加期刊与作者风格开关，或读取单篇论文的项目配置文件

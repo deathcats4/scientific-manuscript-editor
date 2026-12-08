@@ -802,6 +802,7 @@ def scan_file(
     extra_terms: list[str] | None = None,
     ignore_terms: list[str] | None = None,
     ref_baseline: dict[str, object] | None = None,
+    has_external_supplements: bool = False,
 ) -> tuple[list[Finding], dict]:
     suffix = path.suffix.lower()
     is_docx = suffix in WORD_EXTENSIONS
@@ -925,7 +926,15 @@ def scan_file(
     total_parens = check_parentheses(
         path, cm_lines, ref_idx, cap_idx, cjk_doc, strict_parens, allowed_parens, findings
     )
-    check_displays(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings)
+    check_displays(
+        path,
+        cm_lines,
+        ref_idx,
+        cap_idx,
+        cjk_doc,
+        findings,
+        has_external_supplements=has_external_supplements,
+    )
     ref_count = check_citations_and_refs(path, cm_lines, ref_idx, findings, is_tex=is_tex)
     if not cjk_doc:
         check_acronyms(path, cm_lines, ref_idx, cap_idx, findings)

@@ -23,6 +23,8 @@ from .patterns import (
     REF_SUPPORTED_EXTENSIONS,
     SKILL_ARTIFACT_NAMES,
     SKIP_DIRS,
+    SPREADSHEET_EXTENSIONS,
+    SUPPLEMENT_SUPPORTED_EXTENSIONS,
     SUPPORTED_EXTENSIONS,
     UNSUPPORTED_CARRIER_EXTENSIONS,
     W_NS,
@@ -31,8 +33,15 @@ from .patterns import (
 )
 
 
-def iter_paths(inputs: list[str], *, include_pdf: bool = False) -> list[Path]:
-    allowed_exts = REF_SUPPORTED_EXTENSIONS if include_pdf else SUPPORTED_EXTENSIONS
+def iter_paths(
+    inputs: list[str], *, include_pdf: bool = False, include_spreadsheets: bool = False
+) -> list[Path]:
+    if include_spreadsheets:
+        allowed_exts = SUPPLEMENT_SUPPORTED_EXTENSIONS
+    elif include_pdf:
+        allowed_exts = REF_SUPPORTED_EXTENSIONS
+    else:
+        allowed_exts = SUPPORTED_EXTENSIONS
     paths: set[Path] = set()
     for value in inputs or ["."]:
         candidate = Path(value)
@@ -616,12 +625,85 @@ def _reflow_pdf_pages(pages: list[str]) -> str:
     return "\n\n".join(_without_pdf_table_rows(blocks))
 
 
+def _extract_xlsx_text(path: Path, max_rows_per_sheet: int = 8) -> tuple[str, str | None]:
+    """Read-only stdlib extraction of sheet names and leading rows from an .xlsx workbook."""
+    s_ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    r_ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    rel_ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+    try:
+        with zipfile.ZipFile(path, "r") as zf:
+            names = set(zf.namelist())
+            if "xl/workbook.xml" not in names:
+                return "", "invalid .xlsx: missing xl/workbook.xml"
+
+            shared_strings: list[str] = []
+            if "xl/sharedStrings.xml" in names:
+                ss_root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+                for si in ss_root.findall(f"{{{s_ns}}}si"):
+                    txt = "".join(t.text or "" for t in si.iter(f"{{{s_ns}}}t"))
+                    shared_strings.append(re.sub(r"\s+", " ", txt).strip())
+
+            rel_map: dict[str, str] = {}
+            if "xl/_rels/workbook.xml.rels" in names:
+                rels_root = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
+                for rel in rels_root.findall(f"{{{rel_ns}}}Relationship"):
+                    rid = rel.attrib.get("Id", "")
+                    target = rel.attrib.get("Target", "").lstrip("/")
+                    if rid and target:
+                        rel_map[rid] = target if target.startswith("xl/") else f"xl/{target}"
+
+            wb_root = ET.fromstring(zf.read("xl/workbook.xml"))
+            blocks: list[str] = []
+            for sheet in wb_root.findall(f".//{{{s_ns}}}sheet"):
+                sheet_name = sheet.attrib.get("name", "").strip()
+                rid = sheet.attrib.get(f"{{{r_ns}}}id", "")
+                if sheet_name:
+                    blocks.append(f"## {sheet_name}")
+                ws_path = rel_map.get(rid)
+                if not ws_path or ws_path not in names:
+                    continue
+                ws_root = ET.fromstring(zf.read(ws_path))
+                row_count = 0
+                for row in ws_root.findall(f".//{{{s_ns}}}sheetData/{{{s_ns}}}row"):
+                    cells: list[str] = []
+                    for c in row.findall(f"{{{s_ns}}}c"):
+                        ctype = c.attrib.get("t", "")
+                        val = ""
+                        if ctype == "s":
+                            v = c.find(f"{{{s_ns}}}v")
+                            if v is not None and v.text and v.text.isdigit():
+                                idx = int(v.text)
+                                if 0 <= idx < len(shared_strings):
+                                    val = shared_strings[idx]
+                        elif ctype == "inlineStr":
+                            val = "".join(t.text or "" for t in c.iter(f"{{{s_ns}}}t")).strip()
+                        elif ctype == "str":
+                            v = c.find(f"{{{s_ns}}}v")
+                            val = (v.text or "").strip() if v is not None else ""
+                        else:
+                            v = c.find(f"{{{s_ns}}}v")
+                            if v is not None and v.text:
+                                val = v.text.strip()
+                        if val:
+                            cells.append(re.sub(r"\s+", " ", val))
+                    if cells:
+                        blocks.append(" | ".join(cells[:12]))
+                        row_count += 1
+                        if row_count >= max_rows_per_sheet:
+                            break
+            return "\n".join(blocks), None
+    except (OSError, zipfile.BadZipFile, ET.ParseError) as exc:
+        return "", f"failed to parse .xlsx: {exc}"
+
+
 def _read_carrier(path: Path) -> tuple[str, str | None, str | None]:
     suffix = path.suffix.lower()
     if suffix in WORD_EXTENSIONS:
         return (*_extract_docx_text(path), "docx")
     if suffix in PDF_EXTENSIONS:
         return _extract_pdf_text(path)
+    if suffix in SPREADSHEET_EXTENSIONS:
+        return (*_extract_xlsx_text(path), "xlsx")
     if suffix in UNSUPPORTED_CARRIER_EXTENSIONS:
         return "", (
             f"unsupported binary/external carrier '{suffix}'; "

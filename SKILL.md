@@ -4,7 +4,7 @@ description: >-
   Draft, revise, polish, translate, or review scientific manuscript prose in
   Chinese or English, and run mechanical/style checks across Markdown, Word
   (.docx), and LaTeX (.tex). Use for 论文写作、论文润色、学术改稿、中英翻译、
-  去AI味/降AI腔、审稿意见修改、文献引文与图表核对, as well as manuscript passages,
+  去AI味/降AI腔、审稿意见修改、文献引文与图表核对、补充材料与附录, as well as manuscript passages,
   titles, abstracts, conclusions, evidence-to-claim reasoning, citation fit,
   reference-informed writing, naturalness review, and cross-manuscript consistency.
 metadata:
@@ -295,6 +295,7 @@ and additional branches are:
 | Results organization, drafting/review, or figure/table captions | [Results](references/results.md) |
 | Discussion interpretation, literature integration, or restructuring | [Discussion](references/discussion.md) |
 | Title, Abstract, Conclusion, or contribution compression | [Synthesis](references/synthesis.md) |
+| Supplementary materials, appendices, supplementary figures/tables, or accompanying datasets | [Supplementary](references/supplementary.md) |
 | Insertion into an existing manuscript, cross-section changes, long revision history, or terminology/claim consistency | [Continuity](references/continuity-and-consistency.md) |
 
 ## Deliver and check the requested form
@@ -333,7 +334,10 @@ chat-only advice or pasted snippets where no local file changed):
 
 - **Routine mechanical check (every edit, typically <1s):** run with any project
   `--config .manuscript_lint.json` or active flags to catch parenthetical
-  overload, broken display or citation links, acronym-order slips, mixed
+  overload, broken display or citation links (including supplementary item order
+  and prefix mixes, plus `--supplement <file>` for cross-file coverage against
+  separate supplementary `.docx`/`.md`/`.tex`/`.pdf`/`.xlsx` files),
+  acronym-order slips, mixed
   punctuation/micro symbols, abstract length limits (English words or Chinese
   chars), report-style bolding warnings, and unresolved placeholders. Keep
   `.manuscript_lint.json` limited to fast mechanical rules and optional cached

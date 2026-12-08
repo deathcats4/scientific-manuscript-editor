@@ -88,6 +88,7 @@ Finding = _patterns.Finding
 iter_paths = _carriers.iter_paths
 read_text = _carriers.read_text
 parse_unit_groups = _text_utils.parse_unit_groups
+check_supplement_files = _checks.check_supplement_files
 build_ref_baseline = _style_audit.build_ref_baseline
 _load_cached_ref_baseline = _style_audit._load_cached_ref_baseline
 write_baseline_cache = _style_audit.write_baseline_cache
@@ -270,6 +271,13 @@ def main(argv: list[str] | None = None) -> int:
         metavar="A|B|C",
         help="report a group when two or more supplied unit spellings occur, repeatable",
     )
+    parser.add_argument(
+        "--supplement",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="supplementary/appendix file or directory (.md/.docx/.tex/.pdf/.xlsx) for cross-file coverage & hygiene checks, repeatable",
+    )
     parser.add_argument("--json", action="store_true", help="write findings and metrics as JSON")
     args = parser.parse_args(args_list)
 
@@ -279,6 +287,18 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     cfg = load_config(args.config)
+    cfg_supps: list[str] = []
+    for raw_s in cfg.get("supplement", []):
+        if isinstance(raw_s, str) and raw_s.strip():
+            sp = Path(raw_s)
+            if not sp.is_absolute() and args.config:
+                sp = Path(args.config).resolve().parent / sp
+            cfg_supps.append(str(sp))
+    supp_inputs = cfg_supps + list(args.supplement)
+    missing_supps = [p for p in supp_inputs if not Path(p).exists()]
+    if missing_supps:
+        print(f"lint error: supplement path not found: {', '.join(missing_supps)}", file=sys.stderr)
+        return 1
     count_dashes = args.count_dashes or bool(cfg.get("count_dashes", False))
     no_em_dash = args.no_em_dash or bool(cfg.get("no_em_dash", False))
     no_tilde = args.no_tilde or bool(cfg.get("no_tilde", False))
@@ -303,6 +323,10 @@ def main(argv: list[str] | None = None) -> int:
     unit_groups = parse_unit_groups(list(cfg.get("unit_variants", [])) + list(args.unit_variants))
 
     target_paths = iter_paths(args.paths)
+    supp_paths = iter_paths(supp_inputs, include_spreadsheets=True) if supp_inputs else []
+    supp_path_set = {p.resolve() for p in supp_paths}
+    if supp_path_set:
+        target_paths = [p for p in target_paths if p.resolve() not in supp_path_set]
     ref_baseline = None
     ref_notices: list[str] = []
     if style_audit:
@@ -345,15 +369,29 @@ def main(argv: list[str] | None = None) -> int:
             extra_terms=watch_terms,
             ignore_terms=ignore_terms,
             ref_baseline=ref_baseline,
+            has_external_supplements=bool(supp_paths),
         )
         all_findings.extend(f_list)
         all_metrics.append(metrics)
 
+    supp_summary: dict | None = None
+    if supp_paths:
+        supp_findings, supp_summary = check_supplement_files(
+            target_paths,
+            supp_paths,
+            fail_on_placeholders=fail_on_placeholders,
+        )
+        all_findings.extend(supp_findings)
+
     if args.json:
         print(
             json.dumps(
-                {"metrics": all_metrics, "findings": [asdict(item) for item in all_findings],
-                 **({"ref_baseline": ref_baseline} if ref_baseline is not None else {})},
+                {
+                    "metrics": all_metrics,
+                    "findings": [asdict(item) for item in all_findings],
+                    **({"ref_baseline": ref_baseline} if ref_baseline is not None else {}),
+                    **({"supplement_summary": supp_summary} if supp_summary is not None else {}),
+                },
                 ensure_ascii=False,
                 indent=2,
             )
@@ -379,6 +417,12 @@ def main(argv: list[str] | None = None) -> int:
             print(
                 f"SUMMARY {m['path']} ({m['carrier']}/{m['language']}): {abs_str}parens={m['total_parens']}, "
                 f"refs={m['references_count']}, errors={m['errors']}, warnings={m['warnings']}"
+            )
+        if supp_summary is not None:
+            print(
+                f"SUPPLEMENT CHECK ({len(supp_summary['supplement_files'])} file(s)): "
+                f"cited={supp_summary['cited_count']}, defined={supp_summary['defined_count']}, "
+                f"errors={supp_summary['errors']}, warnings={supp_summary['warnings']}"
             )
 
     has_error = any(f.severity == "error" for f in all_findings)

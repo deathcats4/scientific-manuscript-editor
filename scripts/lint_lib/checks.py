@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 import re
 
+from .carriers import _read_carrier
 from .patterns import (
     INLINE_BOLD_RE,
     LATEX_CITE_KEYS_RE,
+    LOCAL_PATH,
     MANUFACTURER_HINT,
     PAREN_CITE_RE,
     PAREN_EN,
     PAREN_ZH,
+    PLACEHOLDER_PATTERNS,
     RUNIN_BOLD_LABEL_RE,
     STD_EN_EXACT,
     STD_ZH_EXACT,
@@ -24,6 +27,8 @@ from .patterns import (
 from .text_utils import (
     _declaration_line_indices,
     _is_header_or_meta_line,
+    mask_code_and_math,
+    split_sections,
 )
 
 
@@ -38,7 +43,7 @@ def is_standard_en_paren(
     if PAREN_CITE_RE.fullmatch(f"({c})") or re.fullmatch(YEARS, c):
         return True
     if re.match(
-        r"^(?:Figs?\.|Figures?|Tables?|Supplementary\s+Tables?|Supplementary\s+Figs?\.?|Eqs?\.|Equations?|Sections?|Appendix)(?=\s|~|$)",
+        r"^(?:Figs?\.|Figures?|Tables?|Extended\s+Data\s+(?:Figs?\.?|Figures?|Tables?)|Supplementary\s+(?:Tables?|Figs?\.?|Figures?|Texts?|Notes?|Methods?|Data|Datasets?|Files?|Schemes?)|Texts?\s+S\d|Data\s+S\d|Schemes?\s+S\d|Eqs?\.|Equations?|Sections?|Appendix)(?=\s|~|$)",
         c,
     ):
         return True
@@ -69,7 +74,7 @@ def is_standard_zh_paren(
         return True
     if PAREN_CITE_RE.fullmatch(f"({c})") or re.fullmatch(YEARS, c):
         return True
-    if re.match(r"^(?:图|表|附表|附图|式|第)\s*[A-Za-z0-9]", c):
+    if re.match(r"^(?:图|表|附表|附图|附录|式|第)\s*[A-Za-z0-9]", c):
         return True
     if re.fullmatch(r"[a-i](?:[–\-][a-i]|、\s*[a-i]|,\s*[a-i])*|[1-9]", c):
         return True
@@ -247,6 +252,8 @@ def check_displays(
     cap_idx: int,
     cjk_doc: bool,
     findings: list[Finding],
+    *,
+    has_external_supplements: bool = False,
 ) -> None:
     body_end = min(ref_idx, cap_idx)
     body_lines = lines[:body_end]
@@ -321,6 +328,426 @@ def check_displays(
                             f"Figure {num}{panel} cited but caption defines panels {sorted(defined_panels)}",
                             1, "error",
                         )
+
+    check_supplementary_displays(
+        path,
+        lines,
+        ref_idx,
+        cap_idx,
+        findings,
+        has_external_supplements=has_external_supplements,
+    )
+
+
+_SUPP_CAT_LABELS = {
+    "supp_fig": "Supplementary Fig.",
+    "supp_table": "Supplementary Table",
+    "ed_fig": "Extended Data Fig.",
+    "ed_table": "Extended Data Table",
+    "supp_text": "Supplementary Text/Note",
+    "supp_data": "Supplementary Data",
+    "supp_scheme": "Supplementary Scheme",
+    "appendix": "Appendix",
+    "app_fig": "Appendix Fig.",
+    "app_table": "Appendix Table",
+}
+
+_SUBPANEL_OPT = r"(?:[a-z]|\([a-z](?:[–\-][a-z])?\))?"
+_SUPP_NUM_LIST = rf"\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*\d+{_SUBPANEL_OPT})*"
+_SUPP_S_OPT_LIST = rf"S?\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*S?\d+{_SUBPANEL_OPT})*"
+_SUPP_S_REQ_LIST = rf"S\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*S?\d+{_SUBPANEL_OPT})*"
+
+_SUPP_BODY_REF_RE = re.compile(
+    rf"(?P<ed_fig>\bExtended\s+Data\s+(?:Figs?\.?|Figures?)\s*)(?P<ed_fig_id>{_SUPP_NUM_LIST})"
+    rf"|(?P<ed_table>\bExtended\s+Data\s+Tables?\s*)(?P<ed_table_id>{_SUPP_NUM_LIST})"
+    rf"|(?P<s_fig_pre>\bSupplementary\s+(?:Figs?\.?|Figures?)\s*)(?P<s_fig_id>{_SUPP_S_OPT_LIST})"
+    rf"|(?P<s_tab_pre>\bSupplementary\s+Tables?\s*)(?P<s_tab_id>{_SUPP_S_OPT_LIST})"
+    rf"|(?P<s_txt_pre>\bSupplementary\s+(?:Texts?|Notes?|Methods?)\s*)(?P<s_txt_id>{_SUPP_S_OPT_LIST})"
+    rf"|(?P<s_dat_pre>\bSupplementary\s+(?:Data|Datasets?|Files?)\s*)(?P<s_dat_id>{_SUPP_S_OPT_LIST})"
+    rf"|(?P<s_sch_pre>\bSupplementary\s+Schemes?\s*)(?P<s_sch_id>{_SUPP_S_OPT_LIST})"
+    rf"|(?P<fig_s_pre>\b(?:Figs?\.?|Figures?)\s*)(?P<fig_s_id>{_SUPP_S_REQ_LIST})"
+    rf"|(?P<fig_s_lo_pre>\bfigs?\.?\s*)(?P<fig_s_lo_id>{_SUPP_S_REQ_LIST})"
+    rf"|(?P<tab_s_pre>\bTables?\s*)(?P<tab_s_id>{_SUPP_S_REQ_LIST})"
+    rf"|(?P<tab_s_lo_pre>\btables?\s*)(?P<tab_s_lo_id>{_SUPP_S_REQ_LIST})"
+    rf"|(?P<txt_s_pre>\b(?:Texts?|Notes?|Methods?)\s*)(?P<txt_s_id>{_SUPP_S_REQ_LIST})"
+    rf"|(?P<dat_s_pre>\b(?:Data|data|Datasets?)\s*)(?P<dat_s_id>{_SUPP_S_REQ_LIST})"
+    rf"|(?P<sch_s_pre>\bSchemes?\s*)(?P<sch_s_id>{_SUPP_S_REQ_LIST})"
+    r"|(?P<app_fig_pre>\b(?:Figs?\.?|Figures?)\s+)(?P<app_fig_id>[A-RT-Z]\.?\d+)\b"
+    r"|(?P<app_tab_pre>\bTables?\s+)(?P<app_tab_id>[A-RT-Z]\.?\d+)\b"
+    r"|(?P<app_en_pre>\bAppendix\s+)(?P<app_en_id>[A-Z](?![A-Za-z0-9])|\d+(?![A-Za-z]))"
+    r"|(?P<zh_fig_pre>附图\s*)(?P<zh_fig_id>[Ss]?\d+[a-z]?(?:\s*(?:[–\-]|[、,]\s*)\s*[Ss]?\d+[a-z]?)*)"
+    r"|(?P<zh_tab_pre>附表\s*)(?P<zh_tab_id>[Ss]?\d+(?:\s*(?:[–\-]|[、,]\s*)\s*[Ss]?\d+)*)"
+    r"|(?P<zh_app_pre>附录\s*)(?P<zh_app_id>[A-Z](?![A-Za-z0-9])|\d+)"
+)
+
+_SUPP_CAPTION_LINE_RE = re.compile(
+    r"^\s*(?:\*{1,2}|_{1,2})?"
+    r"(?:Supplementary\s+|Extended\s+Data\s+)?"
+    r"(?:Figs?\.?|Figures?|Tables?|Schemes?|Datasets?|Data|Files?|Texts?|Notes?|Methods?|Appendix|附图|附表|附录)"
+    r"\s*_?\s*(?:[Ss]?\d+[a-z]?|[A-Z](?:\.?\d+)?)"
+    r"(?:\*{1,2}|_{1,2})?\s*(?:[.:：|—–\-]|$)"
+)
+
+_SUPP_DEF_ITEM_RE = re.compile(
+    r"(?P<ed_fig>\bExtended\s+Data\s+(?:Figs?\.?|Figures?)\s*_?\s*(?P<ed_fig_id>\d+))"
+    r"|(?P<ed_table>\bExtended\s+Data\s+Tables?\s*_?\s*(?P<ed_table_id>\d+))"
+    r"|(?P<s_fig>\bSupplementary\s+(?:Figs?\.?|Figures?)\s*_?\s*(?P<s_fig_id>[Ss]?\d+))"
+    r"|(?P<s_tab>\bSupplementary\s+Tables?\s*_?\s*(?P<s_tab_id>[Ss]?\d+))"
+    r"|(?P<s_txt>\bSupplementary\s+(?:Texts?|Notes?|Methods?)\s*_?\s*(?P<s_txt_id>[Ss]?\d+))"
+    r"|(?P<s_dat>\bSupplementary\s+(?:Data|Datasets?|Files?)\s*_?\s*(?P<s_dat_id>[Ss]?\d+))"
+    r"|(?P<s_sch>\bSupplementary\s+Schemes?\s*_?\s*(?P<s_sch_id>[Ss]?\d+))"
+    r"|(?P<fig_s>\b(?:Figs?\.?|Figures?)\s*_?\s*(?P<fig_s_id>S\d+))"
+    r"|(?P<tab_s>\bTables?\s*_?\s*(?P<tab_s_id>S\d+))"
+    r"|(?P<txt_s>\b(?:Texts?|Notes?|Methods?)\s*_?\s*(?P<txt_s_id>S\d+))"
+    r"|(?P<dat_s>\b(?:Data|Datasets?|Files?)\s*_?\s*(?P<dat_s_id>S\d+))"
+    r"|(?P<sch_s>\bSchemes?\s*_?\s*(?P<sch_s_id>S\d+))"
+    r"|(?P<app_fig>\b(?:Figs?\.?|Figures?)\s*_?\s*(?P<app_fig_id>[A-RT-Z]\.?\d+))"
+    r"|(?P<app_tab>\bTables?\s*_?\s*(?P<app_tab_id>[A-RT-Z]\.?\d+))"
+    r"|(?P<app_en>\bAppendix\s*_?\s*(?P<app_en_id>[A-Z](?![A-Za-z0-9])|\d+(?![A-Za-z])))"
+    r"|(?P<zh_fig>附图\s*_?\s*(?P<zh_fig_id>[Ss]?\d+))"
+    r"|(?P<zh_tab>附表\s*_?\s*(?P<zh_tab_id>[Ss]?\d+))"
+    r"|(?P<zh_app>附录\s*_?\s*(?P<zh_app_id>[A-Z](?![A-Za-z0-9])|\d+))",
+    re.IGNORECASE,
+)
+
+
+def _expand_numeric_supp_ids(raw: str) -> list[int]:
+    """Expand 'S1–S3', 'S1a and S2b', or '1, 2' into integer item numbers."""
+    nums: list[int] = []
+    sub_opt = r"(?:[a-z]|\([a-z](?:[–\-][a-z])?\))?"
+    for part in re.split(r"\s*(?:,|、|\band\b)\s*", raw.strip()):
+        tok = part.strip()
+        if not tok:
+            continue
+        m_rng = re.fullmatch(rf"[Ss]?(\d+){sub_opt}\s*[–\-]\s*[Ss]?(\d+){sub_opt}", tok)
+        if m_rng:
+            lo, hi = int(m_rng.group(1)), int(m_rng.group(2))
+            if 1 <= lo <= hi and (hi - lo) <= 30:
+                nums.extend(range(lo, hi + 1))
+            else:
+                nums.append(lo)
+            continue
+        m_one = re.fullmatch(rf"[Ss]?(\d+){sub_opt}", tok)
+        if m_one:
+            nums.append(int(m_one.group(1)))
+    return nums
+
+
+def _format_supp_key(cat: str, item_id: str) -> str:
+    label = _SUPP_CAT_LABELS.get(cat, cat)
+    if cat in {"supp_fig", "supp_table", "supp_text", "supp_data", "supp_scheme"}:
+        return f"{label} S{item_id}"
+    return f"{label} {item_id}"
+
+
+def extract_supplementary_refs(
+    lines: list[str], body_end: int
+) -> tuple[dict[str, list[tuple[str, int]]], dict[str, Counter[str]]]:
+    """Extract ordered supplementary/appendix callouts and prefix-style counts from body lines."""
+    refs_by_cat: dict[str, list[tuple[str, int]]] = defaultdict(list)
+    seen_per_cat: dict[str, set[str]] = defaultdict(set)
+    styles_by_cat: dict[str, Counter[str]] = defaultdict(Counter)
+
+    def _record_num(cat: str, raw_ids: str, ln: int, style_family: str | None = None) -> None:
+        if style_family:
+            styles_by_cat[cat][style_family] += 1
+        for num in _expand_numeric_supp_ids(raw_ids):
+            key = str(num)
+            if key not in seen_per_cat[cat]:
+                seen_per_cat[cat].add(key)
+                refs_by_cat[cat].append((key, ln))
+
+    def _record_id(cat: str, item_id: str, ln: int) -> None:
+        norm = item_id.upper().replace(".", "")
+        if norm not in seen_per_cat[cat]:
+            seen_per_cat[cat].add(norm)
+            refs_by_cat[cat].append((norm, ln))
+
+    for ln_idx, line in enumerate(lines[:body_end], start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith(("#", "|")) or _SUPP_CAPTION_LINE_RE.match(stripped):
+            continue
+        for m in _SUPP_BODY_REF_RE.finditer(line):
+            if m.group("ed_fig_id"):
+                _record_num("ed_fig", m.group("ed_fig_id"), ln_idx)
+            elif m.group("ed_table_id"):
+                _record_num("ed_table", m.group("ed_table_id"), ln_idx)
+            elif m.group("s_fig_id"):
+                raw = m.group("s_fig_id")
+                fam = "Supplementary Fig./Figure SN" if raw.startswith(("S", "s")) else "Supplementary Fig./Figure N"
+                _record_num("supp_fig", raw, ln_idx, fam)
+            elif m.group("s_tab_id"):
+                raw = m.group("s_tab_id")
+                fam = "Supplementary Table SN" if raw.startswith(("S", "s")) else "Supplementary Table N"
+                _record_num("supp_table", raw, ln_idx, fam)
+            elif m.group("s_txt_id"):
+                _record_num("supp_text", m.group("s_txt_id"), ln_idx)
+            elif m.group("s_dat_id"):
+                _record_num("supp_data", m.group("s_dat_id"), ln_idx)
+            elif m.group("s_sch_id"):
+                _record_num("supp_scheme", m.group("s_sch_id"), ln_idx)
+            elif m.group("fig_s_id"):
+                _record_num("supp_fig", m.group("fig_s_id"), ln_idx, "Fig./Figure SN")
+            elif m.group("fig_s_lo_id"):
+                _record_num("supp_fig", m.group("fig_s_lo_id"), ln_idx, "fig. SN")
+            elif m.group("tab_s_id"):
+                _record_num("supp_table", m.group("tab_s_id"), ln_idx, "Table SN")
+            elif m.group("tab_s_lo_id"):
+                _record_num("supp_table", m.group("tab_s_lo_id"), ln_idx, "table SN")
+            elif m.group("txt_s_id"):
+                _record_num("supp_text", m.group("txt_s_id"), ln_idx)
+            elif m.group("dat_s_id"):
+                _record_num("supp_data", m.group("dat_s_id"), ln_idx)
+            elif m.group("sch_s_id"):
+                _record_num("supp_scheme", m.group("sch_s_id"), ln_idx)
+            elif m.group("app_fig_id"):
+                _record_id("app_fig", m.group("app_fig_id"), ln_idx)
+            elif m.group("app_tab_id"):
+                _record_id("app_table", m.group("app_tab_id"), ln_idx)
+            elif m.group("app_en_id"):
+                _record_id("appendix", m.group("app_en_id"), ln_idx)
+            elif m.group("zh_fig_id"):
+                raw = m.group("zh_fig_id")
+                fam = "附图 SN" if raw.startswith(("S", "s")) else "附图 N"
+                _record_num("supp_fig", raw, ln_idx, fam)
+            elif m.group("zh_tab_id"):
+                raw = m.group("zh_tab_id")
+                fam = "附表 SN" if raw.startswith(("S", "s")) else "附表 N"
+                _record_num("supp_table", raw, ln_idx, fam)
+            elif m.group("zh_app_id"):
+                _record_id("appendix", m.group("zh_app_id"), ln_idx)
+
+    return refs_by_cat, styles_by_cat
+
+
+def extract_supplementary_defs(
+    lines: list[str], *, start_idx: int = 0
+) -> dict[tuple[str, str], int]:
+    """Extract defined supplementary/appendix items (headings, captions, sheet names) with 1-based lines."""
+    defs: dict[tuple[str, str], int] = {}
+    for idx in range(start_idx, len(lines)):
+        stripped = lines[idx].strip()
+        if not stripped:
+            continue
+        is_heading = bool(
+            re.match(r"^#{1,6}\s+", stripped)
+            or re.match(r"^\\(?:sub)*section\*?(?:\[[^\]]*\])?\{", stripped)
+            or re.match(r"^\\caption(?:\[[^\]]*\])?\{", stripped)
+        )
+        candidate = stripped
+        if is_heading:
+            candidate = re.sub(r"^#{1,6}\s+", "", candidate)
+            m_tex = re.match(r"^\\(?:(?:sub)*section\*?|caption)(?:\[[^\]]*\])?\{(.+)\}", candidate)
+            if m_tex:
+                candidate = m_tex.group(1)
+        elif not _SUPP_CAPTION_LINE_RE.match(stripped):
+            continue
+
+        m = _SUPP_DEF_ITEM_RE.search(candidate)
+        if not m:
+            continue
+        if not is_heading and m.start() > 4:
+            continue
+
+        cat = ""
+        raw_id = ""
+        for grp, c_name in (
+            ("ed_fig_id", "ed_fig"),
+            ("ed_table_id", "ed_table"),
+            ("s_fig_id", "supp_fig"),
+            ("s_tab_id", "supp_table"),
+            ("s_txt_id", "supp_text"),
+            ("s_dat_id", "supp_data"),
+            ("s_sch_id", "supp_scheme"),
+            ("fig_s_id", "supp_fig"),
+            ("tab_s_id", "supp_table"),
+            ("txt_s_id", "supp_text"),
+            ("dat_s_id", "supp_data"),
+            ("sch_s_id", "supp_scheme"),
+            ("app_fig_id", "app_fig"),
+            ("app_tab_id", "app_table"),
+            ("app_en_id", "appendix"),
+            ("zh_fig_id", "supp_fig"),
+            ("zh_tab_id", "supp_table"),
+            ("zh_app_id", "appendix"),
+        ):
+            if m.group(grp):
+                cat = c_name
+                raw_id = m.group(grp)
+                break
+        if not cat:
+            continue
+        if cat in {"supp_fig", "supp_table", "ed_fig", "ed_table", "supp_text", "supp_data", "supp_scheme"}:
+            norm_id = str(int(re.sub(r"^[Ss]", "", raw_id)))
+        else:
+            norm_id = raw_id.upper().replace(".", "")
+        defs.setdefault((cat, norm_id), idx + 1)
+    return defs
+
+
+def check_supplementary_displays(
+    path: Path,
+    lines: list[str],
+    ref_idx: int,
+    cap_idx: int,
+    findings: list[Finding],
+    *,
+    has_external_supplements: bool = False,
+) -> None:
+    """Check in-body supplementary/appendix callout order, prefix consistency, and inline defs."""
+    body_end = min(ref_idx, cap_idx)
+    refs_by_cat, styles_by_cat = extract_supplementary_refs(lines, body_end)
+
+    for cat in ("supp_fig", "supp_table", "ed_fig", "ed_table", "supp_text", "supp_data", "supp_scheme"):
+        max_so_far = 0
+        for id_str, ln_idx in refs_by_cat.get(cat, []):
+            num = int(id_str)
+            if num > max_so_far + 1:
+                add_line_finding(
+                    findings, path, ln_idx, "display-order",
+                    f"{_format_supp_key(cat, str(num))} cited before {_format_supp_key(cat, str(max_so_far + 1))}",
+                    1, "error",
+                )
+            if num > max_so_far:
+                max_so_far = num
+
+    max_app_ord = 0
+    for id_str, ln_idx in refs_by_cat.get("appendix", []):
+        if len(id_str) == 1 and "A" <= id_str <= "Z":
+            pos = ord(id_str) - ord("A") + 1
+            if pos > max_app_ord + 1:
+                expected_letter = chr(ord("A") + max_app_ord)
+                add_line_finding(
+                    findings, path, ln_idx, "display-order",
+                    f"Appendix {id_str} cited before Appendix {expected_letter}",
+                    1, "error",
+                )
+            if pos > max_app_ord:
+                max_app_ord = pos
+
+    for cat in ("supp_fig", "supp_table"):
+        fams = styles_by_cat.get(cat)
+        if fams and len(fams) >= 2:
+            summary = " vs ".join(f"'{k}' ({v})" for k, v in fams.most_common())
+            first_ln = refs_by_cat[cat][0][1] if refs_by_cat.get(cat) else 1
+            add_line_finding(
+                findings, path, first_ln, "display-style-mix",
+                f"mixed {_SUPP_CAT_LABELS[cat]} callout styles in body: {summary}",
+                1, "warn",
+            )
+
+    if not has_external_supplements and body_end < len(lines):
+        inline_defs = extract_supplementary_defs(lines, start_idx=body_end)
+        if inline_defs:
+            cats_with_defs = {cat for cat, _ in inline_defs}
+            cited_keys: set[tuple[str, str]] = set()
+            for cat, entries in refs_by_cat.items():
+                for item_id, ln_idx in entries:
+                    cited_keys.add((cat, item_id))
+                    if cat in cats_with_defs and (cat, item_id) not in inline_defs:
+                        add_line_finding(
+                            findings, path, ln_idx, "supp-missing",
+                            f"{_format_supp_key(cat, item_id)} cited in body but not defined in supplementary/appendix block",
+                            1, "error",
+                        )
+            for (cat, item_id), def_ln in sorted(inline_defs.items(), key=lambda kv: kv[1]):
+                if (cat, item_id) not in cited_keys:
+                    add_line_finding(
+                        findings, path, def_ln, "supp-orphan",
+                        f"{_format_supp_key(cat, item_id)} defined in supplementary/appendix block but never cited in body",
+                        1, "warn",
+                    )
+
+
+def check_supplement_files(
+    main_paths: list[Path],
+    supp_paths: list[Path],
+    *,
+    fail_on_placeholders: bool = False,
+) -> tuple[list[Finding], dict]:
+    """Cross-check supplementary/appendix citations in main_paths against definitions in supp_paths."""
+    findings: list[Finding] = []
+    main_cited: dict[tuple[str, str], tuple[Path, int]] = {}
+    all_defs: dict[tuple[str, str], tuple[Path, int]] = {}
+
+    for mpath in main_paths:
+        text, err, _ = _read_carrier(mpath)
+        if not text and err:
+            continue
+        is_tex = mpath.suffix.lower() == ".tex"
+        cm_lines = mask_code_and_math(text, is_tex=is_tex).splitlines()
+        ref_idx, cap_idx = split_sections(cm_lines)
+        body_end = min(ref_idx, cap_idx)
+        refs_by_cat, _ = extract_supplementary_refs(cm_lines, body_end)
+        for cat, entries in refs_by_cat.items():
+            for item_id, ln_idx in entries:
+                main_cited.setdefault((cat, item_id), (mpath, ln_idx))
+        if body_end < len(cm_lines):
+            for key, def_ln in extract_supplementary_defs(cm_lines, start_idx=body_end).items():
+                all_defs.setdefault(key, (mpath, def_ln))
+
+    scanned_supps: list[str] = []
+    for spath in supp_paths:
+        text, err, backend = _read_carrier(spath)
+        scanned_supps.append(str(spath))
+        if err and not text:
+            add_line_finding(findings, spath, 1, "read-error", err, 1, "error")
+            continue
+        if err:
+            add_line_finding(findings, spath, 1, "encoding", err, 1, "error")
+        if "\ufffd" in text:
+            add_line_finding(findings, spath, 1, "encoding", "Unicode replacement character U+FFFD found", 1, "error")
+        is_tex = spath.suffix.lower() == ".tex"
+        raw_lines = text.splitlines()
+        cm_lines = mask_code_and_math(text, is_tex=is_tex).splitlines()
+        for ln_idx, raw_line in enumerate(raw_lines, start=1):
+            m_path = LOCAL_PATH.search(raw_line)
+            if m_path:
+                add_line_finding(
+                    findings, spath, ln_idx, "local-path",
+                    f"local filesystem path in supplementary file: {m_path.group(0)}",
+                    m_path.start() + 1, "error",
+                )
+            for pat in PLACEHOLDER_PATTERNS:
+                m_ph = pat.search(raw_line)
+                if m_ph:
+                    add_line_finding(
+                        findings, spath, ln_idx, "placeholder",
+                        f"unresolved placeholder in supplementary file: {m_ph.group(0)}",
+                        m_ph.start() + 1, "error" if fail_on_placeholders else "warn",
+                    )
+        if backend == "text" and spath.suffix.lower() in {".md", ".qmd", ".rmd"}:
+            check_tables(spath, cm_lines, findings)
+        for key, def_ln in extract_supplementary_defs(cm_lines, start_idx=0).items():
+            all_defs.setdefault(key, (spath, def_ln))
+
+    for key, (mpath, ln_idx) in main_cited.items():
+        if key not in all_defs:
+            cat, item_id = key
+            add_line_finding(
+                findings, mpath, ln_idx, "supp-missing",
+                f"{_format_supp_key(cat, item_id)} cited in manuscript but not defined in supplementary file(s)",
+                1, "error",
+            )
+
+    supp_set = set(supp_paths)
+    for key, (spath, def_ln) in sorted(all_defs.items(), key=lambda kv: (str(kv[1][0]), kv[1][1])):
+        if spath in supp_set and key not in main_cited:
+            cat, item_id = key
+            add_line_finding(
+                findings, spath, def_ln, "supp-orphan",
+                f"{_format_supp_key(cat, item_id)} defined in supplementary file but never cited in manuscript",
+                1, "warn",
+            )
+
+    summary = {
+        "supplement_files": scanned_supps,
+        "cited_count": len(main_cited),
+        "defined_count": len(all_defs),
+        "errors": sum(1 for f in findings if f.severity == "error"),
+        "warnings": sum(1 for f in findings if f.severity == "warn"),
+    }
+    return findings, summary
 
 
 def normalize_surname(name: str) -> str:

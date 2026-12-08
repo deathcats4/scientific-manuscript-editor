@@ -78,7 +78,9 @@ surface only decisions or conflicts that affect the requested text.
 
 During manuscript-wide or explicit submission work, inspect captions, table
 footnotes, equations, and supplementary tables, figures, and notes alongside the
-body. Check label, unit, numbering, reference, and formatting consistency
+body (for supplementary structure, dataset metadata, standalone packaging, and
+`--supplement` cross-file checks, load [Supplementary](supplementary.md)). Check
+label, unit, numbering, reference, and formatting consistency
 (and, when an active `VENUE-PROFILE.md` is present, verify double-blinding /
 anonymization, required back-matter declarations, citation/callout conventions,
 and US/UK spelling against the venue contract), and
