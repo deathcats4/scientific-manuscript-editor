@@ -1625,7 +1625,7 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
 
         zh_guard = (
             "## 1. 结果\n"
-            "全岩数据见附表 1 和 3 个样品的显微观察，结果与 2024 年报道一致，其余数据见附表 2。\n"
+            "全岩数据见附表 1 和 3 个样品的显微观察，结果与 2024 年报道一致，并对比了附表 1 和 3.5 mm 岩心，其余数据见附表 2。\n"
         )
         zh_g_findings = self._scan(zh_guard)
         self.assertFalse(any(f.kind == "display-order" for f in zh_g_findings))

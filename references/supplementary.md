@@ -76,14 +76,13 @@ consistently. Never mix competing prefixes (such as `Fig. S1` alongside
   **auditability and machine readability**.
 - Supply explicit column headers with units, exact sample or group identifiers
   matching the body and figures, and one consistent convention for missing
-  values and below-detection entries (such as `<DL`, `n.d.`, or `—`) explained
-  only where the table or main text would otherwise be ambiguous.
-- Apply default restraint to supplementary table footnotes: follow venue or
-  author conventions first, and when neither calls for detailed notes, keep
-  footnotes minimal or omit them if column headers and main-text Methods already
-  suffice. Do not use supplementary footnotes to replay main-text methods,
-  equations, or conclusions, or add unrequested derived/audit columns solely to
-  preempt hypothetical reviewer questions.
+  values and below-detection entries (such as `<DL`, `n.d.`, or `—`) defined
+  where the table would otherwise be ambiguous.
+- Keep supplementary table footnotes focused on decoding—non-obvious symbols,
+  normalization or direction rules, detection-limit codes, or real analytical
+  anomalies (such as an unclosed major-oxide total)—rather than replaying
+  main-text Methods or Results; omit footnotes when column headers already make
+  the table self-explanatory.
 - Avoid merged decorative cells, stacked multi-meaning headers, or embedded
   prose paragraphs inside data columns when the table will be shared as a
   spreadsheet.
@@ -104,10 +103,9 @@ consistently. Never mix competing prefixes (such as `Fig. S1` alongside
 When supplementary material is delivered as one or more separate files:
 
 - Include the manuscript title (and author/affiliation block unless
-  double-blind) at the top of the standalone document. Add a compact `Contents`
-  list or brief framing line only when the target venue, document complexity,
-  or author calls for it—never stack a prose `Overview` that merely re-narrates
-  an adjacent `Contents` list or main-text Appendix summary.
+  double-blind) at the top of a standalone document. Add a compact `Contents`
+  list or brief framing line when multiple units or venue norms make navigation
+  helpful, without duplicating a full prose summary of every item.
 - If the target venue uses double-blind review, apply the same anonymization to
   the supplementary document and spreadsheet metadata (remove author names,
   affiliations, grant numbers, local paths, and identifying acknowledgements).
@@ -117,9 +115,8 @@ When supplementary material is delivered as one or more separate files:
   or rounding tolerances claimed in table footnotes programmatically against the
   actual cells, and inspect every rendered PDF page (headers, page numbers,
   table boundaries, and captions) rather than assuming export scripts rendered
-  cleanly. Keep internal audit checks distinct from public prose: fix actual
-  errors directly, but do not turn verified background checks into unsolicited
-  defensive footnotes or extra columns.
+  cleanly. Fix actual discrepancies directly rather than turning internal audit
+  checks into defensive footnotes.
 - If supplementary prose cites works absent from the main References, add a
   dedicated `Supplementary References` section (or follow the venue's specified
   reference-numbering rule) instead of leaving unresolved citations.

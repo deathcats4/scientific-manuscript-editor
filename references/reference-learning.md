@@ -131,13 +131,11 @@ Apply this priority order when learning format rules:
    prefixes such as `Table S1` vs. `Supplementary Table 1` vs. `Extended Data`
    vs. `Appendix A` vs. `附表1`). Keep Track B format extraction
    limited to target-venue papers—do not pool peer-venue PDFs into Track B
-   conventions, or label cross-venue benchmarks as Track A prose-only. Separate
-   benchmark-observed conventions strictly from agent-added extras: default to
-   what the guide and exemplars actually contain, and never bundle extra
-   structural, explanatory, or decorative elements (such as standalone cover
-   pages, prose overviews, running headers, shading, or extended footnotes)
-   under the label of venue convention—omit them by default or present them
-   explicitly as optional additions for the author.
+   conventions, or label cross-venue benchmarks as Track A prose-only. Keep
+   observed venue requirements distinct from optional editorial additions (such
+   as cover pages, `Contents` lists, running headers, or extra formatting):
+   record what the guide and exemplars actually require, and present optional
+   additions transparently rather than labeling them as venue rules.
 3. **Retrieve an official guide online only with author authorization**: check
    local files first; when asked to look up a journal's official guide online,
    save a dated local snapshot with its exact source URL and mark unverified

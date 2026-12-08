@@ -584,7 +584,7 @@ _SUBPANEL_OPT = r"(?:[a-z]|\([a-z](?:[–\-][a-z])?\))?"
 _SUPP_NUM_LIST = rf"\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*\d+{_SUBPANEL_OPT})*"
 _SUPP_S_OPT_LIST = rf"S?\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*S?\d+{_SUBPANEL_OPT})*"
 _SUPP_S_REQ_LIST = rf"S\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*S?\d+{_SUBPANEL_OPT})*"
-_ZH_BARE_NUM_GUARD = r"(?!\s*(?:[\d年月日个组例次种项倍层条行列位份件张%℃]|(?:mm|cm|µm|μm|nm|wt|vol|area)\b))"
+_ZH_BARE_NUM_GUARD = r"(?!\s*(?:[\d.年月日个组例次种项倍层条行列位份件张类块篇段处套名%℃]|(?:mm|cm|km|m|mg|kg|g|µm|μm|nm|ppm|ppb|wt|vol|area)\b))"
 _ZH_FIG_CONT = rf"(?:[–\-至]\s*[Ss]?\d+(?:[a-z](?![A-Za-z]))?|[、,]\s*[Ss]?\d+(?:[a-z](?![A-Za-z]))?|[与和及]\s*(?:[Ss]\d+(?:[a-z](?![A-Za-z]))?|\d+(?:[a-z](?![A-Za-z]))?{_ZH_BARE_NUM_GUARD}))"
 _ZH_TAB_CONT = rf"(?:[–\-至]\s*[Ss]?\d+|[、,]\s*[Ss]?\d+|[与和及]\s*(?:[Ss]\d+|\d+{_ZH_BARE_NUM_GUARD}))"
 
