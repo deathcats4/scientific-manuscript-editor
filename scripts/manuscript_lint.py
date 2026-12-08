@@ -94,6 +94,7 @@ iter_paths = _carriers.iter_paths
 read_text = _carriers.read_text
 parse_unit_groups = _text_utils.parse_unit_groups
 check_supplement_files = _checks.check_supplement_files
+check_highlights_file = _checks.check_highlights_file
 build_ref_baseline = _style_audit.build_ref_baseline
 _load_cached_ref_baseline = _style_audit._load_cached_ref_baseline
 write_baseline_cache = _style_audit.write_baseline_cache
@@ -283,6 +284,37 @@ def main(argv: list[str] | None = None) -> int:
         metavar="PATH",
         help="supplementary/appendix file or directory (.md/.docx/.tex/.pdf/.xlsx) for cross-file coverage & hygiene checks, repeatable",
     )
+    parser.add_argument(
+        "--highlights",
+        default=None,
+        metavar="PATH",
+        help="optional Highlights file (.md/.txt/.docx) to verify bullet count and max characters per bullet",
+    )
+    parser.add_argument(
+        "--max-highlight-chars",
+        type=int,
+        default=None,
+        help="maximum characters per Highlight bullet including spaces (default: 85)",
+    )
+    parser.add_argument("--min-highlights", type=int, default=None, help="minimum Highlight bullets (default: 3)")
+    parser.add_argument("--max-highlights", type=int, default=None, help="maximum Highlight bullets (default: 5)")
+    parser.add_argument(
+        "--require-section",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="required section or declaration (e.g. 'Data availability', 'CRediT'), repeatable",
+    )
+    parser.add_argument(
+        "--double-blind",
+        action="store_true",
+        help="scan manuscript and --supplement files for identity leaks under double-blind review",
+    )
+    parser.add_argument(
+        "--tex-strict-cite-tilde",
+        action="store_true",
+        help="warn when a LaTeX \\cite command lacks a preceding non-breaking space '~'",
+    )
     parser.add_argument("--json", action="store_true", help="write findings and metrics as JSON")
     args = parser.parse_args(args_list)
 
@@ -304,6 +336,25 @@ def main(argv: list[str] | None = None) -> int:
     if missing_supps:
         print(f"lint error: supplement path not found: {', '.join(missing_supps)}", file=sys.stderr)
         return 1
+
+    highlights_path: Path | None = None
+    raw_hl = args.highlights or cfg.get("highlights")
+    if isinstance(raw_hl, str) and raw_hl.strip():
+        hp = Path(raw_hl)
+        if not args.highlights and not hp.is_absolute() and args.config:
+            hp = Path(args.config).resolve().parent / hp
+        if not hp.is_file():
+            print(f"lint error: highlights path not found: {hp}", file=sys.stderr)
+            return 1
+        highlights_path = hp
+    max_highlight_chars = (
+        args.max_highlight_chars if args.max_highlight_chars is not None else int(cfg.get("max_highlight_chars", 85))
+    )
+    min_highlights = args.min_highlights if args.min_highlights is not None else int(cfg.get("min_highlights", 3))
+    max_highlights = args.max_highlights if args.max_highlights is not None else int(cfg.get("max_highlights", 5))
+    required_sections = list(cfg.get("required_sections", [])) + list(args.require_section)
+    double_blind = args.double_blind or bool(cfg.get("double_blind", False))
+    tex_strict_cite_tilde = args.tex_strict_cite_tilde or bool(cfg.get("tex_strict_cite_tilde", False))
     count_dashes = args.count_dashes or bool(cfg.get("count_dashes", False))
     no_em_dash = args.no_em_dash or bool(cfg.get("no_em_dash", False))
     no_tilde = args.no_tilde or bool(cfg.get("no_tilde", False))
@@ -332,6 +383,9 @@ def main(argv: list[str] | None = None) -> int:
     supp_path_set = {p.resolve() for p in supp_paths}
     if supp_path_set:
         target_paths = [p for p in target_paths if p.resolve() not in supp_path_set]
+    if highlights_path is not None:
+        hl_resolved = highlights_path.resolve()
+        target_paths = [p for p in target_paths if p.resolve() != hl_resolved]
     ref_baseline = None
     ref_notices: list[str] = []
     if style_audit:
@@ -375,6 +429,9 @@ def main(argv: list[str] | None = None) -> int:
             ignore_terms=ignore_terms,
             ref_baseline=ref_baseline,
             has_external_supplements=bool(supp_paths),
+            required_sections=required_sections or None,
+            double_blind=double_blind,
+            tex_strict_cite_tilde=tex_strict_cite_tilde,
         )
         all_findings.extend(f_list)
         all_metrics.append(metrics)
@@ -385,8 +442,20 @@ def main(argv: list[str] | None = None) -> int:
             target_paths,
             supp_paths,
             fail_on_placeholders=fail_on_placeholders,
+            double_blind=double_blind,
         )
         all_findings.extend(supp_findings)
+
+    hl_summary: dict | None = None
+    if highlights_path is not None:
+        hl_findings, hl_summary = check_highlights_file(
+            highlights_path,
+            max_chars=max_highlight_chars,
+            min_items=min_highlights,
+            max_items=max_highlights,
+            fail_on_placeholders=fail_on_placeholders,
+        )
+        all_findings.extend(hl_findings)
 
     if args.json:
         print(
@@ -396,6 +465,7 @@ def main(argv: list[str] | None = None) -> int:
                     "findings": [asdict(item) for item in all_findings],
                     **({"ref_baseline": ref_baseline} if ref_baseline is not None else {}),
                     **({"supplement_summary": supp_summary} if supp_summary is not None else {}),
+                    **({"highlights_summary": hl_summary} if hl_summary is not None else {}),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -428,6 +498,12 @@ def main(argv: list[str] | None = None) -> int:
                 f"SUPPLEMENT CHECK ({len(supp_summary['supplement_files'])} file(s)): "
                 f"cited={supp_summary['cited_count']}, defined={supp_summary['defined_count']}, "
                 f"errors={supp_summary['errors']}, warnings={supp_summary['warnings']}"
+            )
+        if hl_summary is not None:
+            print(
+                f"HIGHLIGHTS CHECK ({hl_summary['path']}): "
+                f"bullets={hl_summary['bullets']}, max_len={hl_summary['max_len']}/{hl_summary['limit']}c, "
+                f"errors={hl_summary['errors']}, warnings={hl_summary['warnings']}"
             )
 
     has_error = any(f.severity == "error" for f in all_findings)

@@ -95,8 +95,13 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         hl_parts = []
         if m_hl:
             hl_parts.append(f"{m_hl.group(1)} bullets")
+            m_rng = re.match(r"(\d+)\s*[-–to]+\s*(\d+)", m_hl.group(1), re.IGNORECASE)
+            if m_rng:
+                rules["highlights_min_bullets"] = int(m_rng.group(1))
+                rules["highlights_max_bullets"] = int(m_rng.group(2))
         if m_hl_ch:
             hl_parts.append(f"<= {m_hl_ch.group(1)} chars/bullet")
+            rules["highlights_max_chars"] = int(m_hl_ch.group(1))
         rules["highlights"] = ", ".join(hl_parts)
         notes.append(f"Highlights: {rules['highlights']}")
 
@@ -521,6 +526,20 @@ def extract_format_snapshot(
         suggested_config["count_dashes"] = True
     if guide and guide.get("abstract_word_limit"):
         suggested_config["max_abstract_words"] = guide["abstract_word_limit"]
+    if guide and guide.get("highlights_max_chars"):
+        suggested_config["max_highlight_chars"] = guide["highlights_max_chars"]
+    if guide and guide.get("highlights_min_bullets") and guide.get("highlights_max_bullets"):
+        suggested_config["min_highlights"] = guide["highlights_min_bullets"]
+        suggested_config["max_highlights"] = guide["highlights_max_bullets"]
+    if guide and guide.get("blinding") == "double-blind":
+        suggested_config["double_blind"] = True
+    if guide and guide.get("required_declarations"):
+        req_secs = [
+            d for d in guide["required_declarations"]
+            if d != "TOC Graphic / Graphical Abstract"
+        ]
+        if req_secs:
+            suggested_config["required_sections"] = req_secs
 
     return {
         "guide": guide,

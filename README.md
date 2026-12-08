@@ -210,9 +210,10 @@ python scripts/manuscript_lint.py manuscript.docx
 python scripts/manuscript_lint.py manuscript.docx --supplement Supplementary_Information.docx --supplement Raw_Data.xlsx
 python scripts/manuscript_lint.py manuscript.tex
 
-# 2) 叠加期刊与作者风格开关，或读取单篇论文的项目配置文件
+# 2) 叠加期刊与作者风格开关，或读取单篇论文的项目配置文件（含 Highlights、必备声明与双盲门禁）
 python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
-python scripts/manuscript_lint.py manuscript.md --strict-parens --no-em-dash --no-tilde --max-abstract-words 250 --forbid "TBD_TERM"
+python scripts/manuscript_lint.py manuscript.md --strict-parens --no-em-dash --no-tilde --max-abstract-words 250 --highlights Highlights.md --require-section "Data availability" --forbid "TBD_TERM"
+python scripts/manuscript_lint.py manuscript.docx --supplement SI.docx --double-blind
 
 # 3) 文风与参考基线审计（整节/全文改写建议默认随同运行；屏蔽代码块、表格、公式、引文与参考文献列表，定位破折号/括号聚集、符号链、Tier-1/2 风格词、套话支架、跨段 N-gram 重复及相对参考稿的多维漂移）
 python scripts/manuscript_lint.py manuscript.md --count-dashes --style-audit `

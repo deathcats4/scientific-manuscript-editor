@@ -19,10 +19,13 @@ from .checks import (
     check_decorative_bold,
     check_displays,
     check_docx_metadata,
+    check_double_blind,
+    check_latex_hygiene,
     check_micro_and_spelling,
     check_numbers_units_and_ranges,
     check_parentheses,
     check_punctuation_and_typos,
+    check_required_sections,
     check_sections_and_headings,
     check_table_footnotes,
     check_tables,
@@ -810,6 +813,9 @@ def scan_file(
     ignore_terms: list[str] | None = None,
     ref_baseline: dict[str, object] | None = None,
     has_external_supplements: bool = False,
+    required_sections: list[str] | None = None,
+    double_blind: bool = False,
+    tex_strict_cite_tilde: bool = False,
 ) -> tuple[list[Finding], dict]:
     suffix = path.suffix.lower()
     is_docx = suffix in WORD_EXTENSIONS
@@ -931,6 +937,12 @@ def scan_file(
         check_table_footnotes(path, cm_lines, findings)
     if is_docx:
         check_docx_metadata(path, findings)
+    if is_tex:
+        check_latex_hygiene(path, text, cm_lines, findings, strict_cite_tilde=tex_strict_cite_tilde)
+    if required_sections:
+        check_required_sections(path, cm_lines, required_sections, findings)
+    if double_blind:
+        check_double_blind(path, text, cm_lines, findings)
     check_sections_and_headings(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings, is_tex=is_tex)
     check_micro_and_spelling(path, code_math_masked, cjk_doc, findings)
     check_numbers_units_and_ranges(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings)

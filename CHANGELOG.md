@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-08 — Add --highlights bullet/char validation, --require-section back-matter declaration checks (auto-populated from profile --guide), --double-blind identity-leak scanning across main and --supplement files (including DOCX metadata), and automatic .tex label/ref/quote checks
 - 2026-12-08 — Expand default manuscript_lint.py hygiene checks with section order/cross-refs, heading/keywords punctuation, table footnote pairing, equation order/orphans, numeric ref gaps/order, Abstract citations, Latin abbrev typos, range overlaps, unit-spacing/minus mixes, acronym lifecycle checks, unbalanced parens, duplicate words, and CJK ASCII punctuation mixes
 - 2026-12-08 — Detect uncited figure subpanels (display-panel-uncited), main-text Table order/caption mismatches, Eq. (N) vs Eq. N mixes, and default python-docx metadata in manuscript_lint.py, plus export-verification guidance in references/supplementary.md
 - 2026-12-08 — Add references/supplementary.md for supplementary materials and appendices, extract supplementary/appendix venue conventions into VENUE-PROFILE.md, and check supplementary display order, prefix mixes, and --supplement cross-file coverage (including .xlsx) in manuscript_lint.py

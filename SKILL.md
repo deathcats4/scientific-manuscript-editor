@@ -339,7 +339,9 @@ chat-only advice or pasted snippets where no local file changed):
   separate supplementary `.docx`/`.md`/`.tex`/`.pdf`/`.xlsx` files),
   acronym-order slips, mixed
   punctuation/micro symbols, abstract length limits (English words or Chinese
-  chars), report-style bolding warnings, and unresolved placeholders. Keep
+  chars), optional submission gates (`--highlights <file>`, `--require-section`,
+  `--double-blind`, and `.tex` label/ref/quote checks), report-style bolding
+  warnings, and unresolved placeholders. Keep
   `.manuscript_lint.json` limited to fast mechanical rules and optional cached
   `ref_baseline` JSON so single edits never re-parse raw PDFs.
 - **Section-scale style audit & fidelity gate:** include `--style-audit` by

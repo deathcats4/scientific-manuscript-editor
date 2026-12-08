@@ -1821,6 +1821,93 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
         # Chinese footnote 。^{b} must NOT false-fire table-note-missing
         self.assertNotIn("table-note-missing", zh_kinds)
 
+    def test_batch2_highlights_required_sections_double_blind_and_latex(self):
+        # 1. Highlights bullet count & char limit + required sections
+        main_p = self.write_doc(
+            "main_sub.md",
+            "## Abstract\nShort abstract.\n\n"
+            "**Keywords:** Porosity; Uranium\n\n"
+            "## 1. Introduction\nSandstone porosity governs fluid flow.\n\n"
+            "## Acknowledgements\nThis work was supported by Grant 12345.\n",
+        )
+        hl_bad = self.write_doc(
+            "Highlights.md",
+            "# Highlights\n\n"
+            "- Concise bullet within the eighty-five character limit for Elsevier journals.\n"
+            "- This second highlight bullet intentionally exceeds the strict eighty-five character submission ceiling.\n",
+        )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ml.main([
+                str(main_p),
+                "--highlights", str(hl_bad),
+                "--require-section", "Funding",
+                "--require-section", "Data availability",
+                "--json",
+            ])
+        self.assertEqual(rc, 1)
+        payload = json.loads(buf.getvalue())
+        f_list = payload["findings"]
+        self.assertEqual(payload["highlights_summary"]["bullets"], 2)
+        self.assertTrue(any(f["kind"] == "highlight-count" for f in f_list))
+        self.assertTrue(any(f["kind"] == "highlight-length" for f in f_list))
+        # Funding is satisfied inside Acknowledgements ('supported by'), Data availability is missing
+        self.assertFalse(any(f["kind"] == "missing-section" and "Funding" in f["detail"] for f in f_list))
+        self.assertTrue(any(f["kind"] == "missing-section" and "Data availability" in f["detail"] for f in f_list))
+
+        # 2. Double-blind across main manuscript + supplement .docx core.xml
+        blind_main = self.write_doc(
+            "blind.md",
+            "## 1. Introduction\n"
+            "In our previous work we used code at https://github.com/alice/repo (alice@uni.edu).\n\n"
+            "## Acknowledgements\nSupported by NSFC Grant No. 42000001.\n",
+        )
+        blind_si = self.root / "SI_blind.docx"
+        with zipfile.ZipFile(blind_si, "w") as zf:
+            zf.writestr(
+                "word/document.xml",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                '<w:body><w:p><w:r><w:t>Supplementary material.</w:t></w:r></w:p></w:body></w:document>',
+            )
+            zf.writestr(
+                "docProps/core.xml",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+                'xmlns:dc="http://purl.org/dc/elements/1.1/">'
+                '<dc:creator>Alice Zhang</dc:creator></cp:coreProperties>',
+            )
+        buf_b = io.StringIO()
+        with contextlib.redirect_stdout(buf_b):
+            rc_b = ml.main([str(blind_main), "--supplement", str(blind_si), "--double-blind", "--json"])
+        self.assertEqual(rc_b, 1)
+        b_findings = json.loads(buf_b.getvalue())["findings"]
+        self.assertTrue(any(f["kind"] == "blind-leak" and "email" in f["detail"] for f in b_findings))
+        self.assertTrue(any(f["kind"] == "blind-leak" and "repository" in f["detail"] for f in b_findings))
+        self.assertTrue(any(f["kind"] == "blind-leak" and "NSFC" in f["detail"] for f in b_findings))
+        self.assertTrue(any(f["kind"] == "blind-leak" and "Alice Zhang" in f["detail"] for f in b_findings))
+
+        # 3. LaTeX mechanical hygiene (\label/\ref, spaces, duplicate, straight quotes, ~\cite)
+        bad_tex = self.write_doc(
+            "bad_tex.tex",
+            r"""\documentclass{article}
+\begin{document}
+We test "straight quotes" and M\"uller in Section 1 \cite{a2020}.
+See Fig.~\ref{fig:ok} and Fig.~\ref{fig:missing}.
+\begin{figure}\caption{First}\label{fig:ok}\label{fig:ok}\end{figure}
+\begin{figure}\caption{Second}\label{fig:unused}\end{figure}
+\begin{figure}\caption{Third}\label{fig:bad space}\end{figure}
+\begin{thebibliography}{9}
+\bibitem{a2020} Author, 2020.
+\end{thebibliography}
+\end{document}
+""",
+        )
+        tex_f, _ = ml.scan_file(bad_tex, [], tex_strict_cite_tilde=True)
+        tex_kinds = {f.kind for f in tex_f}
+        for exp in ("tex-label-space", "tex-label-dup", "tex-ref-missing", "tex-label-unused", "tex-straight-quote", "tex-cite-tilde"):
+            self.assertIn(exp, tex_kinds, f"missing {exp}; got {sorted(tex_kinds)}")
+
 
 if __name__ == "__main__":
     unittest.main()

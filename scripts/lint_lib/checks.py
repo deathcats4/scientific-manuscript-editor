@@ -892,6 +892,7 @@ def check_supplement_files(
     supp_paths: list[Path],
     *,
     fail_on_placeholders: bool = False,
+    double_blind: bool = False,
 ) -> tuple[list[Finding], dict]:
     """Cross-check supplementary/appendix citations in main_paths against definitions in supp_paths."""
     findings: list[Finding] = []
@@ -948,6 +949,8 @@ def check_supplement_files(
             check_tables(spath, cm_lines, findings)
         if spath.suffix.lower() == ".docx":
             check_docx_metadata(spath, findings)
+        if double_blind:
+            check_double_blind(spath, text, cm_lines, findings)
         for key, def_ln in extract_supplementary_defs(cm_lines, start_idx=0).items():
             all_defs.setdefault(key, (spath, def_ln))
 
@@ -1721,6 +1724,287 @@ def check_punctuation_and_typos(
                     m_cp.start(1) + 1, "warn",
                 )
     _flush_para()
+
+
+def check_highlights_file(
+    path: Path,
+    *,
+    max_chars: int = 85,
+    min_items: int = 3,
+    max_items: int = 5,
+    fail_on_placeholders: bool = False,
+) -> tuple[list[Finding], dict]:
+    """Validate Highlights bullet count, per-bullet character limit (including spaces), and hygiene."""
+    findings: list[Finding] = []
+    text, err, _ = _read_carrier(path)
+    if err and not text:
+        add_line_finding(findings, path, 1, "read-error", err, 1, "error")
+        return findings, {"path": str(path), "bullets": 0, "max_len": 0, "limit": max_chars, "errors": 1, "warnings": 0}
+    if err:
+        add_line_finding(findings, path, 1, "encoding", err, 1, "error")
+
+    raw_lines = text.splitlines()
+    bullet_prefix_re = re.compile(r"^(?:[-*•·]\s+|\d+[.)]\s+)")
+    title_skip_re = re.compile(r"^(?:#{1,6}\s+|highlights?\s*[:：]?$|研究亮点\s*[:：]?$|---+$|<!--)", re.IGNORECASE)
+
+    explicit_bullets: list[tuple[int, str]] = []
+    fallback_lines: list[tuple[int, str]] = []
+    for ln_idx, raw_line in enumerate(raw_lines, start=1):
+        s = raw_line.strip()
+        if not s:
+            continue
+        m_path = LOCAL_PATH.search(raw_line)
+        if m_path:
+            add_line_finding(
+                findings, path, ln_idx, "local-path",
+                f"local filesystem path in Highlights: {m_path.group(0)}", m_path.start() + 1, "error",
+            )
+        for pat in PLACEHOLDER_PATTERNS:
+            m_ph = pat.search(raw_line)
+            if m_ph:
+                add_line_finding(
+                    findings, path, ln_idx, "placeholder",
+                    f"unresolved placeholder in Highlights: {m_ph.group(0)}",
+                    m_ph.start() + 1, "error" if fail_on_placeholders else "warn",
+                )
+        if title_skip_re.match(s):
+            continue
+        if bullet_prefix_re.match(s):
+            body = bullet_prefix_re.sub("", s).strip()
+            explicit_bullets.append((ln_idx, body))
+        else:
+            fallback_lines.append((ln_idx, s))
+
+    bullets = explicit_bullets if explicit_bullets else fallback_lines
+    lengths: list[int] = []
+    for idx, (ln_idx, b_raw) in enumerate(bullets, start=1):
+        plain = re.sub(r"\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`", lambda m: m.group(1) or m.group(2) or m.group(3), b_raw)
+        plain = re.sub(r"\s+", " ", plain).strip()
+        blen = len(plain)
+        lengths.append(blen)
+        if max_chars > 0 and blen > max_chars:
+            add_line_finding(
+                findings, path, ln_idx, "highlight-length",
+                f"highlight bullet {idx} has {blen} chars (limit: {max_chars}): {plain[:60]}...",
+                1, "error",
+            )
+
+    b_count = len(bullets)
+    if b_count < min_items or b_count > max_items:
+        add_line_finding(
+            findings, path, 1, "highlight-count",
+            f"Highlights file has {b_count} bullet(s) (expected {min_items}–{max_items})",
+            1, "error",
+        )
+
+    summary = {
+        "path": str(path),
+        "bullets": b_count,
+        "max_len": max(lengths) if lengths else 0,
+        "limit": max_chars,
+        "errors": sum(1 for f in findings if f.severity == "error"),
+        "warnings": sum(1 for f in findings if f.severity == "warn"),
+    }
+    return findings, summary
+
+
+_REQUIRED_SECTION_PATTERNS: dict[str, str] = {
+    "credit": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:credit\b|author\s+contributions?|作者贡献)",
+    "competing interest": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:declaration\s+of\s+competing\s+interests?|competing\s+interests?|conflicts?\s+of\s+interest|利益冲突)",
+    "data availability": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:(?:code\s+and\s+)?data\s+availability|数据可用性?)",
+    "acknowledgements": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:acknowledg(?:e)?ments?|致谢)",
+    "acknowledgments": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:acknowledg(?:e)?ments?|致谢)",
+    "funding": r"(?:(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:funding\b|基金资助|资助项目)|supported\s+by\b|funded\s+by\b|grant\s+(?:no\.?|number)|国家自然科学基金)",
+    "ethics statement": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:ethics\s+(?:statement|approval|declaration)|ethical\s+approval|伦理审批|伦理声明)",
+    "generative ai declaration": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\section\*?\{)?(?:(?:declaration\s+of\s+)?generative\s+ai|ai[- ]assisted\s+technologies|生成式\s*ai|人工智能辅助)",
+    "keywords": r"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\keywords\{)?(?:keywords?|关键词)\s*[:：]?",
+    "abstract": r"(?:^|\n)\s*(?:#{1,6}\s+|\\begin\{)?(?:abstract|摘要)\b",
+}
+
+
+def check_required_sections(
+    path: Path, lines: list[str], required_sections: list[str], findings: list[Finding]
+) -> None:
+    """Verify configured required sections/declarations are present in the manuscript."""
+    if not required_sections:
+        return
+    joined = "\n".join(lines)
+    for req in required_sections:
+        label = req.strip()
+        if not label:
+            continue
+        pat = _REQUIRED_SECTION_PATTERNS.get(label.lower())
+        if pat:
+            found = bool(re.search(pat, joined, re.IGNORECASE))
+        else:
+            esc = re.escape(label)
+            found = bool(
+                re.search(rf"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\(?:sub)*section\*?\{{)?{esc}\b", joined, re.IGNORECASE)
+            )
+        if not found:
+            add_line_finding(
+                findings, path, 1, "missing-section",
+                f"required section/declaration '{label}' not found", 1, "error",
+            )
+
+
+def check_double_blind(
+    path: Path, raw_text: str, lines: list[str], findings: list[Finding]
+) -> None:
+    """Scan manuscript or supplement for identity leaks under double-blind review."""
+    email_re = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+    id_heading_re = re.compile(
+        r"^(?:#{1,6}\s+|\*{2}|\\(?:sub)*section\*?\{)?"
+        r"(?:acknowledg(?:e)?ments?|credit\b|author\s+contributions?|funding\b|correspond(?:ing|ence)\s+author|"
+        r"致谢|作者贡献|作者简介|通讯作者|基金资助)\b",
+        re.IGNORECASE,
+    )
+    grant_re = re.compile(
+        r"\b(?:Grant\s+No\.?|NSFC|National\s+Natural\s+Science\s+Foundation|ERC\s+Grant)\b|国家自然科学基金|项目编号",
+        re.IGNORECASE,
+    )
+    repo_re = re.compile(
+        r"https?://(?:www\.)?(?:github\.com/(?!anonymous\b)[A-Za-z0-9_.-]+|gitlab\.com/[A-Za-z0-9_.-]+|orcid\.org/\d)",
+        re.IGNORECASE,
+    )
+    self_cite_re = re.compile(
+        r"\b(?:in\s+our\s+(?:previous|earlier)\s+(?:study|work|paper|research)|we\s+previously\s+(?:showed|reported|proposed|demonstrated))\b",
+        re.IGNORECASE,
+    )
+
+    for ln_idx, line in enumerate(raw_text.splitlines(), start=1):
+        s = line.strip()
+        if not s:
+            continue
+        m_em = email_re.search(s)
+        if m_em:
+            add_line_finding(
+                findings, path, ln_idx, "blind-leak",
+                f"email address exposed in double-blind file: {m_em.group(0)}", m_em.start() + 1, "error",
+            )
+        if id_heading_re.match(s):
+            add_line_finding(
+                findings, path, ln_idx, "blind-leak",
+                f"identifying section/line present in double-blind file: {s[:60]}", 1, "error",
+            )
+        m_gr = grant_re.search(s)
+        if m_gr:
+            add_line_finding(
+                findings, path, ln_idx, "blind-leak",
+                f"funding/grant identifier exposed in double-blind file: {m_gr.group(0)}", m_gr.start() + 1, "error",
+            )
+        m_rp = repo_re.search(s)
+        if m_rp:
+            add_line_finding(
+                findings, path, ln_idx, "blind-leak",
+                f"potentially identifying repository/ORCID URL in double-blind file: {m_rp.group(0)}",
+                m_rp.start() + 1, "error",
+            )
+        m_sc = self_cite_re.search(s)
+        if m_sc:
+            add_line_finding(
+                findings, path, ln_idx, "blind-leak",
+                f"self-identifying phrasing in double-blind file: {m_sc.group(0)!r}",
+                m_sc.start() + 1, "warn",
+            )
+
+    if path.suffix.lower() == ".docx" and path.is_file():
+        try:
+            with zipfile.ZipFile(path, "r") as zf:
+                if "docProps/core.xml" in zf.namelist():
+                    root = ET.fromstring(zf.read("docProps/core.xml"))
+                    for elem in root:
+                        tag = elem.tag.split("}")[-1].lower()
+                        val = (elem.text or "").strip()
+                        if tag in {"creator", "lastmodifiedby"} and val:
+                            add_line_finding(
+                                findings, path, 1, "blind-leak",
+                                f"DOCX metadata '{tag}' exposes identity ({val!r}) in double-blind file",
+                                1, "error",
+                            )
+        except (OSError, zipfile.BadZipFile, ET.ParseError):
+            pass
+
+
+def check_latex_hygiene(
+    path: Path,
+    raw_text: str,
+    cm_lines: list[str],
+    findings: list[Finding],
+    *,
+    strict_cite_tilde: bool = False,
+) -> None:
+    """Check LaTeX-specific mechanical hygiene: \\label/\\ref pairing, label spaces, straight quotes, ~\\cite."""
+    raw_no_comments = re.sub(r"(?m)(?<!\\)%[^\n]*", "", raw_text)
+    has_subfiles = bool(re.search(r"\\(?:input|include)\s*\{", raw_no_comments))
+
+    labels: dict[str, int] = {}
+    label_re = re.compile(r"\\label\{([^}]+)\}")
+    ref_re = re.compile(r"\\(?:eq|auto|page|[Cc])?ref\*?\{([^}]+)\}")
+    raw_nc_lines = raw_no_comments.splitlines()
+    for ln_idx, line in enumerate(raw_nc_lines, start=1):
+        for m in label_re.finditer(line):
+            key = m.group(1)
+            if re.search(r"\s", key):
+                add_line_finding(
+                    findings, path, ln_idx, "tex-label-space",
+                    f"LaTeX \\label{{{key}}} contains whitespace", m.start() + 1, "error",
+                )
+            k_clean = key.strip()
+            if k_clean in labels:
+                add_line_finding(
+                    findings, path, ln_idx, "tex-label-dup",
+                    f"duplicate LaTeX \\label{{{k_clean}}} (first defined on line {labels[k_clean]})",
+                    m.start() + 1, "error",
+                )
+            elif k_clean:
+                labels[k_clean] = ln_idx
+
+    referenced: dict[str, int] = {}
+    for ln_idx, line in enumerate(raw_nc_lines, start=1):
+        for m in ref_re.finditer(line):
+            for raw_k in m.group(1).split(","):
+                k = raw_k.strip()
+                if k:
+                    referenced.setdefault(k, ln_idx)
+
+    if labels:
+        for k, ln in referenced.items():
+            if k not in labels:
+                add_line_finding(
+                    findings, path, ln, "tex-ref-missing",
+                    f"LaTeX \\ref{{{k}}} has no matching \\label{{{k}}}",
+                    1, "warn" if has_subfiles else "error",
+                )
+        for k, ln in labels.items():
+            if k not in referenced and re.match(r"^(?:fig|tab|eq|alg|thm|lem|prop)[:_-]", k, re.IGNORECASE):
+                add_line_finding(
+                    findings, path, ln, "tex-label-unused",
+                    f"LaTeX \\label{{{k}}} is never referenced via \\ref/\\eqref",
+                    1, "warn",
+                )
+
+    cite_notilde_re = re.compile(r"[A-Za-z0-9)][ \t]*\\cite(?:p|alp|author|year)?\*?(?:\[[^\]]*\])*\{")
+    for ln_idx, cm_line in enumerate(cm_lines, start=1):
+        s = cm_line.strip()
+        if not s:
+            continue
+        no_umlaut = re.sub(r'\\"(?:\{[A-Za-z]\}|[A-Za-z])', "", cm_line)
+        m_q = re.search(r'"', no_umlaut)
+        if m_q:
+            add_line_finding(
+                findings, path, ln_idx, "tex-straight-quote",
+                "straight ASCII double quote '\"' in LaTeX prose (use ``...'' instead)",
+                m_q.start() + 1, "warn",
+            )
+        if strict_cite_tilde and ln_idx - 1 < len(raw_nc_lines):
+            m_ct = cite_notilde_re.search(raw_nc_lines[ln_idx - 1])
+            if m_ct:
+                add_line_finding(
+                    findings, path, ln_idx, "tex-cite-tilde",
+                    "missing non-breaking space '~' before \\cite command",
+                    m_ct.start() + 1, "warn",
+                )
 
 
 def check_micro_and_spelling(path: Path, text: str, cjk_doc: bool, findings: list[Finding]) -> None:
