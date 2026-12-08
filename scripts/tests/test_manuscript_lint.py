@@ -1613,6 +1613,23 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
         self.assertTrue(any(f.kind == "display-order" and "Appendix C" in f.detail for f in zh_findings))
         self.assertTrue(any(f.kind == "display-style-mix" and "附表" in f.detail for f in zh_findings))
 
+        # 5. Chinese compound supplementary refs (附表 S1 与 S2 / 附图 S1 和 S2 / 附表 S1 至 S3)
+        # should expand without false display-order errors, while guarding bare-digit quantities (和 3 个样品)
+        zh_compound = (
+            "## 1. 结果\n"
+            "主量与微量数据见附表 S1 与 S2，连通性统计见附表 S3，补充剖面见附图 S1 和 S2 以及附图 S3。\n"
+            "进一步验证见附表 S4、S5 及 S6，汇总见附表 S7 至 S9。\n"
+        )
+        zh_c_findings = self._scan(zh_compound)
+        self.assertFalse(any(f.kind == "display-order" for f in zh_c_findings))
+
+        zh_guard = (
+            "## 1. 结果\n"
+            "全岩数据见附表 1 和 3 个样品的显微观察，结果与 2024 年报道一致，其余数据见附表 2。\n"
+        )
+        zh_g_findings = self._scan(zh_guard)
+        self.assertFalse(any(f.kind == "display-order" for f in zh_g_findings))
+
     def test_cross_file_supplement_and_xlsx_hygiene(self):
         main_p = self.write_doc(
             "main.md",

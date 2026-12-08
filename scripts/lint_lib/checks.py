@@ -584,6 +584,9 @@ _SUBPANEL_OPT = r"(?:[a-z]|\([a-z](?:[–\-][a-z])?\))?"
 _SUPP_NUM_LIST = rf"\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*\d+{_SUBPANEL_OPT})*"
 _SUPP_S_OPT_LIST = rf"S?\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*S?\d+{_SUBPANEL_OPT})*"
 _SUPP_S_REQ_LIST = rf"S\d+{_SUBPANEL_OPT}(?:\s*(?:[–\-]|,\s*|\band\s+)\s*S?\d+{_SUBPANEL_OPT})*"
+_ZH_BARE_NUM_GUARD = r"(?!\s*(?:[\d年月日个组例次种项倍层条行列位份件张%℃]|(?:mm|cm|µm|μm|nm|wt|vol|area)\b))"
+_ZH_FIG_CONT = rf"(?:[–\-至]\s*[Ss]?\d+(?:[a-z](?![A-Za-z]))?|[、,]\s*[Ss]?\d+(?:[a-z](?![A-Za-z]))?|[与和及]\s*(?:[Ss]\d+(?:[a-z](?![A-Za-z]))?|\d+(?:[a-z](?![A-Za-z]))?{_ZH_BARE_NUM_GUARD}))"
+_ZH_TAB_CONT = rf"(?:[–\-至]\s*[Ss]?\d+|[、,]\s*[Ss]?\d+|[与和及]\s*(?:[Ss]\d+|\d+{_ZH_BARE_NUM_GUARD}))"
 
 _SUPP_BODY_REF_RE = re.compile(
     rf"(?P<ed_fig>\bExtended\s+Data\s+(?:Figs?\.?|Figures?)\s*)(?P<ed_fig_id>{_SUPP_NUM_LIST})"
@@ -603,8 +606,8 @@ _SUPP_BODY_REF_RE = re.compile(
     r"|(?P<app_fig_pre>\b(?:Figs?\.?|Figures?)\s+)(?P<app_fig_id>[A-RT-Z]\.?\d+)\b"
     r"|(?P<app_tab_pre>\bTables?\s+)(?P<app_tab_id>[A-RT-Z]\.?\d+)\b"
     r"|(?P<app_en_pre>\bAppendix\s+)(?P<app_en_id>[A-Z](?![A-Za-z0-9])|\d+(?![A-Za-z]))"
-    r"|(?P<zh_fig_pre>附图\s*)(?P<zh_fig_id>[Ss]?\d+[a-z]?(?:\s*(?:[–\-]|[、,]\s*)\s*[Ss]?\d+[a-z]?)*)"
-    r"|(?P<zh_tab_pre>附表\s*)(?P<zh_tab_id>[Ss]?\d+(?:\s*(?:[–\-]|[、,]\s*)\s*[Ss]?\d+)*)"
+    rf"|(?P<zh_fig_pre>附图\s*)(?P<zh_fig_id>[Ss]?\d+(?:[a-z](?![A-Za-z]))?(?:\s*{_ZH_FIG_CONT})*)"
+    rf"|(?P<zh_tab_pre>附表\s*)(?P<zh_tab_id>[Ss]?\d+(?:\s*{_ZH_TAB_CONT})*)"
     r"|(?P<zh_app_pre>附录\s*)(?P<zh_app_id>[A-Z](?![A-Za-z0-9])|\d+)"
 )
 
@@ -640,14 +643,14 @@ _SUPP_DEF_ITEM_RE = re.compile(
 
 
 def _expand_numeric_supp_ids(raw: str) -> list[int]:
-    """Expand 'S1–S3', 'S1a and S2b', or '1, 2' into integer item numbers."""
+    """Expand 'S1–S3', 'S1a and S2b', 'S1 与 S2', or '1, 2' into integer item numbers."""
     nums: list[int] = []
     sub_opt = r"(?:[a-z]|\([a-z](?:[–\-][a-z])?\))?"
-    for part in re.split(r"\s*(?:,|、|\band\b)\s*", raw.strip()):
+    for part in re.split(r"\s*(?:,|、|\band\b|[与和及])\s*", raw.strip()):
         tok = part.strip()
         if not tok:
             continue
-        m_rng = re.fullmatch(rf"[Ss]?(\d+){sub_opt}\s*[–\-]\s*[Ss]?(\d+){sub_opt}", tok)
+        m_rng = re.fullmatch(rf"[Ss]?(\d+){sub_opt}\s*(?:[–\-]|至)\s*[Ss]?(\d+){sub_opt}", tok)
         if m_rng:
             lo, hi = int(m_rng.group(1)), int(m_rng.group(2))
             if 1 <= lo <= hi and (hi - lo) <= 30:

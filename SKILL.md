@@ -235,6 +235,17 @@ Preserve fluency and scholarly register when a pattern signal conflicts with
 them. Protect meaningful qualifiers, contrasts, parallel evidence, and reasoning
 links through their function rather than a word exemption or a banned form.
 
+Apply default restraint against unsolicited explanation across both prose and
+non-body zones (parentheticals, captions, table footnotes, and supplementary
+overviews). Before adding an explanatory clause, note, preface, or preemptive
+caveat, test whether omitting it would leave a specialist reader unable to
+decode the item, cause a substantive misreading, or violate an explicit author
+or venue requirement; if not, omit it. State methods, definitions, equations,
+and conclusions once in their proper home rather than replaying them across
+zones, and keep internal verification checks or anticipated reviewer Q&A out of
+the manuscript unless an actual error, ambiguity, or author decision requires
+them.
+
 Use [scientific-review-axes.md](references/scientific-review-axes.md) for
 mechanism or causality, Abstract/Conclusion changes, cross-section or submission
 work, deletion with scientific dependencies, or an explicit two-axis request.

@@ -37,7 +37,7 @@ voice into one monolithic file:
 | `VENUE-PROFILE.md` | **Target venue** (reuse across papers for the same journal; replace as one file on resubmission; compatible with `scientific-peer-reviewer` venue profiles) | Hard venue contract, venue evidence threshold, and independent per-section writing baselines (`Introduction`, `Methods`, `Results`, `Discussion`, `Abstract`) with per-paper dispersion and function-paired notes | Paper-specific facts/terms, citation authorization, and cross-paper personal voice rules |
 | `MANUSCRIPT-CONTEXT.md` | **Single manuscript** | Working/accepted science state, `draft-style-role`, canonical terminology & preferred units (including terms harvested from domain benchmarks), and optional verified source ledger | Reusable venue rules and unrelated papers' phrasing |
 | `.manuscript_lint.json` (+ optional `.manuscript_lint.baseline.json`) | **Fast machine checks** | Deterministic mechanical rules (`max_abstract_words` for EN words or ZH chars, `no_em_dash`, `ignore` whitelist, `unit_variants`, `forbid`) and optional cached `ref_baseline` JSON | Raw PDF paths that would re-parse on every edit, or a single hardcoded `ref_section` |
-| `AUTHOR-VOICE.md` (optional) | **Cross-paper author** (create only if the author confirms durable habits; keep <= ~10 rules) | Scoped personal preferences tagged by language and genre (e.g., `[EN/Research]`, `[ZH/Thesis]`), each with provenance and per-paper override/retirement | Unconfirmed AI-edit diffs, collaborator-only edits, or venue-specific formatting |
+| `AUTHOR-VOICE.md` (optional) | **Cross-paper author** (create only if the author confirms durable habits; keep <= ~10 rules) | Scoped personal preferences tagged by language and genre (e.g., `[EN/Research]`, `[ZH/Thesis]`), covering prose rhythm, explanation/footnote restraint, presentation minimalism, and non-defensive framing, each with provenance and per-paper override/retirement | Unconfirmed AI-edit diffs, collaborator-only edits, or venue-specific formatting |
 
 ## Screen a large reference library for style candidates
 
@@ -131,7 +131,13 @@ Apply this priority order when learning format rules:
    prefixes such as `Table S1` vs. `Supplementary Table 1` vs. `Extended Data`
    vs. `Appendix A` vs. `附表1`). Keep Track B format extraction
    limited to target-venue papers—do not pool peer-venue PDFs into Track B
-   conventions, or label cross-venue benchmarks as Track A prose-only.
+   conventions, or label cross-venue benchmarks as Track A prose-only. Separate
+   benchmark-observed conventions strictly from agent-added extras: default to
+   what the guide and exemplars actually contain, and never bundle extra
+   structural, explanatory, or decorative elements (such as standalone cover
+   pages, prose overviews, running headers, shading, or extended footnotes)
+   under the label of venue convention—omit them by default or present them
+   explicitly as optional additions for the author.
 3. **Retrieve an official guide online only with author authorization**: check
    local files first; when asked to look up a journal's official guide online,
    save a dated local snapshot with its exact source URL and mark unverified

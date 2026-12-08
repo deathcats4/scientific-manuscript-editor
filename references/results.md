@@ -104,7 +104,9 @@ Keep the caption descriptive rather than argumentative:
 
 Length follows informational need: the fewest sentences that define the
 display completely, often one clause or sentence per panel. A
-journal-specified limit overrides. When a caption keeps growing, remove
+journal-specified limit overrides. "Independently readable" means decoding what
+is depicted and any non-obvious notation—not replaying main-text methods,
+results, or defensive explanations. When a caption keeps growing, remove
 interpretation and procedural detail first, never the definitions the
 display needs to be read.
 
@@ -127,15 +129,20 @@ precedence.
 - **For parameter or equipment overview tables, follow the function test in
   Methods**: that reference owns the decision about redundancy, lookup value,
   and cross-condition comparison.
-- **Keep table footnotes and symbol legends concise and style-consistent**:
-  Follow the target journal's or manuscript's established table style first
+- **Keep table footnotes minimal by default and style-consistent**:
+  Follow the target journal's or author's established table style first
   (including required prefixes such as `Note:`, `Abbreviations:`, or `注：`,
   its marker scheme such as letters, asterisks, or un-marked lists, and
-  footnote patterns recorded in `VENUE-PROFILE.md`). When no
-  convention is supplied, prefer compact footnotes that avoid restating
-  Methods equations or rounding mechanics, define only symbols and
-  abbreviations actually used in the table, spell out row labels where space
-  allows, and avoid appending unestablished modifiers to standard terms.
+  footnote depth recorded in `VENUE-PROFILE.md` or `AUTHOR-VOICE.md`). When
+  neither venue nor author requires detailed notes, default to the minimum
+  necessary—including no footnote at all when headers and the main text already
+  make the table clear. Avoid using table footnotes to replay main-text
+  Methods, equations, analytical precision, rounding mechanics, or Results
+  conclusions, to redefine abbreviations already spelled out in the table, or
+  to add unrequested audit columns and preemptive explanations for
+  internal-check observations that do not represent an error; spell out row
+  labels where space allows and avoid appending unestablished modifiers to
+  standard terms.
 
 For equations and supplementary files during manuscript-wide or submission
 work, use the non-body hygiene check in [Continuity](continuity-and-consistency.md).
