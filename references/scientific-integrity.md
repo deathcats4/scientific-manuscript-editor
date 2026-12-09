@@ -82,14 +82,13 @@ claims.
 
 ## Inferential support
 
-When combining scales, identify each observation's support (sample, area,
-volume, or time interval) and the population used as the denominator. Check
-whether both comparisons use the same resolution, adjacency criterion, and
-direction. Explain any conversion or aggregation that makes them comparable.
-A low fraction of paths spanning one direction leaves connectivity in other
-directions unresolved. To infer transport from static spatial relationships,
-identify the measurement, time sequence, or model assumptions supporting
-that step. Calibrate the process verb to that evidence.
+When combining scales or modalities, identify each observation's support
+(sample, area, volume, or time interval), denominator, resolution, and
+measurement scope, and explain any conversion or aggregation that makes them
+comparable. Keep a scoped or directional metric within its tested domain, and
+identify the measurement, time sequence, or model assumption supporting any
+inference from static observations to dynamic processes. Calibrate process verbs
+to that evidence.
 
 An observation supports an interpretation only through a scientifically valid
 relationship. Make the intermediate inference explicit when an intended reader

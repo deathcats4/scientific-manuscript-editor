@@ -126,33 +126,28 @@ precedence.
 
 ## Table economy and footnotes
 
-- **For parameter or equipment overview tables, follow the function test in
-  Methods**: that reference owns the decision about redundancy, lookup value,
-  and cross-condition comparison.
+- **Keep tables purposeful**: Propose folding or trimming any table that merely
+  duplicates main-text prose without adding lookup or cross-condition comparison
+  value, but never silently delete a table.
 - **Keep table footnotes concise, purposeful, and style-consistent**:
   Follow the target journal's or author's established table style first
   (including required prefixes such as `Note:`, `Abbreviations:`, or `注：`,
   marker schemes, and footnote depth recorded in `VENUE-PROFILE.md` or
   `AUTHOR-VOICE.md`). Otherwise include only what helps a specialist read the
-  table accurately—non-obvious symbols, direction or normalization rules,
-  below-detection codes, or genuine data anomalies—while skipping footnotes when
-  column headers already suffice and avoiding verbatim replay of main-text
-  Methods or Results. Spell out row labels where space allows and avoid
-  appending unestablished modifiers to standard terms.
+  table accurately—non-obvious symbols, normalization or coding conventions, or
+  genuine data anomalies—while skipping footnotes when column headers already
+  suffice and avoiding verbatim replay of main-text Methods or Results. Spell
+  out row labels where space allows and avoid appending unestablished modifiers
+  to standard terms.
 
 For equations and supplementary files during manuscript-wide or submission
 work, use the non-body hygiene check in [Continuity](continuity-and-consistency.md).
 
 ## Guardrails
 
-- For cross-scale contrasts, give the population or denominator, spatial
-  resolution, adjacency criterion, and tested direction wherever a difference
-  affects interpretation. Describe measured spatial relationships directly.
-  Place a proposed history of movement in Discussion with its evidential basis.
 - In a conceptual model title or caption, use verbs such as “illustrates” or
-  “proposes” for inferred pathways. Attribute observations, simulated behavior,
-  and measured transport to their respective panels and methods.
-
+  “proposes” for inferred pathways, and clearly distinguish observed data,
+  modeled behavior, and inferred mechanisms across panels.
 - Give each result the weight its evidence and role require.
 - Report only evidence present in the supplied record; when a finding
   depends on figures, tables, or data not supplied, apply the entrypoint's

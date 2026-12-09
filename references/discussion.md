@@ -11,20 +11,12 @@ It should show what the findings mean, why that interpretation is justified,
 how it relates to prior knowledge, where it applies, and what changes because of
 the study.
 
-Before interpreting a contrast across scales, check what each fraction counts,
-which elements qualify as adjacent, and along which direction a path must
-extend. Keep a directional result within that direction. For an inference
-from spatial juxtaposition to movement or exchange, state the connecting
-physical condition and whether it was measured, modeled, or assumed.
-
 Results are ingredients, not a Discussion outline. Repeat a result only when it
 now performs interpretive work. Do not transcribe full tables, list long
 arrow- or slash-separated value chains across every measured variable, or invent
-ad-hoc metric classifications (such as sorting all variables into "N monotonic
-vs. M non-monotonic" lists followed by self-conscious disclaimers about
-co-dependence) merely to organize a Discussion paragraph. Keep complete numeric
-records in Results and tables, and cite only the few load-bearing numbers needed
-to support the geological, physical, biological, or engineering point.
+ad-hoc metric taxonomies merely to organize a Discussion paragraph. Keep
+complete numeric records in Results and tables, and cite only the few
+load-bearing numbers needed to support the interpretive point.
 
 ## Recover the interpretation basis first
 
@@ -170,10 +162,9 @@ before extending a local result to a field-wide claim.
 - Use citations to support reasoning rather than to create a one-result–one-citation rhythm.
 - Keep the verb, mechanism, and evidence at the same level of strength.
 - Keep Discussion wording plain, restrained, and field-standard: avoid
-  essayistic labels (`instructive tension`), unconventional metaphors
-  (`structural corridor`, `anchors ... to`), table-dumping value lists, and
-  repeated inline formula symbols (`M(A→B)`) when natural domain phrases
-  communicate the relationship more clearly.
+  hyperbolic framing, unconventional metaphors, table-dumping value lists, and
+  repeated inline formula symbols when natural domain phrases communicate the
+  relationship more clearly.
 - Introduce a debate, limitation, or future-work paragraph when it changes the
   interpretation or defines a real next test.
 - Keep a possible explanation at its stated level; place a necessary proof claim

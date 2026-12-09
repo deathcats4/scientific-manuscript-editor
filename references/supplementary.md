@@ -66,23 +66,21 @@ consistently. Never mix competing prefixes (such as `Fig. S1` alongside
   is depicted, define every panel, symbol, scale bar, `n` with unit, and
   statistical convention without narrating Results or asserting conclusions.
 - Include one brief anchoring phrase linking the display to its main-text
-  counterpart or purpose (e.g., additional specimens from the same core, or
-  parameter sweep corresponding to Fig. 4) so the figure is interpretable on its
-  own.
+  counterpart or purpose (e.g., sensitivity analysis or extended dataset
+  corresponding to Fig. 4) so the figure is interpretable on its own.
 
 ### Supplementary tables and datasets (`Table S` / `Data S` / `附表` / `.xlsx`)
 
 - Main tables prioritize concise comparison; supplementary tables prioritize
   **auditability and machine readability**.
 - Supply explicit column headers with units, exact sample or group identifiers
-  matching the body and figures, and one consistent convention for missing
-  values and below-detection entries (such as `<DL`, `n.d.`, or `—`) defined
-  where the table would otherwise be ambiguous.
+  matching the body and figures, and one consistent convention for missing or
+  censored values (such as `<DL`, `n.d.`, or `—`) defined where the table would
+  otherwise be ambiguous.
 - Keep supplementary table footnotes focused on decoding—non-obvious symbols,
-  normalization or direction rules, detection-limit codes, or real analytical
-  anomalies (such as an unclosed major-oxide total)—rather than replaying
-  main-text Methods or Results; omit footnotes when column headers already make
-  the table self-explanatory.
+  normalization or coding rules, or genuine analytical anomalies—rather than
+  replaying main-text Methods or Results; omit footnotes when column headers
+  already make the table self-explanatory.
 - Avoid merged decorative cells, stacked multi-meaning headers, or embedded
   prose paragraphs inside data columns when the table will be shared as a
   spreadsheet.
@@ -110,10 +108,9 @@ When supplementary material is delivered as one or more separate files:
   the supplementary document and spreadsheet metadata (remove author names,
   affiliations, grant numbers, local paths, and identifying acknowledgements).
 - For "published as received" venues (where the publisher posts supplementary
-  files without copyediting), clear template or script generator metadata
-  (e.g., `python-docx` author/description fields), verify any numerical closure
-  or rounding tolerances claimed in table footnotes programmatically against the
-  actual cells, and inspect every rendered PDF page (headers, page numbers,
+  files without copyediting), clear default export-tool or template metadata,
+  verify any numerical closure or rounding tolerances claimed in table footnotes
+  programmatically against the actual cells, and inspect every rendered PDF page (headers, page numbers,
   table boundaries, and captions) rather than assuming export scripts rendered
   cleanly. Fix actual discrepancies directly rather than turning internal audit
   checks into defensive footnotes.

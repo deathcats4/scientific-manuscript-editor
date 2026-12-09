@@ -112,10 +112,10 @@ Keep observation, interpretation, and implication distinguishable. Association,
 co-location, temporal order, model fit, and a proxy do not independently establish
 causation or mechanism.
 
-For cross-scale comparisons, trace each quantity to its denominator, sampling
-scale, adjacency rule, and direction. State the observed structure directly.
-Identify the evidence or condition that connects it to a dynamic process.
-Use verbs in model captions that describe what the figure actually depicts.
+For cross-scale or cross-method comparisons, match each quantity to its
+population, denominator, and measurement conditions before comparing. State
+observed patterns directly and make explicit any evidence or assumption
+connecting a static observation to a dynamic process.
 
 Scientific propositions in the current manuscript are the working position for
 editing, unless marked exploratory, contradicted by supplied evidence, or
@@ -137,6 +137,34 @@ writing direction, the author's latest explicit accepted decision controls
 within that evidence boundary. Surface a material conflict. Keep superseded
 mechanisms, rejected wording, and process records outside the manuscript unless
 they independently serve its scientific argument.
+
+### Evidence weighting and need-to-know discipline
+
+Allocate space, detail, and disclosure strictly by each element's weight in the
+manuscript's core argument rather than dumping every known workspace fact:
+
+- **Primary vs. auxiliary evidence:** Separate the study's central evidence
+  stream from auxiliary framing or baseline data (e.g., regional screening,
+  pilot baselines, or supporting characterization). Keep auxiliary background
+  strictly proportional to its supporting job so it never competes with primary
+  Results or repeats supplementary tables line by line.
+- **Paper-facing evidence vs. workspace-internal history:** Report a data
+  exclusion or selection rule in prose only when an item is removed from a
+  reported/displayed dataset, when omitting that step materially changes the
+  validity or interpretation of a central claim, or when the target venue or
+  discipline's reporting standard (e.g., CONSORT/PRISMA) requires a screening
+  flow. Do not volunteer upstream sample-pool pruning, discarded candidates, or
+  project-internal selection history simply because they exist in notes or chat
+  logs.
+- **Genre-proportional procedural detail:** Distinguish research/case-study
+  manuscripts from method-development papers. Give full methodological rigor to
+  novel or claim-bearing steps, while keeping standard or auxiliary procedures
+  concise rather than reproducing a laboratory manual.
+- **Disciplined external literature:** Import published parameters or prior
+  study results only where they directly support or contrast with a specific
+  claim in the manuscript; keep them out of Methods/Results padding and avoid
+  introducing side branches (e.g., alternative processes) that the manuscript
+  never analyzes.
 
 ### Material sufficiency
 
@@ -235,13 +263,11 @@ Preserve fluency and scholarly register when a pattern signal conflicts with
 them. Protect meaningful qualifiers, contrasts, parallel evidence, and reasoning
 links through their function rather than a word exemption or a banned form.
 
-Match explanation to real reader need across prose and non-body zones
-(parentheticals, captions, table footnotes, and supplementary materials). Keep
-concise decoding aids—non-obvious notation, direction or normalization rules,
-below-detection codes, or genuine data anomalies that a specialist reader could
-otherwise misread—while omitting cross-zone replay (restating settled Methods,
-equations, or Results) and preemptive defensive caveats. Keep internal audit
-checks outside the manuscript unless the author asks to include them.
+Match explanation to real reader need across prose, captions, footnotes, and
+supplementary materials: retain concise decoding aids (non-obvious notation,
+coding conventions, or genuine data anomalies) while omitting cross-zone replay
+and preemptive defensive caveats. Keep internal audit checks outside the
+manuscript unless the author asks to include them.
 
 Use [scientific-review-axes.md](references/scientific-review-axes.md) for
 mechanism or causality, Abstract/Conclusion changes, cross-section or submission

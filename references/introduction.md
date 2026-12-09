@@ -136,6 +136,13 @@ logic.
 - Describe a literature conflict when comparable studies address the same
   question and their findings or interpretations are genuinely in tension.
 - Reserve detailed findings for Results and interpretation for Discussion.
+- Do not introduce manuscript-internal domain codes, group tags, or shorthand
+  labels (e.g., `Zones A–C`, `Group 1/2`) before they are defined; describe the
+  physical or conceptual objects in plain domain terms in the Introduction.
+- In standard experimental IMRaD journals, close the Introduction directly with
+  the scientific question and analytical approach rather than adding
+  parenthetical section-roadmap signposts such as `(Sections 3.1 and 4.1)`,
+  unless the active `VENUE-PROFILE.md` explicitly follows that convention.
 - Set the study objective at the scale the evidence and analyses can answer.
 - When an active `VENUE-PROFILE.md` includes an `Introduction` baseline, use it
   to calibrate opening altitude, background span, and whether closing sentences

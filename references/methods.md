@@ -26,7 +26,8 @@ Use only the roles relevant to the study:
 - acquisition, measurement, calibration, and resolution;
 - processing and transformations from raw observations to analysable inputs;
 - analysis, modelling, simulation, or derived quantities;
-- validation, quality control, uncertainty, exclusions, and decision rules;
+- validation, quality control, uncertainty, and load-bearing exclusions or
+  decision rules affecting the reported dataset;
 - linkage from processed outputs to reported Results.
 
 These are diagnostic roles, not required headings.
@@ -72,25 +73,26 @@ of the workflow so the method remains inspectable.
 ## Guardrails
 
 - Organize Methods around inspectability and scientific dependency rather than
-  an equipment catalogue, parameter dump, or generic checklist.
-- Make each consequential transformation, selection rule, assumption, and
-  default visible.
-- Mark retrospective analytical choices with their actual status.
-- Keep substantive outcomes in Results; include a small outcome only when it
-  explains a downstream methodological branch.
+  an equipment catalogue, parameter dump, or generic checklist; match detail depth
+  to the paper's genre (full rigor for novel or claim-bearing workflows, concise
+  summary for routine or auxiliary tests).
+- Make each consequential transformation, assumption, default, and load-bearing
+  exclusion visible when it affects the reported dataset or central claim, or
+  when required by the venue or discipline's reporting standard (e.g.,
+  CONSORT/PRISMA). Do not volunteer routine upstream sample-pool pruning or
+  workspace-internal selection history when only the final representative suite
+  is reported.
+- Mark retrospective analytical choices with their actual status only when they
+  affect how the reader evaluates reported evidence.
+- Keep substantive outcomes, supplementary-table breakdowns, and premature
+  Discussion conclusions out of Methods; include a brief baseline value only
+  when needed to orient the starting material or explain a downstream
+  methodological branch, and omit external literature parameters that belong in
+  Discussion or open unaddressed side branches.
 - Keep identifiers, units, and method citations consistent with the manuscript.
 - When an active `VENUE-PROFILE.md` is present, align Methods placement
   (in-body vs. post-References) and main-text vs. supplementary reporting
   granularity with the venue contract and `Methods` baseline.
-
-## Parameter and equipment overview tables
-
-Evaluate a summary parameter or equipment table by its function. When it merely
-repeats Methods prose or a workflow figure and adds no lookup or cross-condition
-comparison, propose folding or trimming it. Retain it when the target journal,
-reviewer expectations, or author preference calls for a consolidated reference
-table. Treat this as an editorial proposal during ordinary language polishing;
-do not silently delete a table or infer a unit conversion.
 
 ## Completion check
 
