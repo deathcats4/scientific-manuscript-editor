@@ -67,7 +67,10 @@ one a distinct interpretive job—such as establishing a tension, testing an
 alternative, combining evidence streams, defining a boundary, moving across
 scales, or synthesizing a model—and record what the reader can understand after
 that paragraph that was not available before it. Do not let every paragraph
-default to `general opening → data replay → inference → summary`.
+default to `general opening → data replay → inference → summary`. Equally, do
+not let subsections default to a two-part `bounded interpretation → trailing
+caveat/scope paragraph` mold where every section ends by stepping back from its
+own claim.
 
 After drafting, inspect the subsection as a whole for repeated reporting verbs,
 connectors, sentence molds, and closers. `is consistent with` is appropriate for
@@ -145,9 +148,16 @@ centered on explanations that meet that threshold.
 
 ## Boundaries and implications
 
-Calibrate the claim before adding limitations. A boundary may be a scientific
-finding about when an effect or mechanism holds, weakens, changes, or fails; it
-need not be a ceremonial paragraph at the end.
+Calibrate the claim before adding limitations, and stop once the proposition
+carries its own boundary. A boundary may be a scientific finding about when an
+effect or mechanism holds, weakens, changes, or fails; it need not be a
+ceremonial paragraph at the end—nor a recurring caveat tail at the end of every
+subsection. When an interpretive claim already names its scale, evidence type,
+or modal level, do not append a follow-up methodological disclaimer paragraph or
+a multi-sentence braking sequence right before the section's takeaway. Fold any
+load-bearing missing measurement into a single concise clause at the one point
+where it governs the inference or directly motivates the next experimental test,
+then move straight to the implication or test.
 
 An implication should state concretely what understanding, model, prediction,
 method, application, or interpretation changes. Build a justified scale bridge

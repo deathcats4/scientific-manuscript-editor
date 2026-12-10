@@ -57,7 +57,13 @@ Calibrate the gate against its non-triggers before stopping work:
 
 Put scientific caution primarily into the proposition itself: its subject,
 scope, causal force, and certainty. Prefer a direct bounded statement to a
-broad statement followed by defensive qualifications.
+broad statement followed by defensive qualifications. Once a proposition is
+already bounded in its subject, scale, evidence type, or modality, stop
+qualifying it: do not append a trailing caveat sentence or follow-up
+disclaimer paragraph that merely restates what the bounded claim already
+implies, and do not chain consecutive braking sentences (e.g., `remains an
+inference` → `constrains only X` → `would require Y` → `Z is unavailable`)
+across a paragraph ending or adjacent paragraphs.
 
 Express a given uncertainty once at the level where it belongs. When one
 accurate modal or qualifier carries the intended uncertainty, let it carry that
@@ -85,7 +91,10 @@ claims.
 When combining scales or modalities, identify each observation's support
 (sample, area, volume, or time interval), denominator, resolution, and
 measurement scope, and explain any conversion or aggregation that makes them
-comparable. Keep a scoped or directional metric within its tested domain, and
+comparable. State measurement support, resolution, and sampling scope once—in
+Methods, or embedded concisely inside the clause where the scale bridge is
+drawn—rather than appending a standalone scope-reminder paragraph after each
+interpretive claim. Keep a scoped or directional metric within its tested domain, and
 identify the measurement, time sequence, or model assumption supporting any
 inference from static observations to dynamic processes. Calibrate process verbs
 to that evidence.
