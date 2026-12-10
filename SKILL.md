@@ -4,9 +4,11 @@ description: >-
   Draft, revise, polish, translate, or review scientific manuscript prose in
   Chinese or English, and run mechanical/style checks across Markdown, Word
   (.docx), and LaTeX (.tex). Use for 论文写作、论文润色、学术改稿、中英翻译、
-  去AI味/降AI腔、去防御性写作、审稿意见修改、文献引文与图表核对、补充材料与附录, as well as manuscript passages,
+  去AI味/降AI腔、去防御性写作、参考范文学习/提取期刊规范、审稿意见修改、文献引文与图表核对、
+  补充材料与附录、投稿前格式与双盲体检, as well as manuscript passages,
   titles, abstracts, conclusions, evidence-to-claim reasoning, citation fit,
-  reference-informed writing, naturalness and defensive-writing calibration, and cross-manuscript consistency.
+  reference-informed writing, naturalness and defensive-writing calibration,
+  pre-submission hygiene, and cross-manuscript consistency.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
   version: "1.15.0"
@@ -31,7 +33,7 @@ reasoning, and contribution clear and to meet the component's genre requirements
 Planning maps and prose examples guide organization; they do not require every
 paragraph to use the same opening, sequence, or ending. Preserve a sound passage
 and honor author or journal requirements within the scientific boundaries.
-Figure and table captions follow the dedicated guidance in
+Figure and table captions and table footnotes follow the dedicated guidance in
 [Results](references/results.md). Whenever any edit is written to a local
 manuscript file (`.md`, `.qmd`, `.rmd`, `.txt`, `.rst`, `.tex`, or `.docx`),
 run [manuscript_lint.py](scripts/manuscript_lint.py) (with any project
@@ -290,8 +292,21 @@ Narrow requests override the integrated delivery:
   scientific boundaries, and offer a concise positive proposal (`QUERY`) when
   recasting a retreat into a direct affirmative claim requires an author
   scientific choice.
-- Scientific logic, evidence, terminology, or claim-strength only: run the
-  corresponding checks and preserve unrelated expression.
+- Scientific logic, evidence, terminology, or claim-strength only: load
+  [scientific-integrity.md](references/scientific-integrity.md) and
+  [reasoning-trace.md](references/reasoning-trace.md), run the corresponding
+  checks, and preserve unrelated expression.
+- Academic Chinese↔English translation (“中英翻译” / “译成投稿英文” / “去翻译腔”):
+  load [academic-protection.md](references/academic-protection.md) and
+  [academic-naturalness.md](references/academic-naturalness.md) to preserve
+  modality, terminology, numbers, and citations while producing idiomatic
+  target-language academic prose.
+- Pre-submission hygiene, double-blind, Highlights, or supplementary check
+  (“投稿前检查” / “投稿前体检” / “双盲检查”): load
+  [continuity-and-consistency.md](references/continuity-and-consistency.md) (and
+  [supplementary.md](references/supplementary.md) when supplementary files exist)
+  and run [manuscript_lint.py](scripts/manuscript_lint.py) with the active
+  submission gates.
 - “双轴审查” or equivalent: report Scientific fidelity and Argument and genre
   quality separately, then the disposition and evidence gaps.
 
@@ -337,11 +352,11 @@ and additional branches are:
 |---|---|
 | Introduction drafting, diagnosis, or substantive restructuring | [Introduction](references/introduction.md) |
 | Methods drafting, completeness review, or substantive restructuring | [Methods](references/methods.md) |
-| Results organization, drafting/review, or figure/table captions | [Results](references/results.md) |
+| Results organization, drafting/review, figure/table captions, or table footnotes | [Results](references/results.md) |
 | Discussion interpretation, literature integration, or restructuring | [Discussion](references/discussion.md) |
 | Title, Abstract, Conclusion, or contribution compression | [Synthesis](references/synthesis.md) |
 | Supplementary materials, appendices, supplementary figures/tables, or accompanying datasets | [Supplementary](references/supplementary.md) |
-| Insertion into an existing manuscript, cross-section changes, long revision history, or terminology/claim consistency | [Continuity](references/continuity-and-consistency.md) |
+| Insertion into an existing manuscript, cross-section changes, long revision history, terminology/claim consistency, or pre-submission non-body hygiene | [Continuity](references/continuity-and-consistency.md) |
 
 ## Deliver and check the requested form
 
