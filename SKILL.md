@@ -270,8 +270,13 @@ links through their function rather than a word exemption or a banned form.
 Match explanation to real reader need across prose, captions, footnotes, and
 supplementary materials: retain concise decoding aids (non-obvious notation,
 coding conventions, or genuine data anomalies) while omitting cross-zone replay
-and preemptive defensive caveats. Keep internal audit checks outside the
-manuscript unless the author asks to include them.
+and preemptive defensive caveats. Once a proposition already carries its own
+scale, evidence type, or modal boundary, stop qualifying it: do not append
+per-subsection caveat paragraphs or chain consecutive braking sentences at a
+paragraph or subsection ending; state any load-bearing missing measurement once
+in a single concise clause where it directly shapes the inference or next test.
+Keep internal audit checks outside the manuscript unless the author asks to
+include them.
 
 Use [scientific-review-axes.md](references/scientific-review-axes.md) for
 mechanism or causality, Abstract/Conclusion changes, cross-section or submission
@@ -344,8 +349,12 @@ durable context and the intra-task drafting brief.
 
 ## Reference routing
 
-Load only active branches; use one section reference per section in scope.
-The shared workflow above points to its detailed references. Section-specific
+Load only the 2–4 active references actually triggered by the current task (skip
+`reference-learning.md`, `style-source-contract.md`, and
+`scientific-review-axes.md` unless their trigger applies); use one section
+reference per section in scope, and read each active reference individually
+rather than concatenating many files in one command so none of its rules are
+truncated. The shared workflow above points to its detailed references. Section-specific
 and additional branches are:
 
 | Active task | Reference |

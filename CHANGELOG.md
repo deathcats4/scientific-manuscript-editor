@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-10 — SKILL.md now carries the once-bounded anti-trailing-brake invariant directly and instructs loading only 2-4 active references individually to avoid tool-output truncation.
 - 2026-12-10 — Discussion drafting and naturalness audits now explicitly stop qualifying once a proposition is already bounded, curbing per-subsection trailing caveat paragraphs and chained braking sentences.
 - 2026-12-10 — Add explicit trigger keywords and narrow-request routing in SKILL.md for academic translation, logic/claim-strength audits, table footnotes, reference style/venue profiling, and pre-submission/double-blind checks
 - 2026-12-10 — Add explicit defensive-writing trigger keywords, direct three-reference routing (naturalness + protection + integrity), and concise five-way disposition (KEEP/TIGHTEN/RELOCATE/QUERY/CUT) in SKILL.md and references/academic-naturalness.md
