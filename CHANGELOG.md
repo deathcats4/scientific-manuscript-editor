@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-10 — Add explicit defensive-writing trigger keywords, direct three-reference routing (naturalness + protection + integrity), and concise five-way disposition (KEEP/TIGHTEN/RELOCATE/QUERY/CUT) in SKILL.md and references/academic-naturalness.md
 - 2026-12-09 — Add top-level Evidence weighting and need-to-know discipline (with reporting-standard screening exceptions and Introduction forward-code/roadmap guardrails), remove bespoke parameter-table section from methods.md, and generalize/deduplicate project-specific examples and cross-scale/decoding rules across SKILL.md and references
 - 2026-12-08 — Rebalance non-body explanation guidance across SKILL.md and references so AI keeps concise decoding aids (symbols, direction/normalization, detection codes, anomalies) while omitting replay/padding, and guard decimal quantities in Chinese compound supplementary callouts
 - 2026-12-08 — Enforce default restraint against unsolicited explanation and cross-zone replay across prose, captions, footnotes, and supplementary materials; separate benchmark-observed conventions from agent-added extras; extend AUTHOR-VOICE.md scope; and parse Chinese compound supplementary callouts in manuscript_lint.py

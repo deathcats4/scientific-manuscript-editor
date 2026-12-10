@@ -4,9 +4,9 @@ description: >-
   Draft, revise, polish, translate, or review scientific manuscript prose in
   Chinese or English, and run mechanical/style checks across Markdown, Word
   (.docx), and LaTeX (.tex). Use for 论文写作、论文润色、学术改稿、中英翻译、
-  去AI味/降AI腔、审稿意见修改、文献引文与图表核对、补充材料与附录, as well as manuscript passages,
+  去AI味/降AI腔、去防御性写作、审稿意见修改、文献引文与图表核对、补充材料与附录, as well as manuscript passages,
   titles, abstracts, conclusions, evidence-to-claim reasoning, citation fit,
-  reference-informed writing, naturalness review, and cross-manuscript consistency.
+  reference-informed writing, naturalness and defensive-writing calibration, and cross-manuscript consistency.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
   version: "1.15.0"
@@ -221,9 +221,11 @@ removal of unresolved author state.
 
 The default is one integrated result. For substantive drafting or rewriting,
 combine scientific fidelity, reasoning, genre fit, and naturalness checks.
-Explicit naturalness or AI-style requests also load the protection and
-naturalness references below, including detection-only work. For integrated
-work, use this order:
+Explicit naturalness, AI-style, or defensive-writing requests also load the
+protection and naturalness references below (and
+[scientific-integrity.md](references/scientific-integrity.md) when claim
+strength, hedging, or scope boundaries are calibrated), including
+detection-only work. For integrated work, use this order:
 
 Naturalness is active during drafting and after drafting. During drafting, use
 the naturalness guidance to choose paragraph roles, sentence architecture, and
@@ -279,6 +281,15 @@ Narrow requests override the integrated delivery:
 
 - “只检查 AI 味儿” or “扫描 AI 腔”: inspect local function and report
   expression-pattern findings without rewriting or inferring authorship.
+- “去防御性写作” / “消除防御性” / defensive-writing calibration: load
+  [academic-naturalness.md](references/academic-naturalness.md),
+  [academic-protection.md](references/academic-protection.md), and
+  [scientific-integrity.md](references/scientific-integrity.md); test each
+  qualifier by reader function, apply the five-way disposition
+  (`KEEP` / `TIGHTEN` / `RELOCATE` / `QUERY` / `CUT`), preserve calibrated
+  scientific boundaries, and offer a concise positive proposal (`QUERY`) when
+  recasting a retreat into a direct affirmative claim requires an author
+  scientific choice.
 - Scientific logic, evidence, terminology, or claim-strength only: run the
   corresponding checks and preserve unrelated expression.
 - “双轴审查” or equivalent: report Scientific fidelity and Argument and genre
