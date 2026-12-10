@@ -1925,6 +1925,30 @@ See Fig.~\ref{fig:ok} and Fig.~\ref{fig:missing}.
         for exp in ("tex-label-space", "tex-label-dup", "tex-ref-missing", "tex-label-unused", "tex-straight-quote", "tex-cite-tilde"):
             self.assertIn(exp, tex_kinds, f"missing {exp}; got {sorted(tex_kinds)}")
 
+    def test_markdown_url_parens_and_required_section_headings(self) -> None:
+        doc = self.write_doc(
+            "url_and_h1.md",
+            "# Discussion\n\n"
+            "The model followed [Ward, 1963](https://doi.org/10.1080/01621459.1963.10500845) "
+            "and [Wiki](https://en.wikipedia.org/wiki/Foo_(bar)) cleanly.\n",
+        )
+        findings, _ = ml.scan_file(
+            doc, [], strict_parens=True, required_sections=["Discussion"]
+        )
+        kinds = {f.kind for f in findings}
+        self.assertNotIn("unbalanced-parens", kinds, f"unexpected findings: {findings}")
+        self.assertNotIn("strict-parens", kinds, f"unexpected findings: {findings}")
+        self.assertNotIn("missing-section", kinds, f"unexpected findings: {findings}")
+
+        bare_paren = self.write_doc(
+            "bare_url_paren.md",
+            "## 4. Discussion\n\nPlain body text (see https://en.wikipedia.org/wiki/Foo_(bar)) here.\n",
+        )
+        findings2, _ = ml.scan_file(bare_paren, [], required_sections=["Discussion"])
+        kinds2 = {f.kind for f in findings2}
+        self.assertNotIn("unbalanced-parens", kinds2, f"unexpected: {findings2}")
+        self.assertNotIn("missing-section", kinds2, f"unexpected: {findings2}")
+
 
 if __name__ == "__main__":
     unittest.main()

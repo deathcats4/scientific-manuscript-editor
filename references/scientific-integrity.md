@@ -61,9 +61,8 @@ broad statement followed by defensive qualifications. Once a proposition is
 already bounded in its subject, scale, evidence type, or modality, stop
 qualifying it: do not append a trailing caveat sentence or follow-up
 disclaimer paragraph that merely restates what the bounded claim already
-implies, and do not chain consecutive braking sentences (e.g., `remains an
-inference` → `constrains only X` → `would require Y` → `Z is unavailable`)
-across a paragraph ending or adjacent paragraphs.
+implies, and do not chain consecutive scope-braking sentences across a
+paragraph ending or adjacent paragraphs.
 
 Express a given uncertainty once at the level where it belongs. When one
 accurate modal or qualifier carries the intended uncertainty, let it carry that

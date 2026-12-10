@@ -152,7 +152,7 @@ PAREN_CITE_RE = re.compile(
 TABLE_NOTE_RE = re.compile(r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\^?\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：])")
 RUNIN_BOLD_LABEL_RE = re.compile(r"^\*\*([^*\n]{2,60}[:：])\*\*\s+\S")
 INLINE_BOLD_RE = re.compile(r"\*\*([^*\n]{1,80})\*\*")
-URL_TOKEN = re.compile(r"https?://\S+")
+URL_TOKEN = re.compile(r"https?://[^\s<>()]+(?:\([^\s<>()]*\)[^\s<>()]*)*")
 
 # Style-audit patterns (run on masked prose)
 PAREN_EN = re.compile(r"\(([^()\n]{1,300})\)")

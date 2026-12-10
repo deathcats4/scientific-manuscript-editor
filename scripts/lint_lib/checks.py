@@ -128,7 +128,7 @@ def check_parentheses(
         ):
             continue
 
-        matches = list(paren_re.finditer(line))
+        matches = [m for m in paren_re.finditer(line) if m.group(1).strip()]
         total_parens += len(matches)
 
         non_std_spans: list[tuple[int, str]] = []
@@ -1842,7 +1842,11 @@ def check_required_sections(
         else:
             esc = re.escape(label)
             found = bool(
-                re.search(rf"(?:^|\n)\s*(?:#{1,6}\s+|\*{2}|\\(?:sub)*section\*?\{{)?{esc}\b", joined, re.IGNORECASE)
+                re.search(
+                    rf"(?:^|\n)\s*(?:#{{1,6}}\s+|\*{{2}}|\\(?:sub)*section\*?\{{)?(?:\d+(?:\.\d+)*\.?\s+)?{esc}\b",
+                    joined,
+                    re.IGNORECASE,
+                )
             )
         if not found:
             add_line_finding(

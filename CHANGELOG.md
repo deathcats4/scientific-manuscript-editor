@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-10 — Fixed manuscript_lint.py false positives on Markdown link URLs (unbalanced-parens) and --require-section Markdown headings, and generalized trailing-brake rule examples.
 - 2026-12-10 — SKILL.md now carries the once-bounded anti-trailing-brake invariant directly and instructs loading only 2-4 active references individually to avoid tool-output truncation.
 - 2026-12-10 — Discussion drafting and naturalness audits now explicitly stop qualifying once a proposition is already bounded, curbing per-subsection trailing caveat paragraphs and chained braking sentences.
 - 2026-12-10 — Add explicit trigger keywords and narrow-request routing in SKILL.md for academic translation, logic/claim-strength audits, table footnotes, reference style/venue profiling, and pre-submission/double-blind checks
