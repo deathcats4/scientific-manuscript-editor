@@ -30,56 +30,38 @@ passage, execute an outline's intended scientific relations rather than
 mechanically mirroring its item order, and honor author or journal requirements
 within scientific boundaries.
 
-Whenever any edit is written to a local manuscript file (`.md`, `.qmd`, `.rmd`,
-`.txt`, `.rst`, `.tex`, or `.docx`), run [manuscript_lint.py](scripts/manuscript_lint.py)
-before delivery: fix all lint errors introduced by the current edit or inside
-the authorized scope, and list pre-existing out-of-scope errors or unresolved
-`TODO`s separately for the author rather than silently rewriting unrelated
-sections or refusing a bounded edit.
-
 ## 1. Recover basis and route dynamically
 
 Read the supplied manuscript, relevant figures, methods, notes, and inspected
-sources before asking the author to restate them. Use the **Two-Tier Dynamic
-Routing** below: pick the lightest start route from the task, then **expand
-dynamically whenever the actual manuscript text or notes reveal a signal**—never
-lock yourself into a rigid bundle that ignores problems discovered while reading.
-Expanding reading allows reporting adjacent scientific defects, while actual
-edits remain bounded by the authorized scope.
+sources before asking the author to restate them. Read each active reference
+individually and in full; use successive reads if needed to avoid truncation.
+Apply all matching Tier 1 triggers and immediately add Tier 2 references when
+new signals appear. Reuse references already read. Reading and reporting may
+follow dependencies outside the requested span; edits stay in authorized scope.
 
-Read each active reference **individually** (never concatenate many files in
-one command) so tool-output truncation never hides rules. Do **not** impose an
-arbitrary `2–4` file cap across multi-section or full-manuscript tasks; load
-every reference triggered by the current scope and discovered signals.
+**Mandatory reading for every prose task:** Before writing, revising, polishing,
+or translating any manuscript text or reviewer reply, read both
+[academic-naturalness.md](references/academic-naturalness.md) and
+[academic-protection.md](references/academic-protection.md). This also applies
+to style-only reviews, single-sentence edits, pasted text, and manuscript-only
+delivery. Task size, output format, and tooling never waive these reads.
 
-**Shared substantive baseline** (applies to every substantive drafting,
-restructuring, or argument-changing revision—even 1–2 paragraphs, and across
-every body section of a full manuscript): load
-[manuscript-reasoning.md](references/manuscript-reasoning.md),
-[reasoning-trace.md](references/reasoning-trace.md) (internal check always
-active; omit from output only when `只给修改稿` is requested),
-[academic-naturalness.md](references/academic-naturalness.md), and
-[academic-protection.md](references/academic-protection.md) (plus
-[scientific-review-axes.md](references/scientific-review-axes.md) when
-mechanism/causality, Title–Abstract–Conclusion, cross-section, or submission
-scope is involved).
+### Tier 1 · Add references by explicit task and content
 
-### Tier 1 · Start route (by task scope)
-
-| Task / Scope | Start action & initial references |
+| Trigger | Add to the applicable reading |
 |---|---|
-| **Local edit** (isolated grammar, phrasing, terminology, citation-key, or display-ref fix that does not alter evidence or reasoning) | Edit directly using surrounding context; expand only if a Tier 2 signal appears. |
-| **Substantive passage or single section** (1–2 paragraphs changing evidence/argument, or drafting/restructuring/deep-revising one section) | Apply the **Shared substantive baseline** + the active section playbook from the map below. |
-| **Full-manuscript drafting or multi-section substantive revision** (起整篇初稿 / 全篇实质改写) | **Do not skip section playbooks or replace them with Continuity + Synthesis alone.** 1) Lock global evidence, terminology, and author state via [scientific-integrity.md](references/scientific-integrity.md), [continuity-and-consistency.md](references/continuity-and-consistency.md), and [manuscript-context.md](references/manuscript-context.md) (when maintaining `MANUSCRIPT-CONTEXT.md`); 2) Apply the **Shared substantive baseline** and execute sequentially by section in the same context by default, **loading each section's playbook individually right before drafting or revising that section** (`introduction` → `methods` → `results` → `discussion` → `synthesis` / `supplementary`); 3) Finish with [continuity-and-consistency.md](references/continuity-and-consistency.md), [scientific-review-axes.md](references/scientific-review-axes.md), and post-edit checks. |
-| **AI-style / repetition scan only** (`只检查 AI 味儿` / `扫描 AI 腔`) | Load [academic-protection.md](references/academic-protection.md) and [academic-naturalness.md](references/academic-naturalness.md); inspect local function and report findings without rewriting or inferring authorship. |
-| **Defensive-writing cleanup** (`去防御性写作` / `消除防御性` / “写得太怂、老找补”) | Load [academic-naturalness.md](references/academic-naturalness.md), [academic-protection.md](references/academic-protection.md), and [scientific-integrity.md](references/scientific-integrity.md); test each qualifier by reader function, apply `KEEP` / `TIGHTEN` / `RELOCATE` / `QUERY` / `CUT`, preserve calibrated scientific boundaries, and propose a positive `QUERY` phrasing when recasting a retreat requires an author scientific choice. |
-| **Logic, evidence, terminology, or claim-strength audit only** | Load [scientific-integrity.md](references/scientific-integrity.md) and [reasoning-trace.md](references/reasoning-trace.md) (plus the matching section playbook for section-specific audits like Methods reproducibility or Results caption checks); preserve unrelated expression. |
-| **Academic C↔E translation or de-translationese** (`中英翻译` / `译成投稿英文` / `去翻译腔`) | Distinguish cross-language translation from same-language naturalness cleanup: load [academic-protection.md](references/academic-protection.md) and [academic-naturalness.md](references/academic-naturalness.md); for multi-section translation also load [continuity-and-consistency.md](references/continuity-and-consistency.md) to align terms/numbers/negations/modality, and load [synthesis.md](references/synthesis.md) when Title, Abstract, or Conclusion is included. |
-| **Reference learning, style benchmarks, or venue profiling** (`参考范文学习` / `提取期刊规范`) | Load [reference-learning.md](references/reference-learning.md) and [style-source-contract.md](references/style-source-contract.md) (separate Track A prose tendencies from Track B venue format/submission rules). |
-| **Pre-submission hygiene, double-blind, Highlights, or supplementary check** (`投稿前检查` / `投稿前体检` / `双盲检查`) | Load [continuity-and-consistency.md](references/continuity-and-consistency.md), [supplementary.md](references/supplementary.md) (when SI/appendices exist), and [scientific-review-axes.md](references/scientific-review-axes.md); verify author/affiliation lines, headers/footers, comments/revisions, and file metadata across main and supplementary files (report exact verified scope rather than treating `--double-blind` as blanket clearance). |
-| **Two-axis review** (`双轴审查`) | Load [scientific-review-axes.md](references/scientific-review-axes.md), [scientific-integrity.md](references/scientific-integrity.md), and [reasoning-trace.md](references/reasoning-trace.md); report *Scientific fidelity* and *Argument and genre quality* separately, then disposition and gaps. |
+| **Named or identifiable section or manuscript component** | Load the matching playbook below for the affected text, including polishing, translation, and section-specific review. Use the request, headings, or labels to identify the section. Untagged excerpts can use the applicable rules without guessing a section. |
+| **Drafting, restructuring, or work on argument, causality, logic, evidence, scientific terminology, or claim strength** | Load [manuscript-reasoning.md](references/manuscript-reasoning.md), [scientific-integrity.md](references/scientific-integrity.md), and [reasoning-trace.md](references/reasoning-trace.md). Check the reasoning internally even when the user only wants revised prose. |
+| **Cross-section consistency, multi-section revision/translation, or whole-manuscript work** | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and [scientific-review-axes.md](references/scientific-review-axes.md). Reconcile evidence, terms, numbers, negation, and modality across sections. When drafting or editing across sections, work sequentially in one context by default; load each playbook individually before working on its section and finish with a cross-section check. |
+| **Reviewer-requested revision or point-by-point reply** (`审稿意见修改`, `Response to Reviewers`, rebuttal) | Load [scientific-integrity.md](references/scientific-integrity.md), [reasoning-trace.md](references/reasoning-trace.md), [continuity-and-consistency.md](references/continuity-and-consistency.md), and the playbooks for the sections each comment affects. Apply the argument route above when the requested changes affect reasoning. For each comment, match the reply to the actual or proposed edit and its location. Distinguish completed work from proposals and explain unsupported requests within the evidence boundary. Never invent data, imply analyses were performed, or strengthen conclusions to appease a reviewer. |
+| **Read-only AI-style/repetition scan or defensive-writing cleanup** | For scan-only requests, report passage functions and defects without rewriting or inferring authorship. For defensive-writing cleanup, add [scientific-integrity.md](references/scientific-integrity.md); use `KEEP` / `TIGHTEN` / `RELOCATE` / `QUERY` / `CUT`, preserving necessary qualifiers and offering a supported positive phrasing when the author needs to choose. |
+| **Style samples, reference learning, or venue profiling** | Load [reference-learning.md](references/reference-learning.md) and [style-source-contract.md](references/style-source-contract.md); distinguish observed prose tendencies from venue requirements. |
+| **Pre-submission, double-blind, Highlights, or supplementary checks** | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and [scientific-review-axes.md](references/scientific-review-axes.md); add [supplementary.md](references/supplementary.md) when SI/appendices are in scope. For anonymization, verify identifying text, headers/footers, comments/revisions, and metadata in supplied main and supplementary files. Report the exact coverage. |
+| **Two-axis review** (`双轴审查`) | Load [scientific-review-axes.md](references/scientific-review-axes.md) and apply the logic and evidence route above. Report *Scientific fidelity* and *Argument and genre quality* separately, then dispositions and gaps. |
+| **Multi-section or repeated project work, existing relevant project state, or a request to preserve context** | Load [manuscript-context.md](references/manuscript-context.md). For resuming from or preparing a next-session handoff, also load [manuscript-session-handoff.md](references/manuscript-session-handoff.md). For a planner–writer–reviewer split, load [handoff-drafting.md](references/handoff-drafting.md). |
 
-**Section playbook map** (load the matching guide whenever its section is drafted, restructured, substantively revised, or audited for section-specific completeness/quality; for merged *Results and Discussion*, load both `results.md` and `discussion.md` and select by paragraph function):
+**Section playbooks.** For merged *Results and Discussion*, read both playbooks
+and apply them by paragraph function.
 - Introduction → [introduction.md](references/introduction.md)
 - Methods → [methods.md](references/methods.md)
 - Results, figure/table captions, or table footnotes → [results.md](references/results.md)
@@ -89,25 +71,36 @@ scope is involved).
 
 ### Tier 2 · Dynamic expansion (on signals found while reading or editing)
 
-Even when the user's prompt sounded narrow (e.g., "polish this Discussion"), **immediately load the corresponding reference before proceeding** if inspecting the manuscript, notes, or revision reveals any of these signals:
+**Optional pre-edit probe for local files.** When Python and the file reader
+are available, prefer one quiet, read-only run of
+[manuscript_lint.py](scripts/manuscript_lint.py) on the supplied target files
+before editing. Use a basic scan or `--style-audit` without benchmark extraction
+for a quick prose check. Use applicable project rules and companion files, and
+enable `--double-blind` when anonymization is requested or required. Read
+reported findings even when lint returns a nonzero status. Pasted text, missing
+dependencies, or an unavailable scan use the same reading and manual checks
+without a setup prompt. Never represent an unavailable scan as completed.
 
-| Signal observed in draft, notes, or workflow | Load immediately & action boundary |
+| Signal in text, notes, workflow, or probe findings | Load immediately & action boundary |
 |---|---|
-| Redundant caveats, trailing disclaimer paragraphs, chained scope-brakes, AI-style clustering, or translationese | [academic-naturalness.md](references/academic-naturalness.md) + [academic-protection.md](references/academic-protection.md) (+ [scientific-integrity.md](references/scientific-integrity.md) for boundary calibration) |
-| Causal/mechanism leaps, cross-scale/cross-method comparisons, citation-support doubts, or missing load-bearing data/methods | [scientific-integrity.md](references/scientific-integrity.md) + [reasoning-trace.md](references/reasoning-trace.md) (polish wording without changing settled claims directly; flag exact sentences and missing evidence before altering author scientific claims) |
-| Weak paragraph progression, missing sentence bridges, or structural reorganization | [manuscript-reasoning.md](references/manuscript-reasoning.md) + [academic-naturalness.md](references/academic-naturalness.md) |
-| Companion notes (`study_notes`, older drafts), cross-section number/term conflicts, or deletions affecting displays/references | [continuity-and-consistency.md](references/continuity-and-consistency.md) |
+| Redundant caveats, chained scope-brakes, translationese, or lint style clusters/repetition | Apply the mandatory naturalness and protection guides. For suspected redundant hedging or braking, also load [scientific-integrity.md](references/scientific-integrity.md) and verify qualifier function in context. Lint flags surface patterns; assess hedging and braking from the actual prose. |
+| Causal/mechanism leaps, cross-scale/cross-method comparisons, citation-support doubts, or missing load-bearing data/methods | Apply the logic and evidence route above. Flag exact sentences and missing evidence before altering author scientific claims. |
+| Weak paragraph progression, missing sentence bridges, or structural reorganization | Apply the argument route above and check the relevant section's function. |
+| Companion notes, cross-section number/term conflicts, deletions affecting displays/references, or lint cross-reference findings (e.g. `display-ref`, `display-order`, `citation-missing-ref`, `supp-missing`, `tex-ref-missing`) | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and the applicable playbooks. Verify each link against the supplied files; citation presence and citation support require separate checks. |
+| Identity leak in a blinded file (e.g. `blind-leak`) | Apply the pre-submission route above and verify the affected file and location before proposing a repair. |
 | Unsettled draft voice (rough/AI draft vs. approved anchor), style consistency across sections, or an explicit style-sample/venue request | [style-source-contract.md](references/style-source-contract.md) (+ [reference-learning.md](references/reference-learning.md) when external papers/guides are used for style or venue rules; citation-fact checks stay on [scientific-integrity.md](references/scientific-integrity.md)) |
 | Mechanism/causality sensitivity, Title–Abstract–Conclusion alignment, or deletion with scientific dependencies | [scientific-review-axes.md](references/scientific-review-axes.md) |
 | Unresolved choice in operation, scope, scientific position, or `content-only` vs. `approved-anchor` that changes the result | [author-intent-interview.md](references/author-intent-interview.md) |
-| Cross-section shared terms/decisions (`MANUSCRIPT-CONTEXT.md`), saving next-session handoff (`MANUSCRIPT-SESSION-HANDOFF.md`), or splitting planner–writer–reviewer | [manuscript-context.md](references/manuscript-context.md), [manuscript-session-handoff.md](references/manuscript-session-handoff.md), or [handoff-drafting.md](references/handoff-drafting.md) |
+| Cross-section shared decisions, a next-session handoff, or a need to isolate planning from drafting | Apply the project-work trigger above for the matching context, session, or drafting handoff. |
 
-When the user asks what the skill can do or cannot frame a deliverable, offer
-up to three relevant routes, their outputs, and one copyable next request; when
-orienting a new project, briefly mention optional fast checks (mechanical lint,
-`--style-audit`, `compare`, `profile`, `--write-config`, `--write-baseline`).
-If the route is clear, state it briefly (omit for manuscript-only or bounded
-local edits) and proceed. Run a full adversarial Grill only on explicit request.
+**Plain-language interaction.** Proceed when the request is clear. If the
+author needs help choosing a deliverable, offer up to three relevant options
+with outputs and one copyable next request. Describe checks, choices, and
+findings in ordinary language. Keep routing labels, internal file names (e.g.
+`MANUSCRIPT-CONTEXT.md`, `VENUE-PROFILE.md`, `AUTHOR-VOICE.md`), and CLI
+options out of routine replies. Introduce project records or advanced tooling
+when helpful for repeated long-manuscript work or when the author asks. Run a
+full adversarial Grill only on explicit request.
 
 ## 2. Scientific boundaries, evidence weighting, and author control
 
@@ -118,14 +111,20 @@ local edits) and proceed. Run a full adversarial Grill only on explicit request.
   association, co-location, temporal order, model fit, and proxies never
   independently establish causation or mechanism. For cross-scale or cross-method
   comparisons, match population, denominator, and measurement conditions first.
-- **Author control & provenance:** Current manuscript propositions are the
-  working baseline unless marked exploratory, contradicted by evidence, or
-  reopened by the author. Keep observations, interpretations, and author
-  decisions separate with recoverable origins; an AI proposal stays a proposal
-  until accepted. Primary artifacts/sources govern facts; the author's latest
-  explicit accepted decision governs interpretation, terminology, and direction
-  within that evidence boundary. Keep superseded mechanisms and process history
-  outside the manuscript.
+- **Author control & provenance:** Primary artifacts and inspected sources
+  govern facts. Within that evidence boundary, use the author's latest explicit
+  decision for interpretation, terminology, scope, and claim strength, then
+  consult current project records before older drafts or notes. Surface
+  conflicts that affect the requested work. Keep observations, interpretations,
+  and decisions separate with recoverable origins.
+- **Decision status** (complete contract in [manuscript-context.md](references/manuscript-context.md)):
+  `working` is the current manuscript position and can guide ordinary edits
+  unless marked exploratory, reopened, or contradicted. `accepted` requires
+  explicit author acceptance of that specific decision. `provisional` is an
+  open interpretation or proposal; keep its unresolved consequence visible
+  outside settled prose.
+  `rejected` is kept only to prevent regression. Evidence verification is
+  independent of author acceptance.
 - **Evidence weighting and need-to-know discipline:** Allocate space and detail
   by weight in the core argument: (1) separate primary evidence from auxiliary
   framing/baselines so auxiliary data never competes with primary Results or
@@ -188,25 +187,30 @@ user-facing Chinese, mark uninspected citation support as **“支持尚未核�
 Show missing bridges/gaps in the reasoning summary rather than smoothing them
 over in prose, and keep editing notes outside the manuscript.
 
-Perform a proportional final check before delivery:
-- **Local edit:** verify source, terms, numbers, citations, modality, and grammar.
-- **Argument-changing passage or single-section revision:** check
-  evidence-to-claim links, progression, and register; for `>=3` connected
-  paragraphs, also run the section-scale pattern audit and `--style-audit` on
-  local files. Keep a `<before>` copy before substantially rewriting an existing
-  local file and run `compare <before> <after>` when two versions exist.
-- **Manuscript-wide / cross-section work:** verify identity, numbers, claims,
-  displays, scientific arc, section-appropriate expression, and non-body zones
-  (captions, table footnotes, equations, SI) together; run `manuscript_lint.py`
-  with `--style-audit`, plus `compare <before> <after>` when revising an
-  existing manuscript with a preserved baseline (verify from-scratch drafts
-  against supplied source materials; report findings for read-only reviews).
-  Because `compare` checks occurrence counts of numbers, citations, and display
-  calls, always manually confirm which subject or group each value belongs to.
+**Minimum intervention.** Match the edit and explanation to the request.
+Preserve sound syntax and paragraph structure in wording-only edits. For a
+sentence or passage polish, return the revised text with one or two plain
+sentences on meaningful changes, or just the text if requested. Use a compact
+reasoning summary for work that changes the argument, even when the span is
+short. For read-only reviews, return findings in the requested scope.
 
-For any local manuscript file edit, run [manuscript_lint.py](scripts/manuscript_lint.py)
-before delivery, resolving errors introduced by the edit or within authorized
-scope while surfacing pre-existing out-of-scope errors separately:
+Verify source fidelity, terms, numbers, citations, modality, and grammar for
+all edits. Where reasoning changes, check evidence-to-claim links and sentence
+progression. For three or more connected paragraphs, audit section-scale
+patterns and run `--style-audit` on local files when available. For manuscript-wide
+or cross-section work, also check the scientific arc, section-appropriate
+expression, and captions, table notes, equations, and SI; use `--style-audit`
+on local files when available. Preserve a before version before substantially
+rewriting a local file. Run `compare <before> <after>` when both versions and
+the tool are available; otherwise check against the supplied basis. Confirm
+manually which subject or group each value belongs to.
+
+For any edit to a supported local manuscript (`.md`, `.qmd`, `.rmd`, `.txt`,
+`.rst`, `.tex`, or `.docx`), run [manuscript_lint.py](scripts/manuscript_lint.py)
+before delivery when available. Resolve errors introduced by the edit or within
+authorized scope. Flag pre-existing out-of-scope errors or unresolved `TODO`s
+for the author. Use the same manual verification when the script is unavailable.
+
 - **Mechanical & submission gates:** run with project `--config .manuscript_lint.json`
   or active flags (`--supplement <file>`, `--highlights <file>`,
   `--require-section`, `--double-blind`, `--strict-parens`, `--forbid`,

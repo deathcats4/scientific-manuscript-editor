@@ -31,6 +31,8 @@ Four principles govern the entire skill:
 
 Describe your task in plain language—no internal terms needed:
 
+The skill is designed for long-context flagship models. Even a single pasted sentence gets the same checks for natural wording and scientific qualifiers. When local manuscript files and the read-only checker are available, the checker can help pinpoint issues.
+
 | Manuscript task | What it actually does | Example prompt |
 | --- | --- | --- |
 | **1. Section drafting & restructuring** | Covers Title, Abstract, Introduction, Methods, Results (plus captions), Discussion, and Conclusion; recovers your argument basis from supplied data, figures, and notes first | `Draft the Results and figure captions from these tables and notes without speculating beyond the measurements.` |
@@ -38,7 +40,8 @@ Describe your task in plain language—no internal terms needed:
 | **3. Reference learning & authorized search** | Assigns each paper a narrow role (fact, terminology, reasoning, style sample, comparison); transfers journal pacing without copying facts. When retrieval is authorized, searches contrary evidence and checks retraction/preprint status | `Analyze connector habits and pacing in these 2 target-journal papers, then polish my Discussion without copying their facts.` |
 | **4. Local polishing, translation & AI-style audit** | Keeps structure intact on sentence edits; full/multi-section translations check terminology, modality, Title–Abstract–Conclusion agreement, and cross-references; supports read-only AI-style scans | `Run a read-only AI-style and repetition audit listing dash/parenthesis clusters and repeated phrases without editing my text.` |
 | **5. Multi-round & cross-session revision** | Checks post-deletion reference chains and resolves repeated claims by latest accepted author state and evidence; maintains project context and session handoff packets | `Condense Section 3 for major revision and verify all figure numbers, cross-references, and abstract claims stay consistent.` |
-| **6. Pre-submission checks & post-edit fidelity** | Cross-format `.md` / `.tex` / `.docx` comparison verifying zero dropped numbers, citations, or display labels, plus project-local `.manuscript_lint.json` rules | `Compare the before and after files to verify no numbers, citations, or figure references were lost.` |
+| **6. Reviewer-requested revision & point-by-point replies** | Links each reviewer comment to the relevant edit and manuscript location, distinguishes completed changes from proposals, and flags requests that need more evidence | `Suggest edits for each reviewer comment and draft a point-by-point response that identifies the affected sections.` |
+| **7. Pre-submission checks & post-edit fidelity** | Compares `.md` / `.tex` / `.docx` versions for dropped numbers, citations, or display labels and checks supplementary files, Highlights, and required declarations | `Compare the before and after files to verify no numbers, citations, or figure references were lost.` |
 
 Not sure where to start with a rough draft? Ask directly:
 
