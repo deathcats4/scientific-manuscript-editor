@@ -57,7 +57,7 @@ picking style benchmarks, propose 3–5 candidates rather than selecting silentl
    baselines in `VENUE-PROFILE.md`).
 4. **Keep content citations and style benchmarks separate**: adopting a paper
    as a style benchmark does not authorize citing it in the manuscript. Run
-   `scripts/manuscript_lint.py --style-audit --ref <papers-or-baseline.json> --ref-section <Section>`
+   `scripts/manuscript_lint.py <target-manuscript> --style-audit --ref <papers-or-baseline.json> --ref-section <Section>`
    to inspect connector, Tier-2 lexical, sentence-length, and punctuation-density
    drift strictly within the matching section (never pass `VENUE-PROFILE.md` or
    `STYLE-PROFILE.md` to `--ref`).

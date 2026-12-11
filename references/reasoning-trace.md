@@ -92,7 +92,7 @@ claims and evidence-calibrated wording.
 - A result-to-interpretation move must expose the non-obvious condition that
   licenses the interpretation. If that condition is absent, write a bounded
   observation or label the interpretation provisional.
-- A conclusion must not be stronger than the strongest link in its chain. One
+- A conclusion must not be stronger than the weakest necessary link in its chain. One
   weak or missing link limits the whole claim.
 - `因此`、`基于此`、`这表明`、`this suggests` and similar markers are useful only
   after the underlying relation is stated or recoverable from the supplied

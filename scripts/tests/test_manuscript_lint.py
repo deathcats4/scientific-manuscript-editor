@@ -1949,6 +1949,56 @@ See Fig.~\ref{fig:ok} and Fig.~\ref{fig:missing}.
         self.assertNotIn("unbalanced-parens", kinds2, f"unexpected: {findings2}")
         self.assertNotIn("missing-section", kinds2, f"unexpected: {findings2}")
 
+    def test_double_blind_affiliations_negative_funding_and_xlsx_metadata(self) -> None:
+        clean_blind = self.write_doc(
+            "blind_neg.md",
+            "# Title\n\nFunding: None.\nAcknowledgments: [Redacted for blind review]\n\n"
+            "## 1. Introduction\nA previous University of Example report noted regional trends.\n",
+        )
+        findings_clean, _ = ml.scan_file(clean_blind, [], double_blind=True)
+        self.assertFalse(any(f.kind == "blind-leak" for f in findings_clean), f"unexpected: {findings_clean}")
+
+        leak_blind = self.write_doc(
+            "blind_affil.md",
+            "# Title\nLina Chen, Department of Geology, Example University.\n\n## 1. Introduction\nText.\n",
+        )
+        xlsx_si = self.root / "SI_blind.xlsx"
+        with zipfile.ZipFile(xlsx_si, "w") as zf:
+            zf.writestr(
+                "xl/workbook.xml",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                '<sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
+            )
+            zf.writestr(
+                "xl/_rels/workbook.xml.rels",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+                '</Relationships>',
+            )
+            zf.writestr(
+                "xl/worksheets/sheet1.xml",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                '<sheetData><row><c t="inlineStr"><is><t>Sample</t></is></c></row></sheetData></worksheet>',
+            )
+            zf.writestr(
+                "docProps/core.xml",
+                '<?xml version="1.0" encoding="UTF-8"?>'
+                '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+                'xmlns:dc="http://purl.org/dc/elements/1.1/">'
+                '<dc:creator>Lina Chen</dc:creator></cp:coreProperties>',
+            )
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = ml.main([str(leak_blind), "--supplement", str(xlsx_si), "--double-blind", "--json"])
+        self.assertEqual(rc, 1)
+        f_list = json.loads(buf.getvalue())["findings"]
+        self.assertTrue(any(f["kind"] == "blind-leak" and "affiliation" in f["detail"] for f in f_list), f"missing affil leak: {f_list}")
+        self.assertTrue(any(f["kind"] == "blind-leak" and "XLSX metadata" in f["detail"] and "Lina Chen" in f["detail"] for f in f_list), f"missing xlsx metadata leak: {f_list}")
+
 
 if __name__ == "__main__":
     unittest.main()

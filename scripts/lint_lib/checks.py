@@ -1866,6 +1866,26 @@ def check_double_blind(
         r"致谢|作者贡献|作者简介|通讯作者|基金资助)\b",
         re.IGNORECASE,
     )
+    anon_tail_re = re.compile(
+        r"^(?:[:：]\s*|\*{2}\s*)*(?:none|n/?a|not\s+applicable|nil|"
+        r"(?:\[|\()?(?:omitted|redacted|anonymized|anonymous|blinded)(?:\s+for\s+(?:double-)?blind(?:\s+review)?)?(?:\]|\))?|"
+        r"无|略|匿名|已匿名)[.。!！\s]*$",
+        re.IGNORECASE,
+    )
+    author_line_re = re.compile(
+        r"^(?:authors?|affiliations?|作者|单位)\s*[:：]\s*(.+)$",
+        re.IGNORECASE,
+    )
+    front_affil_re = re.compile(
+        r"\b(?:Department\s+of|School\s+of|Faculty\s+of|Institute\s+of|College\s+of|University\b|"
+        r"State\s+Key\s+Laboratory|Key\s+Laboratory)\b|大学|学院|研究所|重点实验室",
+        re.IGNORECASE,
+    )
+    body_start_re = re.compile(
+        r"^(?:#{1,6}\s+|\*{2}|\\(?:sub)*section\*?\{)?(?:\d+(?:\.\d+)*\.?\s+)?"
+        r"(?:abstract|keywords|introduction|methods|materials\s+and\s+methods|results|discussion|引言|摘要|方法|结果|讨论)\b",
+        re.IGNORECASE,
+    )
     grant_re = re.compile(
         r"\b(?:Grant\s+No\.?|NSFC|National\s+Natural\s+Science\s+Foundation|ERC\s+Grant)\b|国家自然科学基金|项目编号",
         re.IGNORECASE,
@@ -1879,20 +1899,37 @@ def check_double_blind(
         re.IGNORECASE,
     )
 
+    in_front_matter = True
     for ln_idx, line in enumerate(raw_text.splitlines(), start=1):
         s = line.strip()
         if not s:
             continue
+        if body_start_re.match(s) or ln_idx > 30:
+            in_front_matter = False
         m_em = email_re.search(s)
         if m_em:
             add_line_finding(
                 findings, path, ln_idx, "blind-leak",
                 f"email address exposed in double-blind file: {m_em.group(0)}", m_em.start() + 1, "error",
             )
-        if id_heading_re.match(s):
+        m_id = id_heading_re.match(s)
+        if m_id:
+            tail = s[m_id.end():].strip()
+            if not (tail and anon_tail_re.match(tail)):
+                add_line_finding(
+                    findings, path, ln_idx, "blind-leak",
+                    f"identifying section/line present in double-blind file: {s[:60]}", 1, "error",
+                )
+        m_au = author_line_re.match(s)
+        if m_au and not anon_tail_re.match(m_au.group(1)):
             add_line_finding(
                 findings, path, ln_idx, "blind-leak",
-                f"identifying section/line present in double-blind file: {s[:60]}", 1, "error",
+                f"author/affiliation line present in double-blind file: {s[:60]}", 1, "error",
+            )
+        elif in_front_matter and front_affil_re.search(s):
+            add_line_finding(
+                findings, path, ln_idx, "blind-leak",
+                f"front-matter affiliation exposed in double-blind file: {s[:60]}", 1, "error",
             )
         m_gr = grant_re.search(s)
         if m_gr:
@@ -1915,10 +1952,11 @@ def check_double_blind(
                 m_sc.start() + 1, "warn",
             )
 
-    if path.suffix.lower() == ".docx" and path.is_file():
+    if path.suffix.lower() in {".docx", ".xlsx"} and path.is_file():
         try:
             with zipfile.ZipFile(path, "r") as zf:
-                if "docProps/core.xml" in zf.namelist():
+                names = set(zf.namelist())
+                if "docProps/core.xml" in names:
                     root = ET.fromstring(zf.read("docProps/core.xml"))
                     for elem in root:
                         tag = elem.tag.split("}")[-1].lower()
@@ -1926,9 +1964,35 @@ def check_double_blind(
                         if tag in {"creator", "lastmodifiedby"} and val:
                             add_line_finding(
                                 findings, path, 1, "blind-leak",
-                                f"DOCX metadata '{tag}' exposes identity ({val!r}) in double-blind file",
+                                f"{path.suffix.upper().lstrip('.')} metadata '{tag}' exposes identity ({val!r}) in double-blind file",
                                 1, "error",
                             )
+                if path.suffix.lower() == ".docx":
+                    for member in sorted(names):
+                        if member == "word/comments.xml":
+                            c_root = ET.fromstring(zf.read(member))
+                            for elem in c_root.iter():
+                                if elem.tag.split("}")[-1] == "comment":
+                                    author = next(
+                                        (v.strip() for k, v in elem.attrib.items() if k.split("}")[-1] == "author" and v.strip()),
+                                        "",
+                                    )
+                                    if author:
+                                        add_line_finding(
+                                            findings, path, 1, "blind-leak",
+                                            f"DOCX comment author exposes identity ({author!r}) in double-blind file",
+                                            1, "error",
+                                        )
+                                        break
+                        elif re.fullmatch(r"word/(?:header|footer)\d*\.xml", member):
+                            h_root = ET.fromstring(zf.read(member))
+                            h_text = " ".join("".join(t.text or "" for t in p.iter() if t.tag.split("}")[-1] == "t") for p in h_root.iter() if p.tag.split("}")[-1] == "p").strip()
+                            if h_text and (email_re.search(h_text) or front_affil_re.search(h_text) or grant_re.search(h_text)):
+                                add_line_finding(
+                                    findings, path, 1, "blind-leak",
+                                    f"DOCX {member} exposes identifying text ({h_text[:60]!r}) in double-blind file",
+                                    1, "error",
+                                )
         except (OSError, zipfile.BadZipFile, ET.ParseError):
             pass
 
