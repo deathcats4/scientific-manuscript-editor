@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-14 — Removed the mechanical five-way defensive-writing disposition (KEEP/TIGHTEN/RELOCATE/QUERY/CUT) and blanket missing-measurement retention cue in SKILL.md and references/academic-naturalness.md, restoring direct removal of prebuttals and unsolicited caveats while preserving load-bearing boundaries and anti-trailing-brake checks
 - 2026-12-14 — Fixed manuscript_lint.py compare unit/swap/polarity/negation/scope detection, isolated optional/negative guide rules and venue transfers in profile, and surfaced missing-baseline check statuses in text/JSON.
 - 2026-12-11 — Every prose edit now checks naturalness and scientific qualifiers, with explicit reviewer-response routing and lightweight local checks that guide follow-up review.
 - 2026-12-11 — Isolated out-of-scope lint/TODO findings from authorized edits, unified shared substantive baseline across single-section and full-manuscript routes, clarified compare preconditions and section-audit triggers, fixed scientific phrasing examples, and improved double-blind affiliation/XLSX/DOCX checks.
