@@ -185,9 +185,20 @@ def _main_profile(argv: list[str]) -> int:
             else:
                 out_path.write_text(rendered_md.rstrip() + "\n", encoding="utf-8")
         if args.write_baseline and report.get("baseline") and report["baseline"].get("profile"):
-            write_baseline_cache(Path(args.write_baseline), report["baseline"], force=args.force)
+            write_baseline_cache(
+                Path(args.write_baseline),
+                report["baseline"],
+                force=args.force,
+                venue=args.venue,
+            )
         if args.write_config and isinstance(report.get("format_snapshot"), dict):
-            write_lint_config(Path(args.write_config), report["format_snapshot"]["suggested_config"], force=args.force)
+            write_lint_config(
+                Path(args.write_config),
+                report["format_snapshot"]["suggested_config"],
+                force=args.force,
+                venue=args.venue,
+                guide_path=args.guide,
+            )
     except (OSError, ValueError) as exc:
         print(f"profile error: {exc}", file=sys.stderr)
         return 1
@@ -388,24 +399,48 @@ def main(argv: list[str] | None = None) -> int:
         target_paths = [p for p in target_paths if p.resolve() != hl_resolved]
     ref_baseline = None
     ref_notices: list[str] = []
+    ref_requested = bool(style_audit and (ref_paths or (isinstance(cfg_baseline, str) and cfg_baseline.strip())))
+    ref_missing_input = False
+    ref_skipped_no_section_arg = False
     if style_audit:
         if ref_paths:
             ref_baseline = build_ref_baseline(ref_paths, section_query=ref_section, allowed_parens=allowed_parens or None)
+            if ref_baseline.get("success_count", 0) == 0:
+                ref_missing_input = True
+                ref_notices.append(
+                    f"[GAP] Reference comparison blocked: 0/{ref_baseline.get('requested_count', 0)} reference source(s) usable"
+                    + (f" for section {ref_section!r}." if ref_section else ".")
+                )
         elif isinstance(cfg_baseline, str) and cfg_baseline.strip():
             base_p = Path(cfg_baseline)
             if not base_p.is_absolute() and args.config:
                 base_p = Path(args.config).resolve().parent / base_p
             if not base_p.is_file():
-                ref_notices.append(f"[INFO] Configured ref_baseline not found: {base_p}; skipping baseline drift comparison.")
+                ref_missing_input = True
+                ref_notices.append(
+                    f"[GAP] Configured ref_baseline not found: {base_p}; reference comparison could not run."
+                )
             elif ref_section:
                 ref_baseline = _load_cached_ref_baseline(base_p, section_query=ref_section)
+                if ref_baseline is None:
+                    ref_missing_input = True
+                    ref_notices.append(f"[GAP] Configured ref_baseline is invalid JSON or schema: {base_p}.")
+                elif ref_baseline.get("success_count", 0) == 0:
+                    ref_missing_input = True
+                    ref_notices.append(
+                        f"[GAP] Cached ref_baseline ({base_p.name}) has no section matching {ref_section!r}."
+                    )
             else:
                 loaded_all = _load_cached_ref_baseline(base_p, section_query=None)
-                if loaded_all and loaded_all.get("success_count"):
+                if loaded_all is None:
+                    ref_missing_input = True
+                    ref_notices.append(f"[GAP] Configured ref_baseline is invalid JSON or schema: {base_p}.")
+                elif loaded_all.get("success_count"):
                     ref_baseline = loaded_all
-                elif loaded_all and loaded_all.get("skipped_sources"):
+                elif loaded_all.get("skipped_sources"):
                     avail = loaded_all["skipped_sources"][0].get("all_headings") or []
                     if avail:
+                        ref_skipped_no_section_arg = True
                         ref_notices.append(
                             f"[INFO] Cached ref_baseline ({base_p.name}) has section baselines [{', '.join(avail)}]; pass --ref-section <Section> to run section drift."
                         )
@@ -457,10 +492,67 @@ def main(argv: list[str] | None = None) -> int:
         )
         all_findings.extend(hl_findings)
 
+    style_kinds = {
+        "dash-cluster", "paren-cluster", "symbol-chain", "tier1-style", "tier2-cluster",
+        "trailing-participle", "empty-preface", "rhetorical-scaffold", "opener-recurrence",
+        "reporting-recurrence", "ordinal-scaffold", "phrase-recurrence", "ref-excess", "ref-style-drift",
+    }
+    ref_kinds = {"ref-excess", "ref-style-drift"}
+    supp_kinds = {"supp-missing", "supp-uncited", "supp-prefix-mix"}
+    hl_kinds = {"highlight-count", "highlight-length"}
+    special_kinds = style_kinds | supp_kinds | hl_kinds | {"blind-leak", "missing-section"}
+
+    has_mech_findings = any(f.kind not in special_kinds for f in all_findings)
+    has_style_findings = any(f.kind in style_kinds for f in all_findings)
+    has_ref_findings = any(f.kind in ref_kinds for f in all_findings)
+
+    if not ref_requested:
+        ref_status = "not_requested"
+    elif ref_missing_input:
+        ref_status = "missing_input"
+    elif ref_skipped_no_section_arg or (all_metrics and all(m.get("ref_skip_reason") for m in all_metrics)):
+        ref_status = "skipped"
+    elif has_ref_findings:
+        ref_status = "findings"
+    else:
+        ref_status = "completed"
+
+    checks_status = {
+        "mechanical": "findings" if has_mech_findings else "completed",
+        "style_audit": (
+            "not_requested" if not style_audit else ("findings" if has_style_findings else "completed")
+        ),
+        "reference_comparison": ref_status,
+        "required_sections": (
+            "not_requested"
+            if not required_sections
+            else ("findings" if any(f.kind == "missing-section" for f in all_findings) else "completed")
+        ),
+        "double_blind": (
+            "not_requested"
+            if not double_blind
+            else ("findings" if any(f.kind == "blind-leak" for f in all_findings) else "completed")
+        ),
+        "supplement": (
+            "not_requested"
+            if supp_summary is None
+            else ("findings" if any(f.kind in supp_kinds for f in all_findings) else "completed")
+        ),
+        "highlights": (
+            "not_requested"
+            if hl_summary is None
+            else ("findings" if any(f.kind in hl_kinds for f in all_findings) else "completed")
+        ),
+    }
+    if not target_paths:
+        checks_status["mechanical"] = "missing_input"
+
     if args.json:
         print(
             json.dumps(
                 {
+                    "checks": checks_status,
+                    "notices": ref_notices,
                     "metrics": all_metrics,
                     "findings": [asdict(item) for item in all_findings],
                     **({"ref_baseline": ref_baseline} if ref_baseline is not None else {}),
@@ -472,6 +564,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
     else:
+        print("CHECKS: " + ", ".join(f"{k}={v}" for k, v in checks_status.items()))
         for notice in ref_notices:
             print(notice)
         if ref_baseline is not None:
@@ -508,7 +601,7 @@ def main(argv: list[str] | None = None) -> int:
 
     has_error = any(f.severity == "error" for f in all_findings)
     has_warn = any(f.severity == "warn" for f in all_findings)
-    return 1 if (has_error or (strict and has_warn)) else 0
+    return 1 if (has_error or ref_missing_input or (strict and has_warn)) else 0
 
 
 if __name__ == "__main__":

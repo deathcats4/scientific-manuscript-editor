@@ -33,6 +33,35 @@ from .text_utils import (
 )
 
 
+_NEGATED_DOUBLE_BLIND_RE = re.compile(
+    r"(?:"
+    r"\b(?:do\s+not|does\s+not|don't|not|no|never|neither|without)\b[^.\n]{0,40}\b(?:offer|provide|use|support|require|allow|accept)?\s*double[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b"
+    r"|\bdouble[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b[^.\n]{0,30}\b(?:not\s+(?:offered|used|supported|required|available)|optional|unavailable)\b"
+    r"|不(?:提供|采用|实行|支持|要求)双盲|非双盲"
+    r")",
+    re.IGNORECASE,
+)
+_POSITIVE_DOUBLE_BLIND_RE = re.compile(
+    r"\bdouble[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b|双盲|匿名审稿",
+    re.IGNORECASE,
+)
+_POSITIVE_SINGLE_BLIND_RE = re.compile(
+    r"\bsingle[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b|单盲",
+    re.IGNORECASE,
+)
+_NON_MANDATORY_DECL_RE = re.compile(
+    r"\b(?:optional|not\s+required|not\s+needed|not\s+mandatory|unnecessary|exempt|waived|"
+    r"if\s+applicable|when\s+applicable|where\s+applicable|voluntary|encouraged\s+but\s+not)\b|"
+    r"\bno\s+[A-Za-z ]{1,30}\b(?:statement|approval|declaration)?\s*required\b|"
+    r"(?:可选|非必需|不要求|不需要|无需|免除|如适用|视情况)",
+    re.IGNORECASE,
+)
+
+
+def _guide_clauses(plain_text: str) -> list[str]:
+    return [c.strip() for c in re.split(r"[.!?\n。！？;；]+|,\s*(?=(?:whereas|while|however|but)\b)", plain_text) if c.strip()]
+
+
 def _guide_window(plain_text: str, keyword_pat: str, span: int = 420) -> str:
     m = re.search(keyword_pat, plain_text, re.IGNORECASE)
     if not m:
@@ -105,12 +134,30 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         rules["highlights"] = ", ".join(hl_parts)
         notes.append(f"Highlights: {rules['highlights']}")
 
-    if re.search(r"\bdouble[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b|双盲|匿名审稿", collapsed, re.IGNORECASE):
+    clauses = _guide_clauses(plain)
+    has_pos_double = False
+    has_neg_double = False
+    has_pos_single = False
+    for clause in clauses:
+        if _NEGATED_DOUBLE_BLIND_RE.search(clause):
+            has_neg_double = True
+            if _POSITIVE_SINGLE_BLIND_RE.search(clause):
+                has_pos_single = True
+            continue
+        if _POSITIVE_DOUBLE_BLIND_RE.search(clause):
+            has_pos_double = True
+        if _POSITIVE_SINGLE_BLIND_RE.search(clause):
+            has_pos_single = True
+
+    if has_pos_double:
         rules["blinding"] = "double-blind"
         notes.append("Review model: double-blind / double-anonymized")
-    elif re.search(r"\bsingle[- ]?(?:blind(?:ed)?|anonymi[sz]ed)\b|单盲", collapsed, re.IGNORECASE):
+    elif has_pos_single:
         rules["blinding"] = "single-blind"
-        notes.append("Review model: single-blind / single-anonymized")
+        notes.append("Review model: single-blind / single-anonymized" + (" (double-blind not offered)" if has_neg_double else ""))
+    elif has_neg_double:
+        rules["blinding"] = "not-double-blind"
+        notes.append("Review model: double-blind not offered/required")
 
     if re.search(r"(?:no|avoid|disallow(?:ed)?|do\s+not\s+use)\s+em[- ]?dash|禁用长破折号", collapsed, re.IGNORECASE):
         rules["no_em_dash"] = True
@@ -135,8 +182,7 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         rules["citation_style"] = "numeric"
         notes.append("Citations: numeric")
 
-    decl_hits: list[str] = []
-    for label, pat in (
+    decl_patterns = (
         ("CRediT", r"\bCRediT\b|author\s+contributions?|作者贡献"),
         ("Competing interest", r"competing\s+interests?|conflict\s+of\s+interest|利益冲突"),
         ("Data availability", r"data\s+availability|数据可用性?"),
@@ -145,12 +191,22 @@ def _parse_guide_constraints(guide_path: Path) -> dict:
         ("TOC Graphic / Graphical Abstract", r"\bTOC\s+graphic\b|\btable\s+of\s+contents\s+graphic\b|\bgraphical\s+abstract\b|图文摘要"),
         ("Acknowledgements", r"acknowledgements?|致谢"),
         ("Funding", r"\bfunding\b|基金资助|资助项目"),
-    ):
-        if re.search(pat, collapsed, re.IGNORECASE):
-            decl_hits.append(label)
-    if decl_hits:
-        rules["required_declarations"] = decl_hits
-        notes.append(f"Declarations mentioned: {', '.join(decl_hits)}")
+    )
+    decl_required: list[str] = []
+    decl_optional: list[str] = []
+    for clause in clauses:
+        is_non_mandatory = bool(_NON_MANDATORY_DECL_RE.search(clause))
+        for label, pat in decl_patterns:
+            if re.search(pat, clause, re.IGNORECASE):
+                target_list = decl_optional if is_non_mandatory else decl_required
+                if label not in target_list:
+                    target_list.append(label)
+    if decl_required:
+        rules["required_declarations"] = decl_required
+        notes.append(f"Declarations required: {', '.join(decl_required)}")
+    if decl_optional:
+        rules["optional_declarations"] = decl_optional
+        notes.append(f"Declarations optional/not required: {', '.join(decl_optional)}")
 
     supp_chunks: list[str] = []
     for m_s in re.finditer(
@@ -575,9 +631,17 @@ def load_config(config_path: str | None) -> dict:
     return data
 
 
-def write_lint_config(config_path: Path, suggested_config: dict, *, force: bool = False) -> dict:
-    """Merge suggested venue lint rules into .manuscript_lint.json without dropping custom user keys."""
+def write_lint_config(
+    config_path: Path,
+    suggested_config: dict,
+    *,
+    force: bool = False,
+    venue: str | None = None,
+    guide_path: str | None = None,
+) -> dict:
+    """Merge suggested venue lint rules into .manuscript_lint.json while isolating venue switches."""
     merged: dict[str, object] = {}
+    prev_meta: dict[str, object] = {}
     if config_path.is_file() and not force:
         try:
             existing = json.loads(config_path.read_text(encoding="utf-8-sig"))
@@ -590,16 +654,45 @@ def write_lint_config(config_path: Path, suggested_config: dict, *, force: bool 
                 f"existing config {config_path} must be a JSON object; fix it or pass --force to overwrite"
             )
         merged.update(existing)
+        raw_meta = merged.get("_profile_meta")
+        if isinstance(raw_meta, dict):
+            prev_meta = raw_meta
+
+    prev_venue = str(prev_meta.get("venue") or "").strip()
+    prev_guide = str(prev_meta.get("guide") or "").strip()
+    cur_venue = (venue or "").strip()
+    cur_guide = (guide_path or "").strip()
+    venue_switched = bool(cur_venue and prev_venue and cur_venue.lower() != prev_venue.lower())
+    guide_replaced = bool(cur_guide and prev_guide and cur_guide != prev_guide)
+    # Also clear prior profile-managed keys when switching venue/guide even if no _profile_meta key existed yet?
+    # Keep manual configs untouched when prev_meta is absent; only clear keys recorded as profile-managed.
+    prev_managed = [k for k in (prev_meta.get("managed_keys") or []) if isinstance(k, str)]
+    if (venue_switched or guide_replaced) and prev_managed:
+        for stale_key in prev_managed:
+            if stale_key != "ref_baseline":
+                merged.pop(stale_key, None)
+
     if "ref_baseline" in suggested_config:
         # Drop legacy raw-PDF ref keys so they do not silently shadow the cached ref_baseline
         merged.pop("ref", None)
         merged.pop("ref_section", None)
+
+    written_keys: list[str] = []
     for key, value in suggested_config.items():
         if key == "count_dashes" and merged.get("no_em_dash"):
             continue
         if key == "style_audit" and key in merged:
             continue
         merged[key] = value
+        written_keys.append(key)
+
+    next_managed = set(written_keys) if (venue_switched or guide_replaced) else (set(prev_managed) | set(written_keys))
+    merged["_profile_meta"] = {
+        "venue": cur_venue or prev_venue or None,
+        "guide": cur_guide or (None if venue_switched else prev_guide or None),
+        "managed_keys": sorted(next_managed),
+    }
+
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return merged
@@ -934,6 +1027,24 @@ def format_style_profile_markdown(report: dict) -> str:
 def merge_venue_profile_markdown(existing: str, report: dict) -> str:
     """Update only the venue format block and active section block, preserving other sections, metadata, and manual notes."""
     updated = existing
+    new_venue = str(report.get("venue") or "").strip()
+    m_old_venue = re.search(r"(?m)^- Target venue:\s*(.+)$", updated)
+    old_venue = m_old_venue.group(1).strip() if m_old_venue else ""
+    if new_venue and old_venue and new_venue.lower() != old_venue.lower():
+        # Venue transfer: do not carry over old venue guide rules or old venue section baselines.
+        fresh = format_style_profile_markdown(report)
+        m_prov = re.search(r"(?ms)^## 4\. Project Revision Provenance.*$", updated)
+        default_prov_prefix = (
+            "Record AI-assisted or unknown-origin `compare` diffs as local observations for this manuscript."
+        )
+        if m_prov and default_prov_prefix not in m_prov.group(0):
+            fresh = re.sub(
+                r"(?ms)^## 4\. Project Revision Provenance.*$",
+                m_prov.group(0).rstrip(),
+                fresh,
+            )
+        return fresh
+
     fmt = report.get("format_snapshot")
     has_fmt_data = isinstance(fmt, dict) and (bool(fmt.get("papers")) or bool(fmt.get("guide")))
     fmt_pat = re.compile(r"<!-- VENUE-FORMAT:START -->.*?<!-- VENUE-FORMAT:END -->", re.DOTALL)

@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-14 — Fixed manuscript_lint.py compare unit/swap/polarity/negation/scope detection, isolated optional/negative guide rules and venue transfers in profile, and surfaced missing-baseline check statuses in text/JSON.
 - 2026-12-11 — Every prose edit now checks naturalness and scientific qualifiers, with explicit reviewer-response routing and lightweight local checks that guide follow-up review.
 - 2026-12-11 — Isolated out-of-scope lint/TODO findings from authorized edits, unified shared substantive baseline across single-section and full-manuscript routes, clarified compare preconditions and section-audit triggers, fixed scientific phrasing examples, and improved double-blind affiliation/XLSX/DOCX checks.
 - 2026-12-11 — Refactored SKILL.md into a thin two-tier dynamic router exposing all 19 references, removing the global 2-4 file cap, and requiring section-by-section playbook loading for full-manuscript drafting and revision.

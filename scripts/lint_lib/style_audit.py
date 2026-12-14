@@ -332,10 +332,19 @@ def _load_cached_ref_baseline(cache_path: Path, section_query: str | None = None
     return restored
 
 
-def write_baseline_cache(cache_path: Path, baseline: dict, *, force: bool = False) -> None:
-    """Merge a section baseline into a reusable JSON cache without dropping other sections."""
+def write_baseline_cache(
+    cache_path: Path,
+    baseline: dict,
+    *,
+    force: bool = False,
+    venue: str | None = None,
+) -> None:
+    """Merge a section baseline into a reusable JSON cache without dropping other sections of the same venue."""
     sec_key = (baseline.get("section_query") or "__all__").strip()
+    cur_venue = (venue or "").strip()
     payload: dict[str, object] = {"format_version": 1, "sections": {}}
+    if cur_venue:
+        payload["venue"] = cur_venue
     if cache_path.is_file() and not force:
         try:
             existing = json.loads(cache_path.read_text(encoding="utf-8-sig"))
@@ -347,7 +356,13 @@ def write_baseline_cache(cache_path: Path, baseline: dict, *, force: bool = Fals
             raise ValueError(
                 f"existing baseline cache {cache_path} has an unexpected schema; fix it or pass --force to overwrite"
             )
-        payload = existing
+        prev_venue = str(existing.get("venue") or "").strip()
+        if cur_venue and prev_venue and cur_venue.lower() != prev_venue.lower():
+            payload = {"format_version": 1, "venue": cur_venue, "sections": {}}
+        else:
+            payload = existing
+            if cur_venue:
+                payload["venue"] = cur_venue
     sections: dict = payload.setdefault("sections", {})  # type: ignore[assignment]
     for old_key in [k for k in sections if isinstance(k, str) and k.strip().lower() == sec_key.lower()]:
         del sections[old_key]

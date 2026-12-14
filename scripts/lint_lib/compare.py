@@ -49,6 +49,35 @@ _ZH_NON_AUTHOR_PREFIX = tuple("本该此其某各诸第")
 _ZH_NON_AUTHOR_SUFFIX = tuple("年月日期区省市县国矿组层带段型法率量度值版表图式节章")
 _NUM_CITE_BRACKET_RE = re.compile(r"(?<!\\)\[\s*(\d+(?:\s*[-–,，]\s*\d+)*)\s*\](?!\()")
 _MD_REF_DEF_LINE_RE = re.compile(r"^\s*\[\d+\]:")
+_UNIT_TOKEN_PATTERN = (
+    r"(?:%|‰|°[CF]?|℃|vol%|area%|wt%|mol%|at%|ppm|ppb|ppt|mD|"
+    r"[µμumkMGTnp]?(?:Hz|Pa|e?V|[AWJ]|mol|eq|bar|atm|rpm|bp|kb|Mb|Gb)|"
+    r"[µμumnc]?m(?:/[A-Za-z0-9µμ°%^-]+)*|"
+    r"[µμumk]?g(?:/[A-Za-z0-9µμ°%^-]+)*|"
+    r"[µμumk]?L(?:/[A-Za-z0-9µμ°%^-]+)*|"
+    r"ms|µs|μs|ns|min|hrs?)"
+    r"(?:(?:\s*[·•]\s*|\s*/\s*)[A-Za-z0-9µμ°%^-]+|\^-?\d+)*"
+)
+_NUMBER_UNIT_RE = re.compile(
+    rf"(?<![A-Za-z0-9_])(\d+(?:,\d{{3}})*(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*({_UNIT_TOKEN_PATTERN})(?![A-Za-z0-9_])"
+)
+_DIR_UP_RE = re.compile(
+    r"\b(?:increase[sd]?|increasing|higher|rise[sn]?|rising|elevate[sd]?)\b|(?:升高|增加|上升|提高|增强)"
+)
+_DIR_DOWN_RE = re.compile(
+    r"\b(?:decrease[sd]?|decreasing|lower|drop(?:s|ped|ping)?|decline[sd]?|declining|reduce[sd]?|reducing)\b|(?:降低|减少|下降|减弱)"
+)
+_SCOPE_BROAD_RE = re.compile(
+    r"\b(?:all|every|always|throughout|entire(?:ly)?|whole|global(?:ly)?|universal(?:ly)?)\b|"
+    r"(?:全部|所有|全区|整体|普遍|始终)",
+    re.IGNORECASE,
+)
+_SCOPE_NARROW_RE = re.compile(
+    r"\b(?:selected|subset|partial(?:ly)?|local(?:ly)?|limited|only|merely|solely|few|several|"
+    r"two|three|four|five|six|seven|eight|nine|ten)\b|"
+    r"(?:仅|局部|部分|少数|特定|个别|有限)",
+    re.IGNORECASE,
+)
 
 
 def _body_without_references(text: str, is_tex: bool = False) -> str:
@@ -151,13 +180,14 @@ def _strip_zh_citations(text: str) -> str:
     return cleaned
 
 
-def _extract_citations(
+def _extract_citations_and_seq(
     text: str,
     *,
     include_numeric: bool = True,
     is_tex: bool = False,
-) -> Counter[str]:
+) -> tuple[Counter[str], list[str]]:
     counts: Counter[str] = Counter()
+    events: list[tuple[int, str]] = []
     body = _body_without_references(text, is_tex=is_tex)
     masked_body = mask_code_and_math(body, is_tex=is_tex)
 
@@ -165,14 +195,18 @@ def _extract_citations(
         for key in m.group(1).split(","):
             k = key.strip()
             if k:
-                counts[f"\\cite{{{k}}}"] += 1
+                tok = f"\\cite{{{k}}}"
+                counts[tok] += 1
+                events.append((m.start(), tok))
 
     for m in AUTHOR_YEAR_CITE_RE.finditer(masked_body):
         author = re.sub(r"\s*&\s*", " and ", m.group(1).strip())
         if author.lower() in NON_AUTHOR_CAPS:
             continue
         for y in _expand_year_list(m.group(2)):
-            counts[f"{author}, {y}"] += 1
+            tok = f"{author}, {y}"
+            counts[tok] += 1
+            events.append((m.start(), tok))
 
     # Chinese parenthetical author-year: （张三等，2023；李四、王五，2021a, b）
     paren_spans: list[tuple[int, int]] = []
@@ -186,7 +220,9 @@ def _extract_citations(
             matched_any = True
             zh_author = re.sub(r"[与、]", "和", m_it.group(1).strip())
             for y in _expand_year_list(m_it.group(2)):
-                counts[f"{zh_author}, {y}"] += 1
+                tok = f"{zh_author}, {y}"
+                counts[tok] += 1
+                events.append((m_blk.start(), tok))
         if matched_any:
             paren_spans.append((m_blk.start(), m_blk.end()))
 
@@ -199,7 +235,9 @@ def _extract_citations(
             continue
         zh_author = re.sub(r"[与、]", "和", m.group(1).strip())
         for y in _expand_year_list(m.group(2)):
-            counts[f"{zh_author}, {y}"] += 1
+            tok = f"{zh_author}, {y}"
+            counts[tok] += 1
+            events.append((m.start(), tok))
         multi_spans.append((m.start(), m.end()))
 
     for m in _ZH_NARR_SINGLE_RE.finditer(masked_body):
@@ -210,28 +248,51 @@ def _extract_citations(
             continue
         zh_author = m.group(1).strip()
         for y in _expand_year_list(m.group(2)):
-            counts[f"{zh_author}, {y}"] += 1
+            tok = f"{zh_author}, {y}"
+            counts[tok] += 1
+            events.append((pos, tok))
 
     if include_numeric:
-        for line in masked_body.splitlines():
-            if _MD_REF_DEF_LINE_RE.match(line):
-                continue
-            for m in _NUM_CITE_BRACKET_RE.finditer(line):
-                expanded = _expand_numeric_bracket(m.group(1))
-                if expanded:
-                    for n in expanded:
-                        counts[f"[{n}]"] += 1
+        offset = 0
+        for line in masked_body.splitlines(keepends=True):
+            if not _MD_REF_DEF_LINE_RE.match(line):
+                for m in _NUM_CITE_BRACKET_RE.finditer(line):
+                    expanded = _expand_numeric_bracket(m.group(1))
+                    if expanded:
+                        for n in expanded:
+                            tok = f"[{n}]"
+                            counts[tok] += 1
+                            events.append((offset + m.start(), tok))
+            offset += len(line)
 
+    events.sort(key=lambda item: item[0])
+    return counts, [tok for _, tok in events]
+
+
+def _extract_citations(
+    text: str,
+    *,
+    include_numeric: bool = True,
+    is_tex: bool = False,
+) -> Counter[str]:
+    counts, _ = _extract_citations_and_seq(text, include_numeric=include_numeric, is_tex=is_tex)
     return counts
 
 
-def _extract_display_refs(text: str) -> Counter[str]:
+def _extract_display_refs_and_seq(text: str) -> tuple[Counter[str], list[str]]:
     counts: Counter[str] = Counter()
+    seq: list[str] = []
     for m in DISPLAY_REF_RE.finditer(text):
         norm = re.sub(r"\s+", " ", m.group(0)).strip().lower()
         norm = norm.replace("figure", "fig").replace("equation", "eq")
         norm = norm.replace(".", "").replace("(", "").replace(")", "").replace("（", "").replace("）", "")
         counts[norm] += 1
+        seq.append(norm)
+    return counts, seq
+
+
+def _extract_display_refs(text: str) -> Counter[str]:
+    counts, _ = _extract_display_refs_and_seq(text)
     return counts
 
 
@@ -257,7 +318,12 @@ def _strip_numeric_cites_for_numbers(body_text: str, is_tex: bool = False) -> st
     return "".join(chars)
 
 
-def _extract_numbers(text: str, is_tex: bool = False) -> Counter[str]:
+def _norm_unit(raw_unit: str) -> str:
+    u = re.sub(r"\s+", "", raw_unit).replace("μ", "µ").replace("℃", "°C")
+    return u
+
+
+def _extract_numbers_and_units(text: str, is_tex: bool = False) -> tuple[Counter[str], list[str], Counter[str]]:
     body_text = _body_without_references(text, is_tex=is_tex)
     cleaned = _strip_numeric_cites_for_numbers(body_text, is_tex=is_tex)
     cleaned = URL_TOKEN.sub(" ", cleaned)
@@ -270,9 +336,90 @@ def _extract_numbers(text: str, is_tex: bool = False) -> Counter[str]:
     cleaned = _SAMPLE_ID_RE.sub(" ", cleaned)
     cleaned = _DIM_TAG_RE.sub(" ", cleaned)
     counts: Counter[str] = Counter()
+    seq: list[str] = []
     for m in NUMBER_RE.finditer(cleaned):
-        counts[m.group(0).replace(",", "")] += 1
+        tok = m.group(0).replace(",", "")
+        counts[tok] += 1
+        seq.append(tok)
+    unit_counts: Counter[str] = Counter()
+    for m in _NUMBER_UNIT_RE.finditer(cleaned):
+        unit_counts[_norm_unit(m.group(2))] += 1
+    return counts, seq, unit_counts
+
+
+def _extract_numbers(text: str, is_tex: bool = False) -> Counter[str]:
+    counts, _, _ = _extract_numbers_and_units(text, is_tex=is_tex)
     return counts
+
+
+def _negation_clause_signatures(prose: str) -> list[set[str]]:
+    """Capture content-token contexts for each clause carrying a negation marker."""
+    clauses = [c.strip() for c in re.split(r"[.!?;。！？；,，\n]+", prose) if c.strip()]
+    sigs: list[set[str]] = []
+    for clause in clauses:
+        if not NEGATION_RE.search(clause):
+            continue
+        stripped = NEGATION_RE.sub(" ", clause)
+        en_toks = set(re.findall(r"[A-Za-z0-9]{2,}", stripped.lower()))
+        zh_runs = re.findall(r"[\u4e00-\u9fff]+", stripped)
+        zh_toks: set[str] = set()
+        for run in zh_runs:
+            if len(run) <= 2:
+                zh_toks.add(run)
+            else:
+                zh_toks.update(run[i : i + 2] for i in range(len(run) - 1))
+        sigs.append(en_toks | zh_toks)
+    return sigs
+
+
+def _negation_attachment_changed(before_prose: str, after_prose: str) -> bool:
+    b_sigs = _negation_clause_signatures(before_prose)
+    a_sigs = _negation_clause_signatures(after_prose)
+    if not b_sigs or len(b_sigs) != len(a_sigs):
+        return False
+    # Each original negated clause should retain strong overlap with a matching revised negated clause.
+    used: set[int] = set()
+    for bs in b_sigs:
+        if not bs:
+            continue
+        best_idx = -1
+        best_jaccard = -1.0
+        for idx, asig in enumerate(a_sigs):
+            if idx in used or not asig:
+                continue
+            jaccard = len(bs & asig) / max(1, len(bs | asig))
+            if jaccard > best_jaccard:
+                best_jaccard = jaccard
+                best_idx = idx
+        if best_idx == -1 or best_jaccard < 0.6:
+            return True
+        used.add(best_idx)
+    return False
+
+
+def _changed_clauses(before_prose: str, after_prose: str, limit: int = 6) -> list[dict[str, str]]:
+    """Pair changed clauses/sentences for manual verification."""
+    split_pat = re.compile(
+        r"(?<!\bFig)(?<!\bFigs)(?<!\bEq)(?<!\bEqs)(?<!\bRef)(?<!\bRefs)(?<!\bTab)(?<!\bNo)(?<!\bVol)(?<!\bDr)(?<!\bet al)"
+        r"(?<=[.!?;。！？；])\s+|\n+"
+    )
+    b_parts = [p.strip() for p in split_pat.split(before_prose) if p.strip()]
+    a_parts = [p.strip() for p in split_pat.split(after_prose) if p.strip()]
+    if not b_parts or not a_parts:
+        return []
+    sm = difflib.SequenceMatcher(None, b_parts, a_parts)
+    changes: list[dict[str, str]] = []
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        before_span = " ".join(b_parts[i1:i2]).strip()
+        after_span = " ".join(a_parts[j1:j2]).strip()
+        if before_span == after_span:
+            continue
+        changes.append({"before": before_span[:240], "after": after_span[:240]})
+        if len(changes) >= limit:
+            break
+    return changes
 
 
 def _counter_diff(before: Counter[str], after: Counter[str]) -> tuple[dict[str, int], dict[str, int]]:
@@ -290,17 +437,25 @@ def run_compare(
     b_prose, _ = _mask_for_style(before_text, is_tex=before_is_tex)
     a_prose, _ = _mask_for_style(after_text, is_tex=after_is_tex)
 
-    num_missing, num_added = _counter_diff(
-        _extract_numbers(before_text, is_tex=before_is_tex),
-        _extract_numbers(after_text, is_tex=after_is_tex),
-    )
-    cite_missing, cite_added = _counter_diff(
-        _extract_citations(before_text, include_numeric=True, is_tex=before_is_tex),
-        _extract_citations(after_text, include_numeric=True, is_tex=after_is_tex),
-    )
-    ref_missing, ref_added = _counter_diff(_extract_display_refs(before_text), _extract_display_refs(after_text))
+    b_nums, b_num_seq, b_units = _extract_numbers_and_units(before_text, is_tex=before_is_tex)
+    a_nums, a_num_seq, a_units = _extract_numbers_and_units(after_text, is_tex=after_is_tex)
+    num_missing, num_added = _counter_diff(b_nums, a_nums)
 
-    hard_pass = not any([num_missing, num_added, cite_missing, cite_added, ref_missing, ref_added])
+    b_cites, b_cite_seq = _extract_citations_and_seq(before_text, include_numeric=True, is_tex=before_is_tex)
+    a_cites, a_cite_seq = _extract_citations_and_seq(after_text, include_numeric=True, is_tex=after_is_tex)
+    cite_missing, cite_added = _counter_diff(b_cites, a_cites)
+
+    b_refs, b_ref_seq = _extract_display_refs_and_seq(before_text)
+    a_refs, a_ref_seq = _extract_display_refs_and_seq(after_text)
+    ref_missing, ref_added = _counter_diff(b_refs, a_refs)
+
+    unit_missing_all, unit_added_all = _counter_diff(b_units, a_units)
+    # A unit replaced by another unit (disappearing completely or newly introduced) is a hard discrepancy;
+    # a partial count reduction when the same unit remains (e.g. "12 mg and 24 mg" -> "12 and 24 mg") is advisory.
+    unit_missing = {u: cnt for u, cnt in unit_missing_all.items() if a_units[u] == 0}
+    unit_added = {u: cnt for u, cnt in unit_added_all.items() if b_units[u] == 0}
+
+    hard_pass = not any([num_missing, num_added, unit_missing, unit_added, cite_missing, cite_added, ref_missing, ref_added])
 
     def _count_delta(regex: re.Pattern[str]) -> dict[str, int]:
         b_cnt = len(regex.findall(b_prose))
@@ -309,17 +464,47 @@ def run_compare(
 
     neg_delta = _count_delta(NEGATION_RE)
     dir_delta = _count_delta(DIRECTION_RE)
+    dir_up_delta = _count_delta(_DIR_UP_RE)
+    dir_down_delta = _count_delta(_DIR_DOWN_RE)
+    scope_broad_delta = _count_delta(_SCOPE_BROAD_RE)
+    scope_narrow_delta = _count_delta(_SCOPE_NARROW_RE)
     hedge_delta = _count_delta(HEDGE_RE)
     assertive_delta = _count_delta(ASSERTIVE_RE)
 
     advisory_flags: list[str] = []
+    if not unit_missing and not unit_added and (unit_missing_all or unit_added_all):
+        advisory_flags.append(
+            f"Attached unit count shifted (missing={unit_missing_all or {}}, added={unit_added_all or {}}); verify unit sharing."
+        )
+    if not num_missing and not num_added and b_num_seq != a_num_seq:
+        advisory_flags.append(
+            f"Number order/pairing changed ({' -> '.join(b_num_seq[:6])} vs {' -> '.join(a_num_seq[:6])}); verify subject attachment."
+        )
+    if not cite_missing and not cite_added and b_cite_seq != a_cite_seq:
+        advisory_flags.append(
+            f"Citation order changed ({' ; '.join(b_cite_seq[:5])} vs {' ; '.join(a_cite_seq[:5])}); verify claim attribution."
+        )
+    if not ref_missing and not ref_added and b_ref_seq != a_ref_seq:
+        advisory_flags.append(
+            f"Display-reference order changed ({', '.join(b_ref_seq[:6])} vs {', '.join(a_ref_seq[:6])}); verify figure/table pairing."
+        )
     if neg_delta["delta"] != 0:
         advisory_flags.append(
             f"Negation count changed ({neg_delta['before']} -> {neg_delta['after']}); verify polarity."
         )
-    if dir_delta["delta"] != 0:
+    elif _negation_attachment_changed(b_prose, a_prose):
         advisory_flags.append(
-            f"Direction-word count changed ({dir_delta['before']} -> {dir_delta['after']}); verify trend direction."
+            "Negation attachment changed while total negation count stayed constant; verify polarity per subject."
+        )
+    if dir_delta["delta"] != 0 or dir_up_delta["delta"] != 0 or dir_down_delta["delta"] != 0:
+        advisory_flags.append(
+            f"Direction polarity shifted (up {dir_up_delta['before']}->{dir_up_delta['after']}, "
+            f"down {dir_down_delta['before']}->{dir_down_delta['after']}); verify trend direction."
+        )
+    if scope_broad_delta["delta"] != 0 or scope_narrow_delta["delta"] != 0:
+        advisory_flags.append(
+            f"Scope/quantifier markers changed (broad {scope_broad_delta['before']}->{scope_broad_delta['after']}, "
+            f"narrow {scope_narrow_delta['before']}->{scope_narrow_delta['after']}); verify scope boundaries."
         )
     if assertive_delta["delta"] > 0 and hedge_delta["delta"] < 0:
         advisory_flags.append(
@@ -383,21 +568,34 @@ def run_compare(
         "candidate_rules": candidate_rules,
     }
 
+    changed_clauses = (
+        _changed_clauses(
+            _body_without_references(before_text, is_tex=before_is_tex),
+            _body_without_references(after_text, is_tex=after_is_tex),
+        )
+        if (not hard_pass or advisory_flags)
+        else []
+    )
+
     return {
         "mode": "compare",
         "hard_gate_passed": hard_pass,
         "edit_ratio": round(1.0 - similarity, 3),
         "hard_checks": {
             "numbers": {"missing": num_missing, "added": num_added},
+            "units": {"missing": unit_missing, "added": unit_added},
             "citations": {"missing": cite_missing, "added": cite_added},
             "display_refs": {"missing": ref_missing, "added": ref_added},
         },
         "advisory_checks": {
             "negation": neg_delta,
             "direction": dir_delta,
+            "direction_polarity": {"up": dir_up_delta, "down": dir_down_delta},
+            "scope": {"broad": scope_broad_delta, "narrow": scope_narrow_delta},
             "hedges": hedge_delta,
             "assertive": assertive_delta,
             "flags": advisory_flags,
+            "changed_clauses": changed_clauses,
         },
         "style_deltas": style_deltas,
     }
@@ -411,13 +609,13 @@ def format_compare_markdown(report: dict, before_name: str, after_name: str) -> 
         "",
     ]
     hc = report["hard_checks"]
-    for label, key in [("Numbers", "numbers"), ("Citations", "citations"), ("Display Refs", "display_refs")]:
-        missing = hc[key]["missing"]
-        added = hc[key]["added"]
+    for label, key in [("Numbers", "numbers"), ("Units", "units"), ("Citations", "citations"), ("Display Refs", "display_refs")]:
+        missing = hc.get(key, {}).get("missing")
+        added = hc.get(key, {}).get("added")
         if missing or added:
             lines.append(f"- [HARD] {label}: missing={missing or '{}'}, added={added or '{}'}")
     if report["hard_gate_passed"]:
-        lines.append("- [HARD] Numbers, citations, and display references preserved.")
+        lines.append("- [HARD] Extracted number, unit, citation, and display-reference counts match (verify pairing and clause attachment below).")
 
     flags = report["advisory_checks"]["flags"]
     if flags:
@@ -425,6 +623,13 @@ def format_compare_markdown(report: dict, before_name: str, after_name: str) -> 
         lines.append("Advisory Checks (verify semantic intent):")
         for f in flags:
             lines.append(f"- [ADVISORY] {f}")
+    changed = report["advisory_checks"].get("changed_clauses") or []
+    if changed:
+        lines.append("")
+        lines.append("Changed Clauses for Manual Confirmation:")
+        for item in changed:
+            lines.append(f"- BEFORE: {item['before']}")
+            lines.append(f"  AFTER:  {item['after']}")
 
     candidate_rules = report.get("style_deltas", {}).get("candidate_rules", [])
     if candidate_rules:

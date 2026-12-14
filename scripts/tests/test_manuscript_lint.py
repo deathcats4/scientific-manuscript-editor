@@ -1999,6 +1999,92 @@ See Fig.~\ref{fig:ok} and Fig.~\ref{fig:missing}.
         self.assertTrue(any(f["kind"] == "blind-leak" and "affiliation" in f["detail"] for f in f_list), f"missing affil leak: {f_list}")
         self.assertTrue(any(f["kind"] == "blind-leak" and "XLSX metadata" in f["detail"] and "Lina Chen" in f["detail"] for f in f_list), f"missing xlsx metadata leak: {f_list}")
 
+    def test_compare_semantic_swaps_venue_transfer_optional_guide_and_missing_ref_status(self) -> None:
+        # 1. Compare catches unit swaps (hard fail) + group/citation/figure/direction/scope/negation swaps (advisory)
+        r_unit = ml.run_compare("The concentration was 5 mg/L.", "The concentration was 5 g/L.")
+        self.assertFalse(r_unit["hard_gate_passed"])
+        self.assertEqual({"mg/L": 1}, r_unit["hard_checks"]["units"]["missing"])
+        self.assertEqual({"g/L": 1}, r_unit["hard_checks"]["units"]["added"])
+
+        for b_txt, a_txt, expected_substr in (
+            ("Group A yielded 12 mg and group B yielded 24 mg.", "Group A yielded 24 mg and group B yielded 12 mg.", "Number order/pairing changed"),
+            ("The signal increased by 5%.", "The signal decreased by 5%.", "Direction polarity shifted"),
+            ("In two selected fields, X was associated with Y.", "Throughout the region, X was associated with Y.", "Scope/quantifier markers changed"),
+            ("X was common [1]. Y was rare [2].", "X was common [2]. Y was rare [1].", "Citation order changed"),
+            ("A was rare (Fig. 1). B was common (Fig. 2).", "A was rare (Fig. 2). B was common (Fig. 1).", "Display-reference order changed"),
+            ("甲组未检出，乙组检出。", "甲组检出，乙组未检出。", "Negation attachment changed"),
+        ):
+            r = ml.run_compare(b_txt, a_txt)
+            self.assertTrue(r["hard_gate_passed"], b_txt)
+            self.assertTrue(any(expected_substr in flag for flag in r["advisory_checks"]["flags"]), (b_txt, r["advisory_checks"]["flags"]))
+            self.assertTrue(r["advisory_checks"]["changed_clauses"], b_txt)
+
+        # 2. Optional/negative guide constraints do not become hard config errors
+        opt_guide = self.write_doc(
+            "opt_guide.md",
+            "Review is single-blind. We do not offer double-blind review.\n"
+            "Funding and Data availability statements are optional. Ethics approval is not required.\n",
+        )
+        opt_rules = ml._parse_guide_constraints(opt_guide)
+        self.assertEqual("single-blind", opt_rules["blinding"])
+        self.assertEqual([], opt_rules.get("required_declarations", []))
+        self.assertEqual({"Funding", "Data availability", "Ethics statement"}, set(opt_rules.get("optional_declarations", [])))
+
+        ref_doc = self.write_doc(
+            "ref_venue.md",
+            "# Introduction\n\nEarlier work studied bulk flow.\n\n# Discussion\n\nPermeability controls migration.\n",
+        )
+        opt_cfg = self.root / "opt_cfg.json"
+        self.assertEqual(0, ml.main(["profile", str(ref_doc), "--section", "Discussion", "--guide", str(opt_guide), "--write-config", str(opt_cfg)]))
+        opt_loaded = json.loads(opt_cfg.read_text(encoding="utf-8"))
+        self.assertNotIn("double_blind", opt_loaded)
+        self.assertNotIn("required_sections", opt_loaded)
+
+        # 3. Venue transfer drops old venue rules, profile sections, and cached baseline sections while keeping user keys
+        guide_a = self.write_doc("guide_a.md", "Abstract: maximum 200 words.\nReview is double-blind. Funding is required.\n")
+        guide_b = self.write_doc("guide_b.md", "This journal uses single-blind review.\n")
+        vp = self.root / "TRANSFER-VENUE.md"
+        t_cfg = self.root / "transfer.json"
+        t_cfg.write_text(json.dumps({"forbid": ["custom-term"], "strict_parens": True}), encoding="utf-8")
+        t_base = self.root / "transfer.baseline.json"
+        self.assertEqual(0, ml.main([
+            "profile", str(ref_doc), "--venue", "Journal A", "--section", "Discussion",
+            "--guide", str(guide_a), "--out", str(vp), "--write-config", str(t_cfg), "--write-baseline", str(t_base),
+        ]))
+        self.assertEqual(0, ml.main([
+            "profile", str(ref_doc), "--venue", "Journal B", "--section", "Introduction",
+            "--guide", str(guide_b), "--out", str(vp), "--write-config", str(t_cfg), "--write-baseline", str(t_base),
+        ]))
+        t_cfg_after = json.loads(t_cfg.read_text(encoding="utf-8"))
+        self.assertEqual(["custom-term"], t_cfg_after["forbid"])
+        self.assertTrue(t_cfg_after["strict_parens"])
+        self.assertNotIn("double_blind", t_cfg_after)
+        self.assertNotIn("max_abstract_words", t_cfg_after)
+        self.assertNotIn("required_sections", t_cfg_after)
+        t_base_after = json.loads(t_base.read_text(encoding="utf-8"))
+        self.assertEqual(["Introduction"], list(t_base_after["sections"]))
+        vp_after = vp.read_text(encoding="utf-8")
+        self.assertIn("- Target venue: Journal B", vp_after)
+        self.assertNotIn("### Section: Discussion", vp_after)
+
+        # 4. Missing requested reference baseline or 0-source ref-section returns rc=1 and reports explicit status
+        draft = self.write_doc("draft_chk.md", "The temperature increased by 5%.\n")
+        miss_cfg = self.write_doc("miss_cfg.json", '{"ref_baseline": "absent.json"}')
+        buf_m = io.StringIO()
+        with contextlib.redirect_stdout(buf_m):
+            rc_m = ml.main([str(draft), "--config", str(miss_cfg), "--style-audit", "--ref-section", "Discussion", "--json"])
+        self.assertEqual(1, rc_m)
+        m_json = json.loads(buf_m.getvalue())
+        self.assertEqual("missing_input", m_json["checks"]["reference_comparison"])
+        self.assertTrue(m_json["notices"])
+
+        buf_s = io.StringIO()
+        with contextlib.redirect_stdout(buf_s):
+            rc_s = ml.main([str(draft), "--ref", str(ref_doc), "--ref-section", "Methods", "--json"])
+        self.assertEqual(1, rc_s)
+        s_json = json.loads(buf_s.getvalue())
+        self.assertEqual("missing_input", s_json["checks"]["reference_comparison"])
+
 
 if __name__ == "__main__":
     unittest.main()
