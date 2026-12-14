@@ -1,0 +1,10 @@
+#!/bin/sh
+# Block staging local-only or stripped directories even with git add -f.
+blocked="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '^(evals|docs_zh)/' || true)"
+if [ -n "$blocked" ]; then
+  echo "ERROR: refusing to commit local-only/stripped path(s):" >&2
+  echo "$blocked" >&2
+  echo "Keep evals/ and docs_zh/ outside Git history (see AGENTS.md)." >&2
+  exit 1
+fi
+exit 0

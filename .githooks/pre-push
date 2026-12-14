@@ -1,0 +1,20 @@
+#!/bin/sh
+# Block pushing any commit whose tree contains evals/ or docs_zh/ to remote.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && continue
+  if [ "$remote_sha" = "0000000000000000000000000000000000000000" ]; then
+    range="$local_sha"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  for rev in $(git rev-list "$range"); do
+    bad="$(git ls-tree -r --name-only "$rev" | grep -E '^(evals|docs_zh)/' || true)"
+    if [ -n "$bad" ]; then
+      echo "ERROR: refusing to push commit $rev — forbidden path(s) present:" >&2
+      echo "$bad" | head -n 10 >&2
+      echo "Strip evals/ and docs_zh/ before pushing to GitHub (see AGENTS.md)." >&2
+      exit 1
+    fi
+  done
+done
+exit 0

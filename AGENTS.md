@@ -52,6 +52,17 @@ When changing the validator or its save integration, run its focused checks:
 
 These are package checks, not a manuscript-quality or writing-behavior benchmark.
 
+## Repository boundaries (never commit or push)
+
+- Do **not** add, commit, or push a synthetic writing-baseline / eval suite
+  (`evals/`) inside this repository. Keep any model-eval scripts, synthetic
+  benchmarks, or run logs completely outside this repository (e.g., in an
+  external archive or scratch directory).
+- Keep `evals/` and `docs_zh/` listed in `.gitignore`. The `.githooks/pre-commit`
+  and `.githooks/pre-push` hooks block staging or pushing any tree containing
+  `evals/` or `docs_zh/` to GitHub; never bypass these hooks (`--no-verify`)
+  or force-add ignored paths (`git add -f`).
+
 ## Commit message convention
 
 Format: `<area>: <what> — <why>`. Areas: `skill`, `readme`, `reasoning`,
