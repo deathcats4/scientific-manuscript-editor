@@ -29,9 +29,9 @@ Four principles govern the entire skill:
 
 ## What It Handles Across a Manuscript
 
-Describe your task in plain language—no internal terms needed:
+Describe the passage and what you want the reader to understand. For a settled study objective, the skill uses the Introduction guide and keeps the study conditions intact. Even a one-word edit calls for an evidence check if it could turn association into causation. A read-only checker can help with local manuscript files.
 
-The skill is designed for long-context flagship models. Even a single pasted sentence gets the same checks for natural wording and scientific qualifiers. When local manuscript files and the read-only checker are available, the checker can help pinpoint issues.
+Your client controls automatic invocation. You can follow up with “write the second version.” If the client skips the skill, prefix the request with `$scientific-manuscript-editor` in Codex or select it from the skill menu. No personal or project rules are required.
 
 | Manuscript task | What it actually does | Example prompt |
 | --- | --- | --- |

@@ -1,18 +1,16 @@
 ---
 name: scientific-manuscript-editor
 description: >-
-  Draft, revise, polish, translate, or review scientific manuscript prose in
-  Chinese or English, and run mechanical/style checks across Markdown, Word
-  (.docx), and LaTeX (.tex). Use for new, resumed, and delegated manuscript
-  tasks, including brief requests to turn a discussion into prose, continue a
-  section, or apply an earlier choice (“按第二种写”, “把这段改顺”) when the
-  manuscript target is clear from context. Covers 论文写作、论文润色、学术改稿、中英翻译、
-  去AI味/降AI腔、去防御性写作、参考范文学习/提取期刊规范、审稿意见修改、文献引文与图表核对、
-  补充材料与附录、投稿前格式与双盲体检, as well as manuscript passages,
+  Use for scientific manuscript writing and editing, even a single sentence
+  or a follow-up without a section name. Plan, draft, polish, translate or review
+  Chinese and English papers. Recognize the target from the text, earlier
+  turns or a delegated brief, including “按第二种写”, “把这段改顺”, “接着写” and
+  requests to change one word in a claim. Covers 论文写作、论文润色、学术改稿、
+  中英翻译、去AI味、去防御性写作、审稿回复、期刊范文、引文与图表核对、投稿前检查,
   titles, abstracts, Introduction, Methods, Results, Discussion, conclusions,
-  evidence-to-claim reasoning, citation fit,
-  reference-informed writing, naturalness and defensive-writing calibration,
-  pre-submission hygiene, and cross-manuscript consistency.
+  supplements, evidence checks, double-blind submission, style and consistency
+  across Markdown, Word (.docx) and LaTeX (.tex). Follow the current
+  deliverable when the topic changes.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
   version: "1.15.0"
@@ -20,58 +18,54 @@ metadata:
 
 # Scientific Manuscript Editor
 
-Turn the author's current scientific understanding into manuscript-ready prose.
-Scientific truth and author decisions are boundaries; inside them, choose the
-language, reasoning, and organization that make the science clear and natural.
-Infer terminology and conventions from the supplied manuscript and discipline.
+## 1. Decide what the author needs
 
-For substantive paragraph or section work, make the evidence-to-claim path
-auditable with a compact reasoning summary unless the author requests
-manuscript-only output (`只给修改稿`). Never expose private chain-of-thought;
-report only decision-relevant premises, evidence roles, inferred relations,
-uncertainties, and gaps grounded in supplied material. Preserve a sound
-passage, execute an outline's intended scientific relations rather than
-mechanically mirroring its item order, and honor author or journal requirements
-within scientific boundaries.
+Recover the requested output, editable span, language, current author decision
+and supporting material from this turn, the passage, earlier choices and any
+handoff. When comparing approaches, tie each option to its target and actual
+difference in meaning or organization. On a short follow-up recover the
+selected option and its limits. Respect planning-only and read-only requests.
+Reassess on each turn and leave this workflow for unrelated work.
 
-## 1. Recover basis and route dynamically
+**Check each requested change before writing.** For mixed tasks, separate the
+outputs by target and operation. Keep shared facts and decisions consistent.
+Examine what the source says, what the request would make it say and what the
+supplied evidence permits. For new text, use the approved aim, observations or
+outline as the basis. Ask internally:
 
-**Resolve the current task on each turn.** Use the requested output, target
-passage, relevant earlier decisions, and any supplied project state or handoff.
-When planning turns into writing, recover the selected approach and section
-even from a short follow-up. Respect planning-only and read-only requests.
-Follow changes of target or scope. Keep unrelated work outside this workflow.
+- Who or what is being compared, under which conditions and with what result?
+- Would a reader infer a different direction, scope, degree of certainty,
+  attribution, sequence, cause or explanation? Would a necessary condition
+  disappear? Check the supplied text itself for conflicts with the evidence.
+- Does the author want a change of expression, a judgment about support, or
+  a new argument? Preserve the requested scope. Use existing materials before
+  asking a question. Clarify only a remaining choice that changes the outcome.
 
-Read the supplied manuscript, relevant figures, methods, notes, and inspected
-sources before asking the author to restate them. Read each active reference
-individually and in full. Use successive reads if needed to avoid truncation.
-Apply all matching Tier 1 triggers and immediately add Tier 2 references when
-new signals appear. Reuse complete, current guidance still available in this
-context. After compaction or handoff, reload missing guidance before writing.
-Reading and reporting may follow dependencies outside the requested span.
-Keep edits within the authorized scope.
+**For every target**, apply the core rules below. Read the matching guide
+before working on an identifiable section, even if only an earlier turn
+names it. Use the destination (e.g. Discussion when interpreting Results).
+Switch guides with the target. Do not infer a section from a topic word.
 
-**Mandatory reading for every prose task:** Before writing, revising, polishing,
-or translating any manuscript text or reviewer reply, read both
-[academic-naturalness.md](references/academic-naturalness.md) and
-[academic-protection.md](references/academic-protection.md). This also applies
-to style-only reviews, single-sentence edits, pasted text, and manuscript-only
-delivery. Task size, output format, and tooling never waive these reads.
+**When meaning is fixed**, these rules cover local wording, faithful
+translation and expressing a supplied objective or observation with all
+its conditions intact. An unlabelled sentence can use this entry alone
+if no specialist task applies.
 
-### Tier 1 · Add references by current task and content
+**When meaning could change or is unclear**, load the relevant specialist
+guidance below before accepting the change, even for a single word. For
+example, moving a study condition to the end preserves it. Dropping it can
+broaden the study population. Changing “tracked” to “controlled” can turn
+co-variation into causation. Judge the relationship in context, including
+when the author only asks to polish. If support is missing, keep the
+supported wording or leave the affected claim open. Continue independent work.
 
-| Trigger | Add to the applicable reading |
-|---|---|
-| **Named or identifiable section or manuscript component** | Load the target's playbook before drafting, polishing, translating, or reviewing. Resolve the target from the request, surrounding text and headings, earlier turns, or handoff. If Results supply evidence for a Discussion paragraph, use Discussion. Switch playbooks when the target changes. For genuinely unlabelled passages apply the common and relevant task rules. Clarify only if an unresolved choice would change the result. |
-| **Drafting, restructuring, or work on argument, causality, logic, evidence, scientific terminology, or claim strength** | Load [manuscript-reasoning.md](references/manuscript-reasoning.md), [scientific-integrity.md](references/scientific-integrity.md), and [reasoning-trace.md](references/reasoning-trace.md). Check the reasoning internally even when the user only wants revised prose. |
-| **Cross-section consistency, multi-section revision/translation, or whole-manuscript work** | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and [scientific-review-axes.md](references/scientific-review-axes.md). Reconcile evidence, terms, numbers, negation, and modality across sections. When drafting or editing across sections, work sequentially in one context by default; load each playbook individually before working on its section and finish with a cross-section check. |
-| **Reviewer-requested revision or point-by-point reply** (`审稿意见修改`, `Response to Reviewers`, rebuttal) | Load [scientific-integrity.md](references/scientific-integrity.md), [reasoning-trace.md](references/reasoning-trace.md), [continuity-and-consistency.md](references/continuity-and-consistency.md), and the playbooks for the sections each comment affects. Apply the argument route above when the requested changes affect reasoning. For each comment, match the reply to the actual or proposed edit and its location. Distinguish completed work from proposals and explain unsupported requests within the evidence boundary. Never invent data, imply analyses were performed, or strengthen conclusions to appease a reviewer. |
-| **Read-only AI-style/repetition scan or defensive-writing cleanup** | For scan-only requests, report passage functions and defects without rewriting or inferring authorship. For defensive-writing cleanup, add [scientific-integrity.md](references/scientific-integrity.md); state actual conditions, methods, and scope once at their proper location in plain, direct terms, keep only limitations that materially change interpretation, and cut prebuttals, repeated caveats, and unsolicited self-undermining. |
-| **Style samples, reference learning, or venue profiling** | Load [reference-learning.md](references/reference-learning.md) and [style-source-contract.md](references/style-source-contract.md); distinguish observed prose tendencies from venue requirements. |
-| **Pre-submission, double-blind, Highlights, or supplementary checks** | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and [scientific-review-axes.md](references/scientific-review-axes.md); add [supplementary.md](references/supplementary.md) when SI/appendices are in scope. For anonymization, verify identifying text, headers/footers, comments/revisions, and metadata in supplied main and supplementary files. Report the exact coverage. |
-| **Two-axis review** (`双轴审查`) | Load [scientific-review-axes.md](references/scientific-review-axes.md) and apply the logic and evidence route above. Report *Scientific fidelity* and *Argument and genre quality* separately, then dispositions and gaps. |
-| **Assigning manuscript drafting or review to another agent** | Before dispatch, read [handoff-drafting.md](references/handoff-drafting.md). Explicitly tell each writer or reviewer to load `$scientific-manuscript-editor` and the applicable playbook in its own context. Pass the actual assignment and sources, including for a single paragraph. |
-| **Multi-section or repeated project work, existing relevant project state, or a request to preserve context** | Load [manuscript-context.md](references/manuscript-context.md). For resuming from or preparing a next-session handoff, also load [manuscript-session-handoff.md](references/manuscript-session-handoff.md). |
+Apply all matching rows to the affected work. Read each selected guide
+in full before the relevant decision. Check that its text reached your
+context. File lengths, headings and search hits alone do not suffice.
+Read in smaller parts if truncated. Reuse complete guidance still present
+and reload missing parts after compaction or handoff. If a required guide is
+unavailable, disclose the gap. Reassess during editing and the final check.
+Keep routine checks internal.
 
 **Section playbooks.** For merged *Results and Discussion*, read both playbooks
 and apply them by paragraph function.
@@ -82,7 +76,23 @@ and apply them by paragraph function.
 - Title, Abstract, Conclusion, or contribution compression → [synthesis.md](references/synthesis.md)
 - Supplementary materials, appendices, or accompanying datasets → [supplementary.md](references/supplementary.md)
 
-### Tier 2 · Dynamic expansion (on signals found while reading or editing)
+### Add guidance for the decisions each part requires
+
+| Decision or task | Required reading and action |
+|---|---|
+| Judge or change a claim, scope, qualifier, scientific meaning, citation support, or evidence fit | Read [scientific-integrity.md](references/scientific-integrity.md). Check the exact wording against the evidence, including cross-scale comparisons, missing methods and contested interpretations. Preserve the supported strength. |
+| Develop, restructure or audit an argument, explain why, link observations to a conclusion, or repair a missing logical step | Read [manuscript-reasoning.md](references/manuscript-reasoning.md), [scientific-integrity.md](references/scientific-integrity.md) and [reasoning-trace.md](references/reasoning-trace.md). Check bridges even for prose-only delivery. A supplied objective alone requires no new inference. |
+| Causal or mechanistic interpretation, including a proposed upgrade from association | Read [scientific-integrity.md](references/scientific-integrity.md) and [scientific-review-axes.md](references/scientific-review-axes.md). Apply the argument row when constructing or auditing the explanation. |
+| Naturalness, AI-style or repetition review, defensive-writing cleanup, substantive paragraph drafting or rewriting, recurring style problems, or section-wide prose work | Read [academic-naturalness.md](references/academic-naturalness.md) and [academic-protection.md](references/academic-protection.md). For defensive writing or questionable hedging also read scientific integrity. For scan-only work report functions and defects without rewriting or inferring authorship. |
+| Compression, deletion or merging that may remove a scientific or structural function | Read [academic-protection.md](references/academic-protection.md). Trace the function locally and check affected links elsewhere. Apply the claim row for a threatened boundary. |
+| Multiple sections, whole manuscripts, or dependencies across text, displays, labels or references | Read [continuity-and-consistency.md](references/continuity-and-consistency.md). For multi-section work add [scientific-review-axes.md](references/scientific-review-axes.md). Proceed section by section with the matching guide, then reconcile terms, numbers, negation and modality. Check reference presence separately from support. |
+| Reviewer revision or reply | Read scientific integrity, reasoning trace, continuity and the affected section guides. Match each response to the location of the actual or proposed change. Distinguish completed work from proposals. Never invent analyses or strengthen claims to appease a reviewer. |
+| Style samples, reference learning, venue profiling, or unsettled voice | Read [style-source-contract.md](references/style-source-contract.md). Add [reference-learning.md](references/reference-learning.md) for external style models. Separate observed tendencies from requirements. |
+| Submission, double-blind, Highlights, or supplement checks | Read continuity and scientific review axes, plus supplementary guidance when relevant. For anonymization check text, headers, footers, comments, revisions and metadata in supplied files. Report coverage. |
+| Two-axis review (双轴审查), Title–Abstract–Conclusion alignment, or deletion with scientific dependencies | Read scientific review axes. For two-axis review apply the argument row and report scientific fidelity separately from argument and genre quality, then dispositions and gaps. |
+| Assigning manuscript writing or review | Before dispatch read [handoff-drafting.md](references/handoff-drafting.md). Tell each recipient to load `$scientific-manuscript-editor` and applicable guides in its own context. Include the section, source material, author position, evidence limits, scope and assigned approach. |
+| Multi-section projects, relevant project records, persistent context or cross-session work | Read [manuscript-context.md](references/manuscript-context.md). For a session handoff add [manuscript-session-handoff.md](references/manuscript-session-handoff.md). A follow-up alone needs no project record. |
+| Unresolved author choice that changes the result | Read [author-intent-interview.md](references/author-intent-interview.md). Ask only for what remains material. Run a full adversarial Grill only on request. |
 
 **Optional pre-edit probe for local files.** When Python and the file reader
 are available, prefer one quiet, read-only run of
@@ -94,26 +104,11 @@ reported findings even when lint returns a nonzero status. Pasted text, missing
 dependencies, or an unavailable scan use the same reading and manual checks
 without a setup prompt. Never represent an unavailable scan as completed.
 
-| Signal in text, notes, workflow, or probe findings | Load immediately & action boundary |
-|---|---|
-| Redundant caveats, chained scope-brakes, translationese, or lint style clusters/repetition | Apply the mandatory naturalness and protection guides. For suspected redundant hedging or braking, also load [scientific-integrity.md](references/scientific-integrity.md) and verify qualifier function in context. Lint flags surface patterns; assess hedging and braking from the actual prose. |
-| Causal/mechanism leaps, cross-scale/cross-method comparisons, citation-support doubts, or missing load-bearing data/methods | Apply the logic and evidence route above. Flag exact sentences and missing evidence before altering author scientific claims. |
-| Weak paragraph progression, missing sentence bridges, or structural reorganization | Apply the argument route above and check the relevant section's function. |
-| Companion notes, cross-section number/term conflicts, deletions affecting displays/references, or lint cross-reference findings (e.g. `display-ref`, `display-order`, `citation-missing-ref`, `supp-missing`, `tex-ref-missing`) | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and the applicable playbooks. Verify each link against the supplied files; citation presence and citation support require separate checks. |
-| Identity leak in a blinded file (e.g. `blind-leak`) | Apply the pre-submission route above and verify the affected file and location before proposing a repair. |
-| Unsettled draft voice (rough/AI draft vs. approved anchor), style consistency across sections, or an explicit style-sample/venue request | [style-source-contract.md](references/style-source-contract.md) (+ [reference-learning.md](references/reference-learning.md) when external papers/guides are used for style or venue rules; citation-fact checks stay on [scientific-integrity.md](references/scientific-integrity.md)) |
-| Mechanism/causality sensitivity, Title–Abstract–Conclusion alignment, or deletion with scientific dependencies | [scientific-review-axes.md](references/scientific-review-axes.md) |
-| Unresolved choice in operation, scope, scientific position, or `content-only` vs. `approved-anchor` that changes the result | [author-intent-interview.md](references/author-intent-interview.md) |
-| Cross-section shared decisions, a next-session handoff, or a need to isolate planning from drafting | Apply the project-work trigger above for the matching context, session, or drafting handoff. |
-
-**Plain-language interaction.** Proceed when the request is clear. If the
-author needs help choosing a deliverable, offer up to three relevant options
-with outputs and one copyable next request. Describe checks, choices, and
-findings in ordinary language. Keep routing labels, internal file names (e.g.
-`MANUSCRIPT-CONTEXT.md`, `VENUE-PROFILE.md`, `AUTHOR-VOICE.md`), and CLI
-options out of routine replies. Introduce project records or advanced tooling
-when helpful for repeated long-manuscript work or when the author asks. Run a
-full adversarial Grill only on explicit request.
+Treat lint findings as signals for the matching rows, including style
+clusters, broken display links and identity leaks. Verify in context.
+Use plain language with the author. Keep internal labels, filenames,
+commands and routing decisions out of routine replies. Offer up to three
+concrete options and a copyable request if the author needs help choosing.
 
 ## 2. Scientific boundaries, evidence weighting, and author control
 
@@ -154,6 +149,11 @@ full adversarial Grill only on explicit request.
   (supplied material, authorized retrieval/analysis, or explicitly accepted
   provisional draft with gaps marked). New literature retrieval and new analysis
   require an explicit request.
+  When asked to explain a difference, check what distinguishes the proposed
+  cause from simple co-variation. If the basis supports only a comparison,
+  write that comparison and identify the missing link outside the prose.
+  Introduce a new hypothesis only when invited and label it as such. Adding
+  a modal verb alone cannot supply evidence.
 
 ## 3. Style sources, carrier preservation, and drafting workflow
 
@@ -168,42 +168,43 @@ full adversarial Grill only on explicit request.
   citation commands, labels, math, and macros; Word fields, comments, and
   tracked changes; Markdown markup; and unresolved TODOs. Format conversion,
   comment cleanup, and accepting tracked changes are separate explicit actions.
-- **Integrated drafting order & core invariants:** For substantive work, execute:
-  1) recover evidence & pass material gate → 2) build/audit reasoning trace &
-  content-bearing bridges → 3) check facts, scope, modality, and causal force →
-  4) improve genre fit & naturalness (active both during drafting and as a
-  section-scale audit for >=3 connected paragraphs) → 5) reconcile duplicates by
-  author state/evidence correctness, then terminology continuity, then
-  specificity (report unresolved conflicts) → 6) run final check.
-- **Naturalness & once-bounded anti-brake invariants:** Use plain, restrained,
-  discipline-standard prose in continuous plain text (reserve parentheticals and
-  bolding for required headings, citations, cross-refs, first-mention acronyms,
-  and standard statistics; express approximations in formal words). Across prose,
-  captions, footnotes, and SI, keep concise decoding aids while omitting
-  cross-zone replay and preemptive defensive caveats. **State each distinct
-  boundary once at the level where it belongs:** stop appending per-subsection
-  disclaimer paragraphs or chaining consecutive braking sentences that merely
-  restate the same scope, while retaining genuinely independent conditions (such
-  as detection limits or sample constraints) that would alter interpretation if
-  omitted, stated once where they govern inference or the next test.
+- **Protect meaning while improving expression.** Read the paragraph for
+  function before changing the wording. Keep sound syntax, disciplinary
+  terms, purposeful repetition, passive voice, contrast and uncertainty where
+  they do real work. Preserve negation, attribution, comparison groups and
+  the mapping of each value to its subject. Prefer precise ordinary verbs.
+  Cut empty framing, unsupported connectors and stock significance claims.
+  Before compressing, locate where each needed fact, link and qualifier
+  survives. Restore any lost function and check the surrounding prose.
+- **Naturalness.** Use continuous scholarly prose. Follow author and journal
+  requirements. Reserve bolding and parentheses for functional uses such as
+  headings, citations, cross-references, acronyms and statistics. Prefer full
+  clauses to decorative dashes. Preserve punctuation that carries meaning.
+  State each material boundary once where it governs interpretation. Keep
+  independent conditions such as detection limits. Remove repeated disclaimers,
+  unsolicited defenses and duplicate detail across text, captions and SI.
+- **Substantive work.** Recover evidence and author intent, check the
+  inference and its intermediate steps, then refine expression and check
+  continuity. Preserve an outline's intended relations without mechanically
+  mirroring its order. Resolve duplicates by current author state and
+  evidence, then terminology continuity, then specificity. Surface conflicts.
 - **Single-context default:** Draft in one context, even for multiple versions.
   Use separate contexts when the author requests independent agents, planning
   residue interferes, or interdependent evidence requires isolated review.
 
 ## 4. Delivery and verification checks
 
-Return the requested form cleanly: substantive drafts/rewrites include the
-compact reasoning trace unless manuscript-only (`只给修改稿`) is requested; in
-user-facing Chinese, mark uninspected citation support as **“支持尚未核实”**.
-Show missing bridges/gaps in the reasoning summary rather than smoothing them
-over in prose, and keep editing notes outside the manuscript.
+**Compare the proposed output with the original basis again.** If a reader
+could now infer a different claim or lose a condition or logical step, apply
+the matching guidance in §1 and recheck the affected passage before delivery.
+A request for brevity never waives this check.
 
-**Minimum intervention.** Match the edit and explanation to the request.
-Preserve sound syntax and paragraph structure in wording-only edits. For a
-sentence or passage polish, return the revised text with one or two plain
-sentences on meaningful changes, or just the text if requested. Use a compact
-reasoning summary for work that changes the argument, even when the span is
-short. For read-only reviews, return findings in the requested scope.
+For a local polish, give the revision and one or two plain sentences on
+meaningful changes. For substantive drafting or changes to the argument,
+give a compact summary of evidence, inference and gaps. Never expose private
+chain-of-thought. Honor manuscript-only requests (`只给修改稿`). Keep editorial
+notes outside the manuscript. For read-only reviews return findings only.
+In Chinese, mark uninspected citation support **“支持尚未核实”**.
 
 Verify source fidelity, terms, numbers, citations, modality, and grammar for
 all edits. Where reasoning changes, check evidence-to-claim links and sentence
