@@ -1,7 +1,7 @@
 interface:
   display_name: "Scientific Manuscript Editor"
-  short_description: "Author-controlled scientific manuscript editing"
-  default_prompt: "Use $scientific-manuscript-editor to help with this manuscript while preserving the author's scientific position, evidence boundaries, and requested scope. Recover the supplied basis first; for substantive paragraph or section work, expose a compact, inspectable reasoning trace of evidence, necessary inference, and sentence bridges unless the user requests manuscript-only output; clarify the author's intent only when an unresolved choice would change substantive content, and expose a compact route with a copyable next request when the user is unsure how to frame the task."
+  short_description: "Manuscript editing that follows context across turns"
+  default_prompt: "Use $scientific-manuscript-editor for this manuscript and its follow-up requests, recovering the current section and author position from context, loading its guide, and telling each delegated writer to load it in its own context."
 
 policy:
   allow_implicit_invocation: true

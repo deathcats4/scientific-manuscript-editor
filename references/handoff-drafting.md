@@ -6,7 +6,8 @@ Use when one of three signals is present:
   would interfere with drafting from the current scientific position;
 - interdependent evidence or cross-section decisions need a separate planning
   and review stage; or
-- the author explicitly requests isolated drafting or review.
+- the author explicitly requests separate writers or isolated drafting
+  or review.
 
 A full new section, multiple sections, submission-stage work, or a long
 translation does not trigger splitting by length or label alone. A clean
@@ -39,15 +40,13 @@ mediocrity.
   decided silently by the writer, or when the planner judges the brief not
   safely executable—a load-bearing gap the writer would have to fill. This
   checkpoint is plan inspection, not a material-request round.
-- **Writer (isolated context).** Loads this skill and drafts from the
-  brief and its attachments only, with no access to the planning
-  conversation. Treats the brief as a working basis on the entrypoint's
-  terms: execute the scientific relations it intends rather than its
-  wording or item order, calibrate its claims, and surface a deviation
-  instead of silently obeying or silently dropping it. Marks unsupported
-  spans and returns load-bearing gaps instead of filling them; a claim
-  whose dependency the evidence closure marks unprovided is returned as a
-  gap, not drafted around.
+- **Writer (isolated context).** Loads the skill and applicable references
+  in its own context. Drafts from the brief and its attachments only, keeping
+  the planning conversation out of the draft. Treats the brief as a working
+  basis under the entrypoint's rules. Follows its scientific intent and
+  calibrates its claims. Marks
+  unsupported spans and returns load-bearing gaps instead of filling them. If
+  evidence closure marks a claim's dependency unprovided, return that gap.
 - **Reviewer (required, never silently skipped).** Receives the original
   task, the brief, the draft, and the same evidence package the writer
   drafted from—attachments or their explicit summary—never only the
@@ -65,11 +64,23 @@ mediocrity.
 
 ## The handoff brief
 
-Compile the brief in this order, compact enough that the writer needs
-nothing else:
+Include this instruction in **each** manuscript assignment, including retries
+and independent reviews. Name the actual target section when known.
 
-1. **Task.** What to draft or revise, language, section, requested depth,
-   delivery form, and any venue or length constraints.
+> Load `$scientific-manuscript-editor` and its applicable guides in your own
+> context before working on the assigned passage. If you cannot access the
+> skill, a required guide or essential evidence, identify the gap and return
+> the affected work to the planner.
+
+For parallel versions, share the current source and approved surrounding text,
+evidence, author decisions and scope. Spell out each assigned approach in words.
+State the selected argument or order in each assignment. Never invent a
+scientific difference to distinguish two writing styles. Keep small briefs
+inline and include only applicable details from the following fields.
+
+1. **Task.** What to draft, revise or review, language, target section or
+   component, authorized span, assigned approach, requested depth, delivery
+   form, and any venue or length constraints.
 2. **Argument plan, written as claims.** A compact proposed paragraph or
    subsection map, with the main supported claims, each unit's contribution to
    the section's question, and the context or evidence it needs. Record the
@@ -128,15 +139,24 @@ fluent explanation built on an unstated condition.
 
 ## When not to split
 
-Stay in one context unless one of the three opening signals fires; sentence,
-single-paragraph, and local edits never split, and multi-section or
-full-manuscript translations still enforce continuity checks
+Keep sentence, paragraph and local edits in one context by default. Honor
+explicit requests for separate agents even for one sentence. Asking for two
+versions alone does not request two agents.
+Multi-section or full-manuscript translations still enforce continuity checks
 ([continuity-and-consistency.md](continuity-and-consistency.md)) before delivery
 (or progressive review when requested). When no isolation mechanism exists,
-deliver the brief for author inspection and draft from it in the same context
-under ordinary rules.
+state that limitation, deliver the brief for author inspection and draft from
+it in the same context under ordinary rules.
 
 ## Completion check
+
+Where read records are available, check each writer's own access to the skill
+and target guide. Use prompts to confirm the instructions sent, read records to
+confirm file access, and the draft to assess how guidance was applied. Mark
+absent records as unverified. If a required read was missed, repeat the affected
+work with the missing guidance. Check each version against the common evidence,
+authorized scope and assigned approach. Keep routine checks internal and
+surface material gaps to the author.
 
 The writer's draft is traceable to the brief's claims and locked facts
 with no unmarked invention, and every deviation the writer surfaced is

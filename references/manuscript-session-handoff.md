@@ -46,8 +46,10 @@ agent proposal to `accepted` merely because it appears in the handoff.
 Keep the packet short and actionable. Use this order:
 
 1. **Destination.** The next session's goal and the first concrete action.
-2. **Current task.** Manuscript, section, language, requested operation,
-   scope, venue or length constraint, and delivery form.
+2. **Current task.** Manuscript, target section, language, requested operation,
+   selected approach in words, scope, venue or length constraint, and delivery
+   form. For manuscript work, direct the next session to load
+   `$scientific-manuscript-editor` and the applicable section guide.
 3. **Current author state.** Only positions that affect the next action;
    carry their origins and `working`, `accepted`, or `provisional` status under
    [manuscript-context.md](manuscript-context.md). Keep observations and
@@ -79,7 +81,7 @@ Use this starting shape and omit empty sections:
 
 ## Current task
 - Manuscript/section:
-- Operation and scope:
+- Operation, selected approach and scope:
 - Delivery:
 
 ## Current author state

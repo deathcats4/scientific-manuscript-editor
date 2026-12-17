@@ -3,10 +3,14 @@ name: scientific-manuscript-editor
 description: >-
   Draft, revise, polish, translate, or review scientific manuscript prose in
   Chinese or English, and run mechanical/style checks across Markdown, Word
-  (.docx), and LaTeX (.tex). Use for 论文写作、论文润色、学术改稿、中英翻译、
+  (.docx), and LaTeX (.tex). Use for new, resumed, and delegated manuscript
+  tasks, including brief requests to turn a discussion into prose, continue a
+  section, or apply an earlier choice (“按第二种写”, “把这段改顺”) when the
+  manuscript target is clear from context. Covers 论文写作、论文润色、学术改稿、中英翻译、
   去AI味/降AI腔、去防御性写作、参考范文学习/提取期刊规范、审稿意见修改、文献引文与图表核对、
   补充材料与附录、投稿前格式与双盲体检, as well as manuscript passages,
-  titles, abstracts, conclusions, evidence-to-claim reasoning, citation fit,
+  titles, abstracts, Introduction, Methods, Results, Discussion, conclusions,
+  evidence-to-claim reasoning, citation fit,
   reference-informed writing, naturalness and defensive-writing calibration,
   pre-submission hygiene, and cross-manuscript consistency.
 metadata:
@@ -32,12 +36,20 @@ within scientific boundaries.
 
 ## 1. Recover basis and route dynamically
 
+**Resolve the current task on each turn.** Use the requested output, target
+passage, relevant earlier decisions, and any supplied project state or handoff.
+When planning turns into writing, recover the selected approach and section
+even from a short follow-up. Respect planning-only and read-only requests.
+Follow changes of target or scope. Keep unrelated work outside this workflow.
+
 Read the supplied manuscript, relevant figures, methods, notes, and inspected
 sources before asking the author to restate them. Read each active reference
-individually and in full; use successive reads if needed to avoid truncation.
+individually and in full. Use successive reads if needed to avoid truncation.
 Apply all matching Tier 1 triggers and immediately add Tier 2 references when
-new signals appear. Reuse references already read. Reading and reporting may
-follow dependencies outside the requested span; edits stay in authorized scope.
+new signals appear. Reuse complete, current guidance still available in this
+context. After compaction or handoff, reload missing guidance before writing.
+Reading and reporting may follow dependencies outside the requested span.
+Keep edits within the authorized scope.
 
 **Mandatory reading for every prose task:** Before writing, revising, polishing,
 or translating any manuscript text or reviewer reply, read both
@@ -46,11 +58,11 @@ or translating any manuscript text or reviewer reply, read both
 to style-only reviews, single-sentence edits, pasted text, and manuscript-only
 delivery. Task size, output format, and tooling never waive these reads.
 
-### Tier 1 · Add references by explicit task and content
+### Tier 1 · Add references by current task and content
 
 | Trigger | Add to the applicable reading |
 |---|---|
-| **Named or identifiable section or manuscript component** | Load the matching playbook below for the affected text, including polishing, translation, and section-specific review. Use the request, headings, or labels to identify the section. Untagged excerpts can use the applicable rules without guessing a section. |
+| **Named or identifiable section or manuscript component** | Load the target's playbook before drafting, polishing, translating, or reviewing. Resolve the target from the request, surrounding text and headings, earlier turns, or handoff. If Results supply evidence for a Discussion paragraph, use Discussion. Switch playbooks when the target changes. For genuinely unlabelled passages apply the common and relevant task rules. Clarify only if an unresolved choice would change the result. |
 | **Drafting, restructuring, or work on argument, causality, logic, evidence, scientific terminology, or claim strength** | Load [manuscript-reasoning.md](references/manuscript-reasoning.md), [scientific-integrity.md](references/scientific-integrity.md), and [reasoning-trace.md](references/reasoning-trace.md). Check the reasoning internally even when the user only wants revised prose. |
 | **Cross-section consistency, multi-section revision/translation, or whole-manuscript work** | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and [scientific-review-axes.md](references/scientific-review-axes.md). Reconcile evidence, terms, numbers, negation, and modality across sections. When drafting or editing across sections, work sequentially in one context by default; load each playbook individually before working on its section and finish with a cross-section check. |
 | **Reviewer-requested revision or point-by-point reply** (`审稿意见修改`, `Response to Reviewers`, rebuttal) | Load [scientific-integrity.md](references/scientific-integrity.md), [reasoning-trace.md](references/reasoning-trace.md), [continuity-and-consistency.md](references/continuity-and-consistency.md), and the playbooks for the sections each comment affects. Apply the argument route above when the requested changes affect reasoning. For each comment, match the reply to the actual or proposed edit and its location. Distinguish completed work from proposals and explain unsupported requests within the evidence boundary. Never invent data, imply analyses were performed, or strengthen conclusions to appease a reviewer. |
@@ -58,7 +70,8 @@ delivery. Task size, output format, and tooling never waive these reads.
 | **Style samples, reference learning, or venue profiling** | Load [reference-learning.md](references/reference-learning.md) and [style-source-contract.md](references/style-source-contract.md); distinguish observed prose tendencies from venue requirements. |
 | **Pre-submission, double-blind, Highlights, or supplementary checks** | Load [continuity-and-consistency.md](references/continuity-and-consistency.md) and [scientific-review-axes.md](references/scientific-review-axes.md); add [supplementary.md](references/supplementary.md) when SI/appendices are in scope. For anonymization, verify identifying text, headers/footers, comments/revisions, and metadata in supplied main and supplementary files. Report the exact coverage. |
 | **Two-axis review** (`双轴审查`) | Load [scientific-review-axes.md](references/scientific-review-axes.md) and apply the logic and evidence route above. Report *Scientific fidelity* and *Argument and genre quality* separately, then dispositions and gaps. |
-| **Multi-section or repeated project work, existing relevant project state, or a request to preserve context** | Load [manuscript-context.md](references/manuscript-context.md). For resuming from or preparing a next-session handoff, also load [manuscript-session-handoff.md](references/manuscript-session-handoff.md). For a planner–writer–reviewer split, load [handoff-drafting.md](references/handoff-drafting.md). |
+| **Assigning manuscript drafting or review to another agent** | Before dispatch, read [handoff-drafting.md](references/handoff-drafting.md). Explicitly tell each writer or reviewer to load `$scientific-manuscript-editor` and the applicable playbook in its own context. Pass the actual assignment and sources, including for a single paragraph. |
+| **Multi-section or repeated project work, existing relevant project state, or a request to preserve context** | Load [manuscript-context.md](references/manuscript-context.md). For resuming from or preparing a next-session handoff, also load [manuscript-session-handoff.md](references/manuscript-session-handoff.md). |
 
 **Section playbooks.** For merged *Results and Discussion*, read both playbooks
 and apply them by paragraph function.
@@ -173,11 +186,9 @@ full adversarial Grill only on explicit request.
   restate the same scope, while retaining genuinely independent conditions (such
   as detection limits or sample constraints) that would alter interpretation if
   omitted, stated once where they govern inference or the next test.
-- **Single-context default:** Draft in one context by default (even full sections
-  or manuscripts). Split into planner–writer–reviewer via
-  [handoff-drafting.md](references/handoff-drafting.md) only when planning
-  residue interferes, interdependent cross-section evidence requires isolated
-  review, or the author requests it.
+- **Single-context default:** Draft in one context, even for multiple versions.
+  Use separate contexts when the author requests independent agents, planning
+  residue interferes, or interdependent evidence requires isolated review.
 
 ## 4. Delivery and verification checks
 
