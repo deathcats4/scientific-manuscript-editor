@@ -65,7 +65,11 @@ mediocrity.
 ## The handoff brief
 
 Include this instruction in **each** manuscript assignment, including retries
-and independent reviews. Name the actual target section when known.
+and independent reviews. Name the actual target section and guide when known.
+Preserve the author's permissions precisely. “Don't change files” still allows
+reading the skill and its guides. “Return only the sentence” limits the reply.
+If the author explicitly forbids tool use, respect that restriction and flag
+any required guidance missing from the recipient's context.
 
 > Load `$scientific-manuscript-editor` and its applicable guides in your own
 > context before working on the assigned passage. If you cannot access the

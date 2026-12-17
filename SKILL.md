@@ -1,22 +1,33 @@
 ---
 name: scientific-manuscript-editor
 description: >-
-  Use for scientific manuscript writing and editing, even a single sentence
-  or a follow-up without a section name. Plan, draft, polish, translate or review
-  Chinese and English papers. Recognize the target from the text, earlier
-  turns or a delegated brief, including “按第二种写”, “把这段改顺”, “接着写” and
-  requests to change one word in a claim. Covers 论文写作、论文润色、学术改稿、
-  中英翻译、去AI味、去防御性写作、审稿回复、期刊范文、引文与图表核对、投稿前检查,
-  titles, abstracts, Introduction, Methods, Results, Discussion, conclusions,
-  supplements, evidence checks, double-blind submission, style and consistency
-  across Markdown, Word (.docx) and LaTeX (.tex). Follow the current
-  deliverable when the topic changes.
+  Use for scientific manuscript writing, editing and review, even one sentence.
+  Identify the paper and section from the passage, prior turns or a handoff.
+  This includes choosing a draft after planning (“按第二种写”), polishing
+  (“改顺一点”), resuming after a summary and assigning or receiving drafts
+  (“派两个人各写一版”). Load the skill before drafting or dispatching.
+  Covers 中英文论文写作、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
+  Introduction, Methods, Results, Discussion, abstracts, conclusions,
+  supplements, journal style, evidence, citations and figures.
+  Follow the current deliverable when the topic changes.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
   version: "1.15.0"
 ---
 
 # Scientific Manuscript Editor
+
+Read this entry in full, including when only a preview was supplied. Reuse
+complete text still in context.
+
+**After compaction or handoff**, check which instructions are still present.
+A summary of past reads cannot supply the rules. When preparing a summary
+for continuing manuscript work, preserve the options, author decision and
+evidence limits. Put the following first under next steps, using the actual
+paths and section: “On the next manuscript request, even a one-line reply,
+first read `$scientific-manuscript-editor` (SKILL.md) and the target section
+guide unless their full text is present. Then draft or delegate.” Update
+the target if it changes. Keep this out of routine replies.
 
 ## 1. Decide what the author needs
 
@@ -59,13 +70,11 @@ co-variation into causation. Judge the relationship in context, including
 when the author only asks to polish. If support is missing, keep the
 supported wording or leave the affected claim open. Continue independent work.
 
-Apply all matching rows to the affected work. Read each selected guide
-in full before the relevant decision. Check that its text reached your
-context. File lengths, headings and search hits alone do not suffice.
-Read in smaller parts if truncated. Reuse complete guidance still present
-and reload missing parts after compaction or handoff. If a required guide is
-unavailable, disclose the gap. Reassess during editing and the final check.
-Keep routine checks internal.
+Apply all matching rows to the affected work. Read each selected guide in
+full before the relevant decision.
+If a tool truncates a batch, recover the missing passages. Headings, file
+names and search hits alone do not suffice. Disclose unavailable guidance.
+Reassess during editing and the final check. Keep routine checks internal.
 
 **Section playbooks.** For merged *Results and Discussion*, read both playbooks
 and apply them by paragraph function.

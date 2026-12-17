@@ -31,7 +31,11 @@ Four principles govern the entire skill:
 
 Describe the passage and what you want the reader to understand. For a settled study objective, the skill uses the Introduction guide and keeps the study conditions intact. Even a one-word edit calls for an evidence check if it could turn association into causation. A read-only checker can help with local manuscript files.
 
-Your client controls automatic invocation. You can follow up with “write the second version.” If the client skips the skill, prefix the request with `$scientific-manuscript-editor` in Codex or select it from the skill menu. No personal or project rules are required.
+Your client controls automatic invocation. Some clients show the model only skill names and paths, so a short edit or a request to “write the second version” can skip the skill. To use it throughout a paper, including delegated drafts, select it from the skill menu or start in Codex with a request like this.
+
+> Use `$scientific-manuscript-editor` for the upcoming work on this paper. Let's compare two ways to close the Introduction. Hold off on drafting for now.
+
+Then ask for the second version or ask two agents to draft one version each. Complete guides still in context can be reused. If a conversation summary drops the instructions, name the skill and target section again in the next request. No personal or project rules are required.
 
 | Manuscript task | What it actually does | Example prompt |
 | --- | --- | --- |
