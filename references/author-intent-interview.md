@@ -29,8 +29,9 @@ are:
    rough, whether the current draft should be treated as an
    **approved style anchor (`approved-anchor`)** or as **content-only
    (`content-only`)** (replacing its expression with benchmark or neutral
-   prose). Ask only when unrecoverable and consequential. Request new literature
-   retrieval only when needed and not already authorized.
+   prose). Ask only when unrecoverable and consequential. Treat bounded literature
+   retrieval as available for substantive gaps by default. Ask when the search
+   scope changes the task or the author has restricted retrieval.
 6. **Delivery** — manuscript-only text, findings before rewriting, a proposed
    organization, a provisional draft, or progressive paragraph-by-paragraph
    collaboration.
@@ -77,7 +78,8 @@ never invent a plausible default).
 
 If the user does not know what to ask, return up to three relevant task modes,
 what each mode would deliver, and one copyable next request. This route note is
-an orientation aid; it does not start a full Grill or authorize retrieval.
+an orientation aid; it does not start a full Grill or broaden the retrieval
+scope beyond the manuscript task.
 
 A full Grill is a separate, user-requested pressure test. Start it only when
 the author explicitly asks to be grilled, challenged, or stress-tested. The
@@ -113,8 +115,10 @@ settle which one belongs in the manuscript, ask that one consequential choice:
 尚未被你接受的新判断先作为建议，不写成正文的既定立场。
 ```
 
-Ask a later question only if the answer opens a new consequential choice; do
-not automatically add comparison or retrieval rounds. If the supplied results
-omit a boundary condition on which the explanation depends, report that
-material-sufficiency gap and the available resolutions instead of drafting the
-condition from memory.
+Ask a later question only if the answer opens a new consequential choice. Do not
+add unrelated comparison or retrieval rounds. Targeted retrieval for a material
+literature gap remains part of the substantive route. If the supplied results
+omit a boundary condition on which the explanation depends, retrieve the missing
+literature when that can resolve the gap. If retrieval is restricted or
+unavailable, report the material-sufficiency gap and the available resolutions
+instead of drafting the condition from memory.

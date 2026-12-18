@@ -35,12 +35,16 @@ the reader accepts as established. Typical load-bearing deficits:
   author's knowledge;
 - a load-bearing fact on which supplied materials disagree.
 
-Resolve none of these with memory, priors, or generic filler. Make one
-concrete request naming the missing material and its role, bundling the
-deficits that block the same deliverable, and offer the author the choice of
-supplying the material, authorizing retrieval or new analysis, or accepting
-a provisional draft with the unsupported spans visibly marked. Once the
-author declines to close a deficit, it is an accepted constraint: draft
+Resolve none of these with memory, priors, or generic filler. For substantive
+drafting, argument review, and citation-support work, perform a bounded
+literature search to close a literature deficit by default. Search for the
+specific missing role, inspect enough of each source to verify the relevant
+statement, and record contrary evidence and coverage limits. Ask the author only
+when the search scope changes the task, the user has restricted retrieval, or a
+new analysis is needed. If retrieval is unavailable or restricted, make one
+concrete request naming the missing material and its role, and offer supplied
+material or a provisional draft with the unsupported spans visibly marked. Once
+the author declines to close a deficit, it is an accepted constraint: draft
 within it and keep the gap visible.
 
 Calibrate the gate against its non-triggers before stopping work:
@@ -129,20 +133,19 @@ For an important citation, check:
 - whether the citation supports the sentence's full strength rather than a
   related but narrower fact.
 
-When the author authorizes literature retrieval for a span, select sources
-by the argument's need rather than by convenience or recency alone: the
-foundational work that established the framework, recent studies that show
-the question is live, and work directly on the same object, scale, or
-method—including the leading groups in the subfield, whose absence the
-intended reader would notice. Suitability governs: not every span needs
-every role, no role is a quota, and prominence alone is not a reason to
-cite. Every newly added source still passes the verification rule above:
-confirm its main finding supports the specific sentence before insertion.
-When retrieval is not authorized, keep each claim within inspected support
-and name the unsupported span rather than weakening the claim to match the
-citations at hand.
+When targeted literature retrieval is warranted for a span, select sources by the
+argument's need rather than by convenience or recency alone: the foundational
+work that established the framework, recent studies that show the question is
+live, and work directly on the same object, scale, or method—including the
+leading groups in the subfield, whose absence the intended reader would notice.
+Suitability governs: not every span needs every role, no role is a quota, and
+prominence alone is not a reason to cite. Every newly added source still passes
+the verification rule above: confirm its main finding supports the specific
+sentence before insertion. If the user has restricted retrieval, keep each claim
+within inspected support and name the unsupported span rather than weakening the
+claim to match the citations at hand.
 
-Authorized retrieval searches both directions. For a contested mechanism
+Targeted retrieval searches both directions. For a contested mechanism
 or interpretation, the search plan includes at least one candidate path
 that could weaken or qualify the claim—contrary or negative results,
 alternative mechanisms, and stated applicability boundaries of the

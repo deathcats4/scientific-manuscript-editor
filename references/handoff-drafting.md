@@ -118,9 +118,11 @@ inline and include only applicable details from the following fields.
    not carry, the brief either attaches that material or names its
    absence as a missing dependency. The reviewer checks against this same
    package, never against the brief's restatement of it.
-6. **Boundaries.** What the draft may not do: no facts, claims, or
-   citations beyond the brief and attachments; no retrieval unless the
-   brief authorizes it, and then under the citation-selection rules;
+6. **Boundaries.** What the draft may not do: no unverified facts, claims, or
+   citations beyond the brief and attachments; bounded literature retrieval may
+   add inspected sources to close a load-bearing gap during substantive drafting
+   or review under the citation-selection rules, unless the brief says supplied
+   materials only or no retrieval;
    carry active `Superseded entries` / anti-regression guards from
    `MANUSCRIPT-CONTEXT.md` so retired terms or mechanisms cannot re-enter;
    unsettled choices marked provisional; calibration in force wherever

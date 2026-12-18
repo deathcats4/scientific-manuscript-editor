@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-18 — 实质性起草和论证审查遇到承重文献缺口时默认聚焦检索，并支持明确关闭联网或新增文献。
 - 2026-12-17 — For ongoing papers, summaries now specify which instructions to reload before drafting or delegation. Read-only assignments preserve access to section guidance so a request for prose alone does not block those checks.
 - 2026-12-17 — Manuscript edits now use the target section and compare each requested change with its evidence. Routine phrasing skips unrelated guides, while even a single changed verb or lost condition prompts a scientific check.
 - 2026-12-17 — Follow-up manuscript requests now retain the active section and load its guide. Delegated writers receive explicit, independent skill instructions.

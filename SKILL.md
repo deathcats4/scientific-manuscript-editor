@@ -155,9 +155,14 @@ concrete options and a copyable request if the author needs help choosing.
 - **Material sufficiency gate:** Before substantive drafting or review, check
   load-bearing dependencies. Stop affected spans when a load-bearing deficit
   remains; name the missing material, why it matters, and offer bundled options
-  (supplied material, authorized retrieval/analysis, or explicitly accepted
-  provisional draft with gaps marked). New literature retrieval and new analysis
-  require an explicit request.
+  (supplied material, targeted literature retrieval, or an explicitly accepted
+  provisional draft with gaps marked). For substantive drafting, argument review,
+  and citation-support work, targeted literature retrieval is the default way to
+  close a load-bearing literature gap. Keep the search bounded to the current
+  claim or decision, inspect the source before relying on it, and report relevant
+  contrary evidence and coverage limits. A user request for supplied materials
+  only, no network access, or no new references overrides this default. New
+  analysis still requires an explicit request.
   When asked to explain a difference, check what distinguishes the proposed
   cause from simple co-variation. If the basis supports only a comparison,
   write that comparison and identify the missing link outside the prose.
