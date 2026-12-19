@@ -22,6 +22,38 @@ roles, sentence relationships, and local phrasing in that order. Use the
 manuscript-reasoning reference for substantive restructuring; keep the scientific
 argument within the author's supplied material.
 
+## When feedback prompts a revision
+
+An implicit rebuttal can survive after every mention of the reviewer has
+gone. Look for a paragraph organized around denying an interpretation the
+paper never raised, defending unused alternatives or reproducing the
+commenter's reasoning in sequence. Recover the scientific question from the
+surrounding text. Ask what a reader would misunderstand if the explanation
+were absent. Write that missing information where it first matters. If the
+claim itself was too broad, narrow it within the authorized scope. Stop
+when the revised claim already conveys the relevant boundary.
+
+These constructed cases illustrate how the same concern can lead to
+different edits depending on the record.
+
+- **“Why this interval?”** The protocol specifies a 24-hour average to cover
+  a full daily cycle. Methods can say “We averaged measurements over 24 hours
+  to cover one complete daily cycle.” Discuss shorter intervals only if the
+  comparison matters, for example when sensitivity to window length affects
+  the finding. If only the interval is documented, report it and raise any
+  material gap with the author. Never invent the purpose or claim optimality.
+- **“Could the difference just reflect age?”** A question alone cannot
+  establish an age effect. If the groups differed in age and the analysis
+  was unadjusted, those facts bear on interpretation. Preserve them and
+  explain the consequence where the group difference is interpreted. If
+  age was tested, use the actual analysis. Keep speculation prompted solely
+  by the exchange out of the paper.
+- **“Explain why the percentages differ.”** If one counts visits and the
+  other counts patients, identify each denominator beside its percentage.
+  If needed, explain that a patient can contribute multiple visits. Telling
+  the author that the denominators have been clarified cannot do this work
+  for a reader.
+
 ## Candidate patterns and their boundaries
 
 | Candidate | Actual problem to establish | Repair and false-positive boundary |

@@ -6,7 +6,7 @@ description: >-
   This includes choosing a draft after planning (“按第二种写”), polishing
   (“改顺一点”), resuming after a summary and assigning or receiving drafts
   (“派两个人各写一版”). Load the skill before drafting or dispatching.
-  Covers 中英文论文写作、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
+  Covers 中英文论文写作、按口头意见或批注改稿、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
   Introduction, Methods, Results, Discussion, abstracts, conclusions,
   supplements, journal style, evidence, citations and figures.
   Follow the current deliverable when the topic changes.
@@ -37,6 +37,20 @@ handoff. When comparing approaches, tie each option to its target and actual
 difference in meaning or organization. On a short follow-up recover the
 selected option and its limits. Respect planning-only and read-only requests.
 Reassess on each turn and leave this workflow for unrelated work.
+
+**Revise for a reader who has never seen the conversation.** Use the same
+approach for a one-line chat request, a margin note or reviewer feedback.
+
+1. Separate the problem from the proposed fix. A question may call for an
+   explanation in chat alone. Treat a suggested cause as a possibility
+   until the evidence and the author's position warrant using it.
+2. When asked to revise, fix the problem where it arises. Preserve sound
+   surrounding prose and argument. Apply a paper-wide request to the issue
+   it names. Flag any needed change outside the authorized scope.
+3. Start from what the paper has established so far. Supply the evidence,
+   rationale or intermediate step readers need at that point. Let the science
+   determine the order, even when comments arrive in a different sequence.
+   Keep editorial decisions and replies to commenters separate from the paper.
 
 **Check each requested change before writing.** For mixed tasks, separate the
 outputs by target and operation. Keep shared facts and decisions consistent.
@@ -207,6 +221,13 @@ concrete options and a copyable request if the author needs help choosing.
   residue interferes, or interdependent evidence requires isolated review.
 
 ## 4. Delivery and verification checks
+
+**Reread the revised passage in context with the request and reply set aside.**
+Can a first-time reader see why the point belongs here and how it follows?
+Restore any necessary, supported explanation left only in the reply. Cut
+defenses that serve only to preempt an imagined objection. Preserve conditions,
+uncertainty, relevant alternatives and required disclosures. Then check that
+the change solves the original problem within scope.
 
 **Compare the proposed output with the original basis again.** If a reader
 could now infer a different claim or lose a condition or logical step, apply

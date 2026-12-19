@@ -31,6 +31,8 @@ Four principles govern the entire skill:
 
 Describe the passage and what you want the reader to understand. For a settled study objective, the skill uses the Introduction guide and keeps the study conditions intact. Even a one-word edit calls for an evidence check if it could turn association into causation. A read-only checker can help with local manuscript files.
 
+Whether a revision starts in chat, a margin note or a peer review, the paper should make sense to readers who never saw that exchange. For example, a question about a time window can prompt a brief, documented rationale in Methods without a defense of every alternative. Editorial explanations and replies to reviewers stay separate from the manuscript.
+
 Your client controls automatic invocation. Some clients show the model only skill names and paths, so a short edit or a request to “write the second version” can skip the skill. To use it throughout a paper, including delegated drafts, select it from the skill menu or start in Codex with a request like this.
 
 > Use `$scientific-manuscript-editor` for the upcoming work on this paper. Let's compare two ways to close the Introduction. Hold off on drafting for now.
