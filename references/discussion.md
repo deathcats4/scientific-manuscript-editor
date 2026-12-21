@@ -15,8 +15,9 @@ Results are ingredients, not a Discussion outline. Repeat a result only when it
 now performs interpretive work. Do not transcribe full tables, list long
 arrow- or slash-separated value chains across every measured variable, or invent
 ad-hoc metric taxonomies merely to organize a Discussion paragraph. Keep
-complete numeric records in Results and tables, and cite only the few
-load-bearing numbers needed to support the interpretive point.
+the quantitative record accessible in Results and its supporting displays.
+Repeat the values needed to judge the interpretation, including a baseline
+or uncertainty when it changes that judgment.
 
 ## Recover the interpretation basis first
 

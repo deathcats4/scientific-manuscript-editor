@@ -45,20 +45,72 @@ Then organize around the relationship actually present—for example:
 
 These are possible movements, not mandatory templates.
 
-## Evidence and interpretation
+## Choose which numbers belong in the text
 
-Report enough empirical detail for the reader to trace each important finding
-to its support. Extract the meaningful comparison or trend instead of
-transcribing every visible value. Include controls, negative results,
-heterogeneity, or failure cases when they affect evaluation of the claim.
+Identify the main finding and the evidence that could change how readers
+judge it. Give that evidence more space than routine measurements or
+secondary checks. For each group of values, ask what would be lost if the
+text gave only the pattern and a display reference. If readers can still
+judge the finding and look up the details, omit the redundant list when
+authorized. In a read-only review, explain the tradeoff without editing.
+
+- **When the pattern matters**, describe its direction, shape and location.
+  Point to the relevant panel or table for the series. Check intermediate
+  observations before describing a steady change. Keep reversals, plateaus,
+  exceptions and variation that change the reading. Endpoints can hide
+  these features.
+- **When magnitude matters**, retain enough comparable values to judge
+  the size of the difference. A reported contrast and its uncertainty
+  may suffice. Include the baseline or group estimates when the contrast
+  alone would mislead. A small difference can decide a threshold crossing.
+  A large extreme can be incidental. Select by relevance to the question.
+- **When classification matters**, keep the cutoff, units, direction
+  of the inequality and the quantity being classified clear.
+  Distinguish a threshold used to assign groups from the proportion of
+  observations that meet it.
+- **When several measurements support one finding**, explain the result
+  they share and retain the comparison that makes it clear. Summarize
+  corroborating series with precise display references. Give disagreement,
+  null findings, failure cases and sensitivity to assumptions their due
+  weight. Avoid selecting a series solely for its large difference.
+
+Follow applicable reporting requirements. Preserve controls, sample sizes,
+effect estimates, uncertainty and detection limits wherever needed to
+evaluate the finding. A p-value alone cannot convey magnitude. A
+non-significant difference alone cannot establish equivalence.
+
+Before dropping a repeated value, locate the supporting panel, row or
+supplement and verify the same group, denominator, unit, conditions and
+precision. A curve can support a trend while leaving an exact estimate
+unrecoverable. Preserve a necessary estimate in the text if its only
+alternative is guessing from a plot. If the display is unavailable, retain
+the needed detail and flag the gap. Moving content into a table or supplement
+requires scope to edit that destination.
+
+Check the abbreviated wording against the data. Distinguish a change in
+percentage points from a relative change. Keep the denominator identifiable
+even when a percentage becomes “most” or “nearly half”. Avoid converting values
+into unsupported labels such as “negligible”, “equivalent” or “substantial”.
+Keep reported precision unless a change is authorized. Never invent an
+estimate, uncertainty interval or statistical test to complete a comparison.
+
+**Constructed example.** A table gives readings of 8, 12, 17 and 9 mg/L
+at four successive visits. A description of the trajectory can report a
+peak at the third visit followed by a decline, with a table reference.
+If the question is which readings exceeded 15 mg/L, retain the cutoff and
+the third reading of 17 mg/L. Reporting only the first and last values
+would obscure the excursion. The scientific question determines the detail.
+
+## Evidence and interpretation
 
 Use limited local interpretation when the reader needs it to understand what a
 result establishes. In a conventional separate Results section, reserve broader
 mechanism, theory, literature positioning, and field-level implications for
 Discussion. In a combined Results and Discussion section, follow the passage's
 actual function. When an active `VENUE-PROFILE.md` is present, check whether the
-venue merges Results and Discussion and use its `Results` baseline to calibrate
-in-text numerical density and permitted local interpretation.
+venue merges Results and Discussion. Use its `Results` baseline as context
+for reporting style and local interpretation. Avoid numerical quotas per
+sentence, paragraph or section.
 
 ## Figure and table captions
 
@@ -165,6 +217,9 @@ work, use the non-body hygiene check in [Continuity](continuity-and-consistency.
 
 ## Completion check
 
-The reader should be able to see what was established, which evidence supports
-it, under what conditions it applies, and why the order of findings is
-scientifically coherent.
+Read the prose on its own. Can the reader identify the main finding, the
+relevant comparison and the conditions that matter? Then check the full
+record for an omitted exception or a change in apparent magnitude, precision
+or certainty. Verify the location of any essential detail left to a display.
+Check each numerical deletion flagged by `compare` against its original use,
+including later claims that depend on it. Restore lost support within scope.

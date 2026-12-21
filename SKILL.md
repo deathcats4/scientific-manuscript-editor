@@ -94,7 +94,7 @@ Reassess during editing and the final check. Keep routine checks internal.
 and apply them by paragraph function.
 - Introduction → [introduction.md](references/introduction.md)
 - Methods → [methods.md](references/methods.md)
-- Results, figure/table captions, or table footnotes → [results.md](references/results.md)
+- Results, figure/table captions, table footnotes, or choosing which findings to quantify in prose (“数字太多”“突出趋势”) → [results.md](references/results.md). Keep the destination section's guide when reporting results elsewhere.
 - Discussion → [discussion.md](references/discussion.md)
 - Title, Abstract, Conclusion, or contribution compression → [synthesis.md](references/synthesis.md)
 - Supplementary materials, appendices, or accompanying datasets → [supplementary.md](references/supplementary.md)
@@ -167,6 +167,11 @@ concrete options and a copyable request if the author needs help choosing.
   paper genre (full rigor for novel/claim-bearing steps, concise summary for
   routine/auxiliary tests); (4) import external literature parameters only where
   they directly support or contrast with a specific claim.
+- **Quantitative reporting:** Preserve values during language edits and
+  faithful translation. When drafting or authorized to condense results,
+  select numbers by the judgment they enable. Check the comparison, units,
+  denominators and uncertainty before leaving detail to a cited display.
+  Treat changes flagged by `compare` as items to verify against the original.
 - **Material sufficiency gate:** Before substantive drafting or review, check
   load-bearing dependencies. Stop affected spans when a load-bearing deficit
   remains; name the missing material, why it matters, and offer bundled options

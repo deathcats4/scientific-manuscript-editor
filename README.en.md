@@ -33,6 +33,8 @@ Describe the passage and what you want the reader to understand. For a settled s
 
 Whether a revision starts in chat, a margin note or a peer review, the paper should make sense to readers who never saw that exchange. For example, a question about a time window can prompt a brief, documented rationale in Methods without a defense of every alternative. Editorial explanations and replies to reviewers stay separate from the manuscript.
 
+If the Results read like a list of numbers, ask the skill to emphasize trends while keeping the values needed to judge their magnitude. It checks whether the displays support the shorter account and preserves material reversals, exceptions, denominators and uncertainty. Language polishing and faithful translation keep the original values.
+
 If the Discussion feels shallow, ask “What can we tell from these findings that we couldn't tell before?” The skill compares the decisive results with prior understanding, identifies which judgments change and checks where the conclusions apply. For practical implications, it distinguishes demonstrated capabilities, proposed uses and outcomes that still need testing.
 
 Your client controls automatic invocation. Some clients show the model only skill names and paths, so a short edit or a request to “write the second version” can skip the skill. To use it throughout a paper, including delegated drafts, select it from the skill menu or start in Codex with a request like this.
