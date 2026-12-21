@@ -78,6 +78,11 @@ different edits depending on the record.
 | Narrative overreach | Dramatized framing—mystery or puzzle vocabulary, storytelling arcs—substitutes for the actual scientific tension | State the real anomaly, contrast, or open question in working terms. A genuine, content-bearing puzzle statement stays. |
 | Chat or editing residue | Text speaks to the user about drafting rather than to the manuscript reader about the subject | Remove only the process text. Protect quotations, research data, methodological explanations, and substantive clauses sharing the sentence. |
 
+When a technical phrase sounds invented or overpacked, check its use in
+context with [reference-learning.md](reference-learning.md). Try stating the
+relation in a clause. If this forces a choice between different measurements
+or interpretations, resolve it against the source material before polishing.
+
 Paragraph interchangeability, uniform length, and repeated closers are prompts
 to inspect function. Introductory framing, topic sentences, conclusions, and
 explicit inference can all be necessary; preserve reasoning while improving

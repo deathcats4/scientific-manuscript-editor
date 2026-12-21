@@ -6,7 +6,7 @@ description: >-
   This includes choosing a draft after planning (“按第二种写”), polishing
   (“改顺一点”), resuming after a summary and assigning or receiving drafts
   (“派两个人各写一版”). Load the skill before drafting or dispatching.
-  Covers 中英文论文写作、按口头意见或批注改稿、提炼研究贡献与应用意义、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
+  Covers 中英文论文写作、按口头意见或批注改稿、专业术语核查、参考文献学习、提炼研究贡献与应用意义、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
   Introduction, Methods, Results, Discussion, abstracts, conclusions,
   supplements, journal style, evidence, citations and figures.
   Follow the current deliverable when the topic changes.
@@ -111,7 +111,8 @@ and apply them by paragraph function.
 | Rewriting, compressing, merging, deleting or comparing passages where evidence, interpretation or citation roles may change | Read [academic-protection.md](references/academic-protection.md). Compare the scientific work of both passages, including the role of retained citations. Apply the claim row when support or meaning is at stake. |
 | Multiple sections, whole manuscripts, or dependencies across text, displays, labels or references | Read [continuity-and-consistency.md](references/continuity-and-consistency.md). For multi-section work add [scientific-review-axes.md](references/scientific-review-axes.md). Proceed section by section with the matching guide, then reconcile terms, numbers, negation and modality. Check reference presence separately from support. |
 | Reviewer revision or reply | Read scientific integrity, reasoning trace, continuity and the affected section guides. Match each response to the location of the actual or proposed change. Distinguish completed work from proposals. Never invent analyses or strengthen claims to appease a reviewer. |
-| Style samples, reference learning, venue profiling, or unsettled voice | Read [style-source-contract.md](references/style-source-contract.md). Add [reference-learning.md](references/reference-learning.md) for external style models. Separate observed tendencies from requirements. |
+| Learn from papers, check terminology, or resolve a doubtful term, translation, collocation or dense noun phrase (“专业名词核查”“这个说法同行用吗”“这个词看不懂”) | Read [reference-learning.md](references/reference-learning.md). Use relevant project decisions and comparable passages to check meaning and usage, even for one phrase. Apply the claim row if the choice affects the science. |
+| Style samples, venue profiling, or unsettled voice | Read [style-source-contract.md](references/style-source-contract.md). Add [reference-learning.md](references/reference-learning.md) for external style models. Separate observed tendencies from requirements. |
 | Submission, double-blind, Highlights, or supplement checks | Read continuity and scientific review axes, plus supplementary guidance when relevant. For anonymization check text, headers, footers, comments, revisions and metadata in supplied files. Report coverage. |
 | Two-axis review (双轴审查), Title–Abstract–Conclusion alignment, or deletion with scientific dependencies | Read scientific review axes. For two-axis review apply the argument row and report scientific fidelity separately from argument and genre quality, then dispositions and gaps. |
 | Assigning manuscript writing or review | Before dispatch read [handoff-drafting.md](references/handoff-drafting.md). Tell each recipient to load `$scientific-manuscript-editor` and applicable guides in its own context. Include the section, source material, author position, evidence limits, scope and assigned approach. |
@@ -198,6 +199,11 @@ concrete options and a copyable request if the author needs help choosing.
   `VENUE-PROFILE.md`, paper-specific state/terms in `MANUSCRIPT-CONTEXT.md`,
   optional scoped personal preferences in `AUTHOR-VOICE.md`. Adopting a paper as
   a style benchmark never authorizes citing its facts.
+- **Technical language.** When drafting, translating or revising, reuse terms
+  and typical word combinations learned for the same concept in this paper.
+  Check the whole expression. Can readers tell what was measured, classified
+  or related to what? Keep established terms intact and spell out any hidden
+  relationship in the sentence. Recheck unfamiliar combinations using §1.
 - **Preserve the carrier:** Edit inside the original carrier—preserve LaTeX
   citation commands, labels, math, and macros; Word fields, comments, and
   tracked changes; Markdown markup; and unresolved TODOs. Format conversion,

@@ -1,7 +1,7 @@
 # Reference learning
 
-Use this reference when the author supplies a paper, excerpt, DOI, citation, or
-reading note and wants it read, cited, compared, or learned from.
+Use this reference when learning from, citing or comparing papers, or when
+the wording of a technical concept needs checking during writing or review.
 
 ## Identify the requested role
 
@@ -19,6 +19,58 @@ A reference may serve as:
 Assign the reference the narrowest role that the request states or clearly
 implies. When several roles would materially change the output, ask one focused
 question; otherwise keep the analysis to that role.
+
+## Learn and reuse technical language in context
+
+When learning how comparable papers express the science, pick out the terms
+and recurring word combinations the manuscript will need. Apply the same
+check when a term is questioned or a new combination is hard to interpret.
+A terminology check alone needs no venue profile or change of style anchor.
+
+1. **Recover the concept.** Start with the author's current usage, relevant
+   project decisions and the definition, method, equation or table behind the
+   passage. Treat wording offered for checking in a comment as a candidate.
+   State in ordinary words what the term must denote. For a class,
+   identify what is grouped and by which criterion. For a fraction, identify
+   the numerator and denominator.
+2. **Inspect usage.** Reuse relevant entries from the manuscript context.
+   For an unsettled choice, return to comparable papers already studied for
+   the project or supplied for this task. Inspect the definition or method
+   alongside a sentence using the term. Keep a pointer to the passage. Prefer
+   a match in object, method and scale over a journal match. Notice which
+   words form the stable term, which modifiers belong to this study, and
+   which verbs or prepositions express the relation. For translation, look
+   for the same concept in the target language. Check the full combination
+   even when each component is familiar.
+3. **Decide what transfers.** Preserve established names and author-defined
+   constructs. Identify new study-specific labels as such and define them
+   where needed. Rebuild the sentence around the present study's facts.
+   When the words are sound but their relationship is obscure, express the
+   relationship with a verb or clause. Keep distinct definitions separate
+   even when papers use the same label. Flag conflicts with an author decision
+   before changing its meaning.
+4. **Use the result again.** For recurring choices follow the canonical
+   terminology guidance in [manuscript-context.md](manuscript-context.md).
+   Reuse the term where the definition still matches. In a terminology audit,
+   check first use and later occurrences across the requested scope, including
+   captions, tables and supplements when supplied. Report material exceptions
+   with locations, the basis for the judgment and any limits on coverage.
+
+For example, suppose a reference groups **particles by size** and calls the
+groups “size classes.” For the same operation, “particles in the smallest
+size class” can name a group directly. If the manuscript groups **samples by
+median particle size**, “samples were grouped by median particle size” makes
+both the unit and the criterion clear. Calling them “particle size classes”
+could lead readers to think individual particles were classified.
+
+One occurrence establishes usage in that passage. Frequency, search snippets
+and style profiles cannot establish equivalence or field consensus. If usage
+is unverified, retain clear supported wording or describe the concept directly.
+Flag the gap when verification was requested or the choice affects meaning.
+Keep local polishing local. Follow the existing retrieval rules in
+[SKILL.md](../SKILL.md) for requested searches or consequential literature gaps.
+Ordinary terminology alone needs no new citation. Borrowing a definition,
+method or classification requires a separate check of attribution and support.
 
 ## Prioritize the style source explicitly
 
@@ -88,10 +140,8 @@ papers, create or incrementally update `VENUE-PROFILE.md` lazily:
 3. **Fill qualitative tendencies and venue evidence threshold at an abstract
    level**: record opening altitude, evidence-to-claim stride, literature timing,
    what orthogonal evidence licenses causal/mechanistic verbs in this venue, and
-   paragraph closure. Also harvest domain-standard terminology and preferred
-   units into `MANUSCRIPT-CONTEXT.md` (and mirror protected terms/units into
-   `.manuscript_lint.json` `ignore` / `unit_variants` to reduce false-positive
-   recurrence warnings). Keep source-specific facts, mechanisms, limitations,
+   paragraph closure. Apply the terminology check above to relevant terms and
+   units. Keep source-specific facts, mechanisms, limitations,
    novelty claims, and distinctive wording strictly outside `VENUE-PROFILE.md`.
 4. **Distill revision diffs conservatively**: when comparing author-edited
    versions with `scripts/manuscript_lint.py compare <before> <after>`, treat

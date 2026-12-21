@@ -44,6 +44,13 @@ Maintain only the distinctions the manuscript actually needs:
 Repeat the correct scientific term when it preserves a needed distinction;
 decorative synonym variety is secondary to meaning.
 
+For a terminology audit, follow [reference-learning.md](reference-learning.md).
+Trace each disputed term from its definition to its uses. Check both directions:
+does one name hide different measurements, and do several names unintentionally
+suggest different objects? Include translated labels and short display headings
+within scope. Expand a short label in prose when its meaning depends on a table
+heading or footnote. Avoid global replacements based on spelling alone.
+
 ## Cross-manuscript consistency
 
 For the supplied manuscript scope, check in focused passes:

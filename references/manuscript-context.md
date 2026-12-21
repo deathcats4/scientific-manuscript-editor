@@ -86,11 +86,13 @@ The context has seven parts:
 1. **Manuscript identity and scope** — working title, study object, section
    scope, sample/site naming, and the intended audience when it affects claims.
 2. **Canonical terminology** — preferred terms, allowed variants,
-   non-interchangeable terms, abbreviations, symbols, and units. Standard field
-   terms and unit spellings harvested from domain benchmark papers may be
-   confirmed here and mirrored into `.manuscript_lint.json` (`ignore` to avoid
-   false-positive `phrase-recurrence` on real terms; `unit_variants` to catch
-   mixed spellings).
+   non-interchangeable terms, abbreviations, symbols, and units. For a recurring
+   choice learned from a reference, record the defining distinction, useful
+   construction or language equivalent, and source location in the same row.
+   Keep a proposed equivalent `provisional` until adopted. Check the definition
+   before reusing it in a later section. Only mirror confirmed terms and units
+   into `.manuscript_lint.json` when needed (`ignore` for false recurrence
+   warnings and `unit_variants` for mixed spellings).
 3. **Current author state** — individual interpretations and contribution
    decisions with their origins; mark each as `working`, `accepted`,
    `provisional`, or `rejected` using the definitions above.
@@ -121,7 +123,7 @@ The context has seven parts:
 - Draft style role: <!-- unset | approved-anchor (preserve draft voice) | content-only (AI/rough draft; use VENUE-PROFILE.md or neutral prose) -->
 
 ## Canonical terminology
-| Concept | Preferred term | Allowed variant | Do not merge with | Status/source |
+| Concept and scope | Preferred term | Variant or usage | Do not merge with | Status/source |
 | --- | --- | --- | --- | --- |
 
 ## Current author state
