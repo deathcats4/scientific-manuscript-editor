@@ -31,7 +31,9 @@ Four principles govern the entire skill:
 
 Describe the passage and what you want the reader to understand. For a settled study objective, the skill uses the Introduction guide and keeps the study conditions intact. Even a one-word edit calls for an evidence check if it could turn association into causation. A read-only checker can help with local manuscript files.
 
-Whether a revision starts in chat, a margin note or a peer review, the paper should make sense to readers who never saw that exchange. For example, a question about a time window can prompt a brief, documented rationale in Methods without a defense of every alternative. Editorial explanations and replies to reviewers stay separate from the manuscript.
+Whether a revision starts in chat, a margin note or a peer review, the paper should make sense to readers who never saw that exchange. Editorial explanations and replies to reviewers stay separate from the manuscript.
+
+Ask “Does Methods need to explain this window width?” The skill distinguishes the coverage of the window, the documented reason for choosing it and any validation performed. It reports routine settings directly, explains consequential choices where readers need the rationale and checks whether a method citation supports the specific value.
 
 If the Results read like a list of numbers, ask the skill to emphasize trends while keeping the values needed to judge their magnitude. It checks whether the displays support the shorter account and preserves material reversals, exceptions, denominators and uncertainty. Language polishing and faithful translation keep the original values.
 

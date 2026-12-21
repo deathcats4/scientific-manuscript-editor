@@ -54,10 +54,64 @@ protocol with variants, or another dependency present in the work. Let scientifi
 dependency lead the order; use laboratory chronology when it clarifies that
 dependency.
 
-Consequential methodological information is a hard constraint; prose order is
-not. Compress shared procedures, use cross-references where they preserve
-recoverability, and keep rationale near a choice when it affects validity or
-interpretation.
+Compress shared procedures and use cross-references where readers can
+recover the details. Keep consequential choices close to the operations
+they govern.
+
+## Decide which choices need explanation
+
+Separate the need to **report a setting** from the need to **explain its
+selection**. Preserve details needed to reproduce or evaluate the work.
+Routine settings can often stand on their own. Ask what a reader would
+misunderstand about the sampled population, measurement scale, comparison
+or analysis if the passage gave only the value. Explain that point briefly
+where the setting first matters.
+
+When asked “why this value?”, identify which part of the choice is at
+issue. The design, its dimensions and the exact setting can have different
+bases. Use only the distinctions relevant to the passage.
+
+- **What was done?** Verify the value, units, reference frame and operation
+  against the study record. Distinguish a software default from the setting
+  actually used. If a rule determined the value, report the rule and its
+  inputs when needed to reconstruct the choice.
+- **What follows from the setting?** A direct conversion or geometric
+  consequence can make the measurement intelligible. Check units, sampling
+  intervals and rounding. For overlapping windows, width and step tell
+  readers how much data adjacent estimates share. Window count alone
+  cannot establish independent replication. Attribute a purpose to the
+  researchers only when the protocol, study records or author confirm it.
+- **What supports this choice?** Identify the documented constraint,
+  protocol, calibration or selection criterion. A source may establish the
+  method, use a particular value, or evaluate that value under specified
+  conditions. Cite it for the part it supports. For an adapted protocol,
+  attach the citation to the borrowed procedure and identify the study's
+  own settings. Literature found during revision can help assess suitability
+  but cannot establish the authors' original motivation.
+- **What was tested?** Tie a claim of robustness to the settings varied,
+  the range tested and the outcome evaluated. An optimization claim requires
+  a stated objective, the alternatives considered and evidence of the result.
+  Describe the selection procedure here and report its empirical performance
+  with the results. Preserve consequential data-dependent choices and
+  required disclosures, including whether selection used the evaluation data.
+
+Prefer a concise clause relating the choice to the measurement. Discuss
+alternatives when the comparison affects interpretation or documents an
+actual selection procedure. Omit hypothetical objections and the history
+of discarded drafts. A question about whether an explanation is needed
+can be answered in chat without changing the manuscript.
+
+**Constructed examples**
+
+- The survey record gives the geometry alone. “We divided the 100 km
+  transect into 20 equal segments of 5 km each.” The geometry establishes
+  the scale of aggregation. It cannot establish why the team chose 20
+  segments or whether shorter segments would be unreliable.
+- The protocol also records alignment with an earlier survey. “We used
+  the same 5 km segments as the previous survey to compare counts at
+  matched locations.” Check that the boundaries coincide. A sensitivity
+  check that shifts those boundaries tests placement. It leaves the
+  effect of changing segment length open.
 
 ## Missing information
 
@@ -66,9 +120,13 @@ instrument setting, exposure condition, software version, statistical test,
 random seed, inclusion rule, threshold, calibration, ethics information, or a
 design rationale must come from the supplied record.
 
-Ask for or mark missing information when it is necessary for validity,
-reproduction, comparison, or accurate interpretation. Keep decorative detail out
-of the workflow so the method remains inspectable.
+When the setting is known but its rationale is undocumented, keep the
+verified procedure and any relevant direct consequence. If the author
+asked why, identify the limit in the reply. Seek missing records or ask
+only when the gap materially affects the requested judgment, validity,
+reproduction or interpretation. Apply the entrypoint's literature rules
+for a missing external basis. A new sensitivity analysis requires an
+explicit request.
 
 ## Guardrails
 
@@ -96,7 +154,9 @@ of the workflow so the method remains inspectable.
 
 ## Completion check
 
-Every central reported output should be traceable through every applicable
-stage, including acquisition, transformation, and analysis where they occur,
-with no invented step and no missing condition that would materially change
-evaluation of the evidence.
+Trace each central output through all applicable stages of the method.
+For each consequential choice, check that the reader can recover what was
+done and what it means for the result. Check every stated reason against
+its source. Flag unsupported claims of necessity or superiority. When
+authorized to correct them, preserve the procedure, its documented basis
+and material limitations.

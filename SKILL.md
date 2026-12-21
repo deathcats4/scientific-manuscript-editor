@@ -93,7 +93,7 @@ Reassess during editing and the final check. Keep routine checks internal.
 **Section playbooks.** For merged *Results and Discussion*, read both playbooks
 and apply them by paragraph function.
 - Introduction → [introduction.md](references/introduction.md)
-- Methods → [methods.md](references/methods.md)
+- Methods or questions about a design choice or parameter (“为什么选这个值”“这个参数要解释吗”) → [methods.md](references/methods.md). Distinguish the recorded reason from what the setting does. Keep the destination guide and the requested scope.
 - Results, figure/table captions, table footnotes, or choosing which findings to quantify in prose (“数字太多”“突出趋势”) → [results.md](references/results.md). Keep the destination section's guide when reporting results elsewhere.
 - Discussion → [discussion.md](references/discussion.md)
 - Title, Abstract, Conclusion, or contribution compression → [synthesis.md](references/synthesis.md)

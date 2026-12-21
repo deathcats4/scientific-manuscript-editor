@@ -40,8 +40,9 @@ different edits depending on the record.
   a full daily cycle. Methods can say “We averaged measurements over 24 hours
   to cover one complete daily cycle.” Discuss shorter intervals only if the
   comparison matters, for example when sensitivity to window length affects
-  the finding. If only the interval is documented, report it and raise any
-  material gap with the author. Never invent the purpose or claim optimality.
+  the finding. If only the interval is documented, report it directly.
+  Use the [Methods guide](methods.md) to distinguish the effect of a
+  setting from the reason it was selected and any evidence of optimality.
 - **“Could the difference just reflect age?”** A question alone cannot
   establish an age effect. If the groups differed in age and the analysis
   was unadjusted, those facts bear on interpretation. Preserve them and
