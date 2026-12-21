@@ -46,6 +46,39 @@ Determine whether the section mainly needs to:
 More than one task may be present. Let the actual material determine whether the
 section has one mechanism, several linked interpretations, or parallel tasks.
 
+## Establish what the study adds
+
+When developing or reviewing a contribution, return to the question the
+study set out to answer. Use the relevant checks below across the passage.
+They do not prescribe paragraph order or require a claim of novelty.
+
+- **What could already be concluded?** Recover the closest relevant
+  finding, explanation, prediction or measurement and the conditions under
+  which it holds. Give prior work credit for what it resolves. Verify claims
+  about the field against inspected sources. A comparison within the study
+  can establish a specific distinction even if priority remains unknown.
+- **Which result changes that judgment?** Identify the observation or
+  comparison that distinguishes two interpretations, narrows an estimate,
+  tests an expectation or shows where a relationship holds. For competing
+  explanations, ask what each would predict and which observation, if any,
+  favors one over the other. Replication, a well-constrained null result
+  or a newly identified limit can be the main contribution. When the
+  findings leave competing explanations open, say what they still constrain.
+- **What does each method add?** For a combined approach, ask which
+  inference would be lost if one measurement were unavailable. If the
+  methods corroborate the same finding, explain the value of that check.
+  If they measure different properties, show what connects them before
+  claiming a joint result. Extra detail alone cannot establish greater
+  accuracy, predictive performance or practical benefit. Each such claim
+  needs a relevant comparison on that outcome.
+
+In a hypothetical monitoring study, two sites have the same daily mean
+concentration. One exceeds a threshold briefly and the other for several
+hours. With adequate time resolution, the records show that matching
+sites on daily means can conceal differences in exposure duration.
+Predicting damage more accurately from duration would require evidence
+on damage and a comparison of predictive performance.
+
 ## Build the interpretation
 
 Lead from the scientific relationship that matters. The section may move from
@@ -159,15 +192,32 @@ load-bearing missing measurement into a single concise clause at the one point
 where it governs the inference or directly motivates the next experimental test,
 then move straight to the implication or test.
 
-An implication should state concretely what understanding, model, prediction,
-method, application, or interpretation changes. Build a justified scale bridge
-before extending a local result to a field-wide claim.
+To develop a wider implication, replace local labels in a working summary
+with the properties that make the cases informative. Retain the conditions
+that determine whether the relationship could hold elsewhere. Explain
+which shared process, measurement principle or independent evidence supports
+the extension. Judge each claim separately. A useful distinction may carry
+across settings even when the observed magnitude or mechanism depends on
+local conditions. If the result is specific to one setting, explain what
+it resolves there.
+
+For an applied implication, identify a concrete judgment the evidence
+could inform and how the additional information would change it. Distinguish
+a proposed use from an outcome demonstrated in practice. For a theoretical
+contribution, specify which expectation, explanation or domain of validity
+changes. Let the scientific question determine which matters.
+
+Keep the present contribution clear before proposing further work. Include
+a next test when it could resolve a remaining choice and explain which
+outcomes would distinguish the alternatives. A detailed future protocol
+belongs here only when its design is itself part of the contribution.
 
 ## Guardrails
 
-- Apply the entrypoint's material sufficiency gate before writing:
-  comparisons need inspected prior studies, and figure- or table-grounded
-  interpretation needs that evidence supplied.
+- Apply the entrypoint's material sufficiency rules. Inspect the prior work
+  used in external comparisons and the data or displays supporting internal
+  comparisons. Keep a limitation of one summary measure specific to that
+  measure unless evidence supports a broader statement about existing practice.
 - Synthesize Results around the interpretive relationship that matters.
 - Use citations to support reasoning rather than to create a one-result–one-citation rhythm.
 - Keep the verb, mechanism, and evidence at the same level of strength.
@@ -191,9 +241,11 @@ before extending a local result to a field-wide claim.
 
 ## Completion check
 
-The central interpretation should be traceable to the actual results, the
-necessary inferential bridges should be recoverable, any literature used should
-have a clear argumentative role, and the final claim should remain within the
-scope earned by the evidence. A synthesis or model paragraph should make its
-new integrative work clear without re-running an earlier argument that has no
-new function there.
+Trace each interpretation to the results and check the role of each source.
+For a synthesis or model, identify the relationship that emerges when the
+findings are considered together. For a contribution claim, set aside praise, novelty
+labels and future plans. Can the reader still identify what the study
+established, the evidence that made the difference and the conditions that
+matter? If only a method list or proposed experiment remains, recover the
+supported finding before expanding the claim. Keep a proposed change to the
+paper's scientific position separate for author approval.

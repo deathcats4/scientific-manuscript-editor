@@ -6,7 +6,7 @@ description: >-
   This includes choosing a draft after planning (“按第二种写”), polishing
   (“改顺一点”), resuming after a summary and assigning or receiving drafts
   (“派两个人各写一版”). Load the skill before drafting or dispatching.
-  Covers 中英文论文写作、按口头意见或批注改稿、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
+  Covers 中英文论文写作、按口头意见或批注改稿、提炼研究贡献与应用意义、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
   Introduction, Methods, Results, Discussion, abstracts, conclusions,
   supplements, journal style, evidence, citations and figures.
   Follow the current deliverable when the topic changes.
@@ -105,6 +105,7 @@ and apply them by paragraph function.
 |---|---|
 | Judge or change a claim, scope, qualifier, scientific meaning, citation support, or evidence fit | Read [scientific-integrity.md](references/scientific-integrity.md). Check the exact wording against the evidence, including cross-scale comparisons, missing methods and contested interpretations. Preserve the supported strength. |
 | Draft or substantially revise a paragraph, develop, restructure or audit an argument, explain why, link observations to a conclusion, or repair unclear purpose or missing steps (“这段想说什么”“前后接不上”) | Read [manuscript-reasoning.md](references/manuscript-reasoning.md), [scientific-integrity.md](references/scientific-integrity.md) and [reasoning-trace.md](references/reasoning-trace.md). Check the argument from the finished text even for prose-only delivery. A supplied objective alone requires no new inference. |
+| Develop or assess a contribution or implication (“讨论太浅”“格局小了”“比已有方法多看到了什么”) | Apply the argument row and the [Discussion guide](references/discussion.md) alongside the target section guide. Identify what the evidence changes and where it applies. For compression of an established contribution alone, use the synthesis route above. |
 | Causal or mechanistic interpretation, including a proposed upgrade from association | Read [scientific-integrity.md](references/scientific-integrity.md) and [scientific-review-axes.md](references/scientific-review-axes.md). Apply the argument row when constructing or auditing the explanation. |
 | Naturalness, AI-style or repetition review, defensive-writing cleanup, substantive paragraph drafting or rewriting, recurring style problems, or section-wide prose work | Read [academic-naturalness.md](references/academic-naturalness.md) and [academic-protection.md](references/academic-protection.md). For defensive writing or questionable hedging also read scientific integrity. For scan-only work report functions and defects without rewriting or inferring authorship. |
 | Compression, deletion or merging that may remove a scientific or structural function | Read [academic-protection.md](references/academic-protection.md). Trace the function locally and check affected links elsewhere. Apply the claim row for a threatened boundary. |
