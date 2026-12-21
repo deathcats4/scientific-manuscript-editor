@@ -104,7 +104,7 @@ and apply them by paragraph function.
 | Decision or task | Required reading and action |
 |---|---|
 | Judge or change a claim, scope, qualifier, scientific meaning, citation support, or evidence fit | Read [scientific-integrity.md](references/scientific-integrity.md). Check the exact wording against the evidence, including cross-scale comparisons, missing methods and contested interpretations. Preserve the supported strength. |
-| Develop, restructure or audit an argument, explain why, link observations to a conclusion, or repair a missing logical step | Read [manuscript-reasoning.md](references/manuscript-reasoning.md), [scientific-integrity.md](references/scientific-integrity.md) and [reasoning-trace.md](references/reasoning-trace.md). Check bridges even for prose-only delivery. A supplied objective alone requires no new inference. |
+| Draft or substantially revise a paragraph, develop, restructure or audit an argument, explain why, link observations to a conclusion, or repair unclear purpose or missing steps (“这段想说什么”“前后接不上”) | Read [manuscript-reasoning.md](references/manuscript-reasoning.md), [scientific-integrity.md](references/scientific-integrity.md) and [reasoning-trace.md](references/reasoning-trace.md). Check the argument from the finished text even for prose-only delivery. A supplied objective alone requires no new inference. |
 | Causal or mechanistic interpretation, including a proposed upgrade from association | Read [scientific-integrity.md](references/scientific-integrity.md) and [scientific-review-axes.md](references/scientific-review-axes.md). Apply the argument row when constructing or auditing the explanation. |
 | Naturalness, AI-style or repetition review, defensive-writing cleanup, substantive paragraph drafting or rewriting, recurring style problems, or section-wide prose work | Read [academic-naturalness.md](references/academic-naturalness.md) and [academic-protection.md](references/academic-protection.md). For defensive writing or questionable hedging also read scientific integrity. For scan-only work report functions and defects without rewriting or inferring authorship. |
 | Compression, deletion or merging that may remove a scientific or structural function | Read [academic-protection.md](references/academic-protection.md). Trace the function locally and check affected links elsewhere. Apply the claim row for a threatened boundary. |
@@ -222,8 +222,11 @@ concrete options and a copyable request if the author needs help choosing.
 
 ## 4. Delivery and verification checks
 
-**Reread the revised passage in context with the request and reply set aside.**
-Can a first-time reader see why the point belongs here and how it follows?
+**Reread the passage in context with the request, outline and reply set aside.**
+For substantive drafting, revision or logic review, use the
+[reader check](references/reasoning-trace.md) at the requested scale.
+Reconstruct the inferences, paragraph contributions and section purpose
+from the text before comparing them with the intended argument.
 Restore any necessary, supported explanation left only in the reply. Cut
 defenses that serve only to preempt an imagined objection. Preserve conditions,
 uncertainty, relevant alternatives and required disclosures. Then check that

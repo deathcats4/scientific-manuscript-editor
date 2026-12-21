@@ -60,26 +60,26 @@ types converge, explain what their combination establishes. When moving between
 scales, state the bridge rather than assuming that a pattern at one scale
 explains another.
 
-## Control section rhythm
+## Check the interpretation across paragraphs
 
-For a whole Discussion subsection, map the paragraphs before drafting. Give each
-one a distinct interpretive job—such as establishing a tension, testing an
-alternative, combining evidence streams, defining a boundary, moving across
-scales, or synthesizing a model—and record what the reader can understand after
-that paragraph that was not available before it. Do not let every paragraph
-default to `general opening → data replay → inference → summary`. Equally, do
-not let subsections default to a two-part `bounded interpretation → trailing
-caveat/scope paragraph` mold where every section ends by stepping back from its
-own claim.
+For a whole subsection, plan how each paragraph contributes to the
+interpretation. Then use the [reader check](reasoning-trace.md) to recover
+what the prose actually explains. A list of plausible mechanisms can leave
+the observed pattern unexplained. For each proposed explanation, connect
+the process to the specific difference it could account for and identify
+what in the study supports applying it here. A general principle can explain
+how an effect is possible while its contribution in this study remains open.
 
-After drafting, inspect the subsection as a whole for repeated reporting verbs,
-connectors, sentence molds, and closers. `is consistent with` is appropriate for
-a compatibility relation, but it should not become a general-purpose substitute
-for support, indication, contrast, extension, or failure to distinguish. Choose
-the wording that matches the evidence relation and modality; if several
-paragraphs still have the same surface rhythm, change their scientific movement
-or merge duplicated work instead of applying random synonyms. Preserve
-parallelism when the evidence genuinely answers parallel questions, and record
+For example, if two surveys yield different counts, a paragraph on sampling
+frequency matters when it explains which events one survey could miss and
+how that would affect the comparison. A separate paragraph on coverage may
+identify another source of variation. Both can inform the same comparison
+without one causing the other. If the evidence cannot distinguish their
+contributions, preserve that uncertainty where it affects the interpretation.
+
+Apply the section rhythm test in the same guide. Watch for repeated
+data recaps and a disclaimer at the end of every subsection. Preserve
+parallelism when the evidence answers parallel questions and record
 that shared function in the reasoning trace.
 
 ## Synthesize without replay

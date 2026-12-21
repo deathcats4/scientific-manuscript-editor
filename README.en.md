@@ -59,7 +59,7 @@ I'm not sure how to handle this passage. Give me three relevant routes, what eac
 
 ## 3 Practical Mechanisms for Long Manuscripts
 
-- **Inspectable reasoning summary before substantive rewrites**: On paragraph or section revisions, the skill briefly lists what the reader should take away, which evidence supports which claim, how sentences bridge, and any unresolved gaps so you can verify against your figures. Ask for **manuscript-only output** whenever you want prose only.
+- **Check what readers can follow in the finished text.** After substantive revisions, the skill sets aside the outline and chat, traces key inferences, identifies each paragraph's contribution and checks what the paragraphs explain together. It compares that reading with the intended argument and evidence, restores needed explanations and flags unsupported inferences. A compact summary accompanies the revision unless you request **manuscript-only output**.
 - **Persistent project state vs. next-session handoff**: For multi-week manuscripts, the skill separates durable scientific state (`MANUSCRIPT-CONTEXT.md`) from next-session continuation tasks (`MANUSCRIPT-SESSION-HANDOFF.md`) so rejected ideas never drift back into the draft.
 - **Carrier-safe editing**: Preserves LaTeX math, macros, and citation commands, and inspects Word `.docx` XML read-only (skipping `<w:del>` tracked deletions, field codes, comments, and `~$` lock files).
 

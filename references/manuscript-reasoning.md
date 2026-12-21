@@ -113,59 +113,41 @@ These constructed cases illustrate the decision rather than reusable prose:
 | Two observations jointly support an interpretation, but their joint role is not apparent from the observations alone. | Explain the supported relation between them and the interpretation. Removing that bridge for brevity would make the reader supply a needed inference. |
 | Several Introduction paragraphs end by restating the same general need for the study. | Keep any uniquely supplied unresolved object or inference; fold duplicated announcements into the concrete relationship that lets the next paragraph follow. Do not replace them with a new uniform ending. |
 
-## Section-scale drafting and review
+## From a section question to a readable passage
 
-This check applies when generating, substantially rewriting, or reviewing a
-paragraph or section for reasoning or organization, and when inserting a
-paragraph into an existing section; it is not a language-polishing step added
-only at the end. Before writing multiple
-paragraphs, or a paragraph whose placement changes the surrounding argument,
-hold a compact model of the section's question, endpoint, and relevant
-scientific relationships, then record its load-bearing parts in the reasoning
-trace. Identify the context a passage needs and
-the work it performs within the section, including orientation or synthesis.
-Use a real relationship present in
-the science—progression, comparison, convergence, discrimination, scale,
-process, boundary, anomaly, or justified parallelism—to determine the order.
+Before drafting connected paragraphs or inserting one into an existing
+argument, identify the section's question and the contribution intended for
+each paragraph. Describe the substance in plain language. “Compares two
+surveys” gives a topic. “Each region was surveyed in a different year, so
+the design cannot separate regional from annual variation” limits the
+comparison. For a setup paragraph, name the distinction or question it makes
+available. For a procedure, name what it enables the reader to evaluate or
+reproduce. Keep these descriptions in the plan unless readers need them.
 
-During review, read the paragraphs together rather than checking them only one
-at a time. Look for abrupt topic changes, repeated premises, paragraphs that
-could be exchanged without changing the argument, recurring
-"summary–elevation" endings, and purpose or gap announcements inserted only to
-complete a template. These are diagnostic signals, not automatic violations:
-parallel methods, results, evidence streams, and explicit inferences may legitimately retain
-parallel structure. Make a premise or inference explicit when the intended
-reader could not reliably recover it; if a supposed relationship is absent,
-regroup, separate, or flag the
-scope rather than adding ornamental transitions or an unsupported mechanism.
+Choose order by dependency. Identify which definitions, observations or
+comparisons each interpretation needs. Where several paragraphs address
+parallel cases, identify the shared question and what varies across cases.
+Preserve a useful parallel order even when the paragraphs could be exchanged.
+Orientation, synthesis and transitions can clarify earlier material without
+adding a finding. No paragraph needs a takeaway sentence by default.
 
-Use a cumulative-progress test: after each paragraph, what can the reader now
-understand, compare, rule out, or connect that was not available before it?
-Orientation and synthesis earn their place by clarifying the accumulated
-evidence, its relationships, or the issue to be addressed; they need not add a
-new scientific finding. When a paragraph only restates its context without
-such a function, give it a different job, combine it with a related paragraph,
-or remove it. Keep a recap or transition when it helps the reader follow the
-argument rather than merely repeating it.
+After drafting, reconstruct the argument from the text using the
+[reader check](reasoning-trace.md). A review of existing prose can start
+there. Compare the recovered contributions with the intended ones. For a
+whole subsection also apply the [section pattern audit](academic-naturalness.md).
 
-For a whole subsection, also run the section-scale pattern audit in
-[academic-naturalness.md](academic-naturalness.md). Record each paragraph's
-scientific job, its change in reader understanding, and its relation to the
-neighboring paragraph before drafting. Then inspect repeated reporting verbs,
-connectors, sentence molds, and paragraph closers. A recurrence is acceptable
-when it carries a genuinely parallel function; otherwise change the paragraph's
-job or movement before changing words. Do not use synonym substitution to hide
-an unchanged `topic → data → inference → summary` machine.
+Repair the source of the break within the authorized span. If the section
+answers a different question, check the scientific priority with the author's
+current position before reorganizing. If a premise arrives too late, move
+the needed context to the point of use or make its earlier location clear.
+If a paragraph only repeats an established point, preserve any useful
+orientation or unique evidence when combining or trimming it. If only one
+inference is missing, repair that link locally. Then check fluency and
+reread the affected passage with its neighbors.
 
-When the supplied material cannot support a consequential relation or claim,
-pause the affected drafting, ask
-one concrete question, or label the proposed structure provisional. Keep an
-unresolved scientific relationship visible rather than smoothing it into prose.
-
-Repair in this order: section purpose and order, paragraph function and
-handoff, evidence-to-inference bridge, then sentence-level fluency. A smooth
-sentence cannot compensate for a missing relationship between the claims it
-connects.
+If the evidence cannot support a consequential relation, follow the
+entrypoint's material sufficiency rules. Keep the gap visible to the author
+and continue work on independent claims.
 
 ## Author-approved science, editorial freedom
 

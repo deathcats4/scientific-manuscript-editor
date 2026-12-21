@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-21 — 实质性写作与逻辑审查先从成稿核对句间推理、段落作用和全节问题，再对照写作意图与证据，区分读者缺少的解释和材料无法支持的推断。
 - 2026-12-19 — 聊天指令、文档批注和审稿意见都按指定范围改稿。交稿前从未看过讨论的读者角度回读，补足必要依据，避免把答辩和修改过程写进正文。
 - 2026-12-18 — 实质性起草和论证审查遇到承重文献缺口时默认聚焦检索，并支持明确关闭联网或新增文献。
 - 2026-12-17 — For ongoing papers, summaries now specify which instructions to reload before drafting or delegation. Read-only assignments preserve access to section guidance so a request for prose alone does not block those checks.

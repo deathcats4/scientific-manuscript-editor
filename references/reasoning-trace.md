@@ -43,32 +43,57 @@ For a local language edit, do not generate a full trace unless the edit changes
 an evidence relationship, claim strength, or sentence connection. For a logic
 review, the trace may be the main deliverable and revised prose is optional.
 
-For a whole subsection or three or more connected paragraphs, add a **section
-role map**. For each paragraph, record its scientific job, its reader endpoint,
-the relation to the neighboring paragraph, and the new understanding it adds.
-Also record whether its ending is an inference, boundary, comparison, synthesis,
-or no explicit closing sentence is needed. This map is a diagnostic control,
-not a request to make every paragraph visibly follow the same sequence.
+For a whole subsection or three or more connected paragraphs, build the
+**section role map** from the finished text. Record each paragraph's
+contribution, how it relates to the others and what its ending does, if
+anything. Fold this into the compact summary. For manuscript-only
+output keep the checks internal. A read-only review locates the break and
+explains its effect without revising the prose.
 
-## Bridge test
+## Reader check
 
-Run this test before accepting a paragraph:
+Read the passage in order, setting aside the outline, chat and earlier
+explanations. Use what the intended audience can know from the manuscript
+at this point, its referenced displays and ordinary disciplinary knowledge.
+For an excerpt, distinguish context unavailable for inspection from a
+demonstrable omission. Check only the levels the requested work reaches.
 
-1. State the proposition contributed by each sentence in plain language.
-2. For every adjacent pair that is not merely a continuation of the same fact,
-   name the relation and the supplied basis for it.
-3. If the relation cannot be stated without repeating a connector, the passage
-   has an empty transition or a missing bridge. Add the smallest content-bearing
-   inference supported by the material, regroup the sentences, or mark the gap.
-4. Check whether the next sentence changes the reader's understanding. A result
-   sentence followed by a paraphrase is repetition; a result followed by a
-   supported interpretation needs its inferential step visible.
-5. Reread the paragraph with all connectors removed. If the scientific relation
-   disappears, the prose was relying on surface cohesion rather than argument.
+1. **Sentences.** State each proposition plainly. Where one depends on
+   another, locate the words, prior definition or display that licenses
+   the step. Look beyond the adjacent sentence when a premise occurs
+   earlier. If a cause is offered, trace how it would produce the particular
+   observation, including the direction of the effect where relevant.
+   Mentally remove “therefore” or its equivalent. Can the relationship
+   still be explained? Keep useful connectors in the prose.
+2. **Paragraphs.** Summarize in one plain sentence what the reader can
+   now understand, distinguish or ask. Point to the passage that makes
+   this possible. A topic label such as “discusses sampling” leaves the
+   contribution unclear. If the point is ambiguous, locate where the
+   competing readings diverge. Check why each major comparison, citation
+   or condition belongs. Keep the diagnostic summary outside the prose.
+3. **Sections.** Read the recovered summaries together. What question do
+   they collectively address? Locate where a reader must
+   guess a premise, the subject changes without a reason, or the section
+   stops advancing. Check dependent steps in reading order and parallel
+   contributions against their shared question. A clear section can leave
+   a genuine uncertainty open.
 
-Do not add a bridge merely to make unrelated statements flow. When no
-scientifically supported relation exists, separate the claims or state that the
-available evidence does not resolve their relation.
+Compare that reading with the intended argument and recheck the evidence.
+For a gap, identify the exact transition or passage and what the reader
+would have to assume. Apply the relevant response within scope.
+
+- **Recoverable and supported.** Keep it concise. Specialist knowledge or
+  a clear earlier explanation may already supply the link.
+- **Supported but missing from the passage.** Supply the smallest needed
+  explanation where the inference is made. A premise found only in notes,
+  a draft plan or the reply still needs to reach the reader.
+- **Unsupported.** Separate observations, narrow the claim within scope or
+  flag the unresolved inference. Adding “may” cannot establish a mechanism.
+  If evidence is unavailable, identify the missing material and follow the
+  entrypoint's evidence rules before judging support.
+
+After a repair, repeat the affected check against the revised text. If the
+summary still needs a premise only the editor knows, the gap remains.
 
 ## Section rhythm test
 
@@ -98,9 +123,19 @@ claims and evidence-calibrated wording.
   after the underlying relation is stated or recoverable from the supplied
   evidence. Replacing a missing premise with a stronger connector is a defect.
 
-## Minimal example
+## Worked examples
 
-This constructed example shows the audit, not reusable manuscript wording.
+These examples use invented situations to illustrate decisions.
+
+**A missing explanation.** A report says “The system samples once per hour.
+Short events were undercounted.” The protocol records only instantaneous
+readings. An event that begins and ends between readings leaves no record.
+That step explains how events can be missed. It cannot establish that an
+undercount occurred or how large it was. Use a measured deficit only if a
+comparison supports it. If Methods already makes the sampling consequence
+clear, a brief reference to that limitation can suffice.
+
+**An unsupported explanation.**
 
 > 试验组的指标 X 高于对照组。该结果表明过程 Y 驱动了 X 的累积。因此，研究体系的响应受过程 Y 控制。
 
