@@ -156,6 +156,62 @@ class ManuscriptLintTests(unittest.TestCase):
         self.assertIn("crucial", details)
         self.assertNotIn("robust", details)
 
+    def test_section_citation_move_is_visible_even_when_full_counts_match(self):
+        before = "## Introduction\nBackground.\n## Discussion\nContrast (Lee, 2020)."
+        after = "## Introduction\nBackground (Lee, 2020).\n## Discussion\nContrast."
+        baseline = ml.run_compare(before, after)
+        report = ml.run_compare(before, after, citation_section="Discussion")
+        self.assertTrue(report["hard_gate_passed"])
+        section = report["advisory_checks"].pop("citation_section")
+        self.assertEqual(report, baseline)
+        self.assertEqual(section["removed_here_still_elsewhere"], ["Lee, 2020"])
+        self.assertEqual(section["removed_from_text"], [])
+        self.assertEqual((section["before_distinct"], section["after_distinct"]), (1, 0))
+
+    def test_section_citation_cli_bilingual_and_repeated_labels(self):
+        before = self.write_doc("a.md", "## 4. 讨论\n结果（张三等，2020）。\n### 小节\n"
+                                "对照（张三等，2020）[2, 3]。\n## 参考文献\n[4] Jones, 2019.\n")
+        after = self.write_doc("b.md", "## Discussion\nResults [3, 4].\n## References\n[2] 张三等，2020.\n")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = ml._main_compare([str(before), str(after), "--citation-section", "Discussion", "--json"])
+        self.assertEqual(code, 2)
+        section = json.loads(output.getvalue())["advisory_checks"]["citation_section"]
+        self.assertEqual((section["before_distinct"], section["after_distinct"]), (3, 2))
+        self.assertEqual(section["removed_from_text"], ["[2]", "张三等, 2020"])
+        self.assertEqual(section["added_here"], ["[4]"])
+
+    def test_section_citation_compound_surname_is_distinct_from_last_word(self):
+        before = ("## Discussion\nResults (Van Dorn et al., 2020; Dorn et al., 2020).\n"
+                  "## References\n- Van Dorn, R., Lee, C., 2020. Study.\n")
+        after = "## Discussion\nSee Dorn et al. (2020)."
+        result = ml.run_compare(before, after, citation_section="Discussion")
+        section = result["advisory_checks"]["citation_section"]
+        self.assertEqual(section["before_distinct"], 2)
+        self.assertEqual(section["removed_from_text"], ["Van Dorn et al., 2020"])
+        self.assertEqual(result["hard_checks"]["citations"]["missing"], {"Van Dorn et al., 2020": 1})
+        # Both drafts use the same name even if one lacks a bibliography.
+        same = ml.run_compare(before, before.split("## References")[0])
+        self.assertTrue(same["hard_gate_passed"])
+
+    def test_section_citation_missing_or_ambiguous_is_not_zero(self):
+        before = "## Discussion\nObserved [1]."
+        for after in ("No heading.", before + "\n## Discussion\nAgain [2]."):
+            report = ml.run_compare(before, after, citation_section="Discussion")
+            section = report["advisory_checks"]["citation_section"]
+            self.assertEqual(section["status"], "unavailable")
+            self.assertNotIn("removed_from_text", section)
+            self.assertIn("unavailable", ml.format_compare_markdown(report, "a", "b"))
+
+    def test_section_citation_latex_includes_subsections_only(self):
+        before = "\\section{Discussion}\n\\subsection{Scope}\nSee \\cite{refA,refB}.\n\\section{Conclusion}\nSee \\cite{refC}."
+        after = before.replace("refA,refB", "refB,refD")
+        report = ml.run_compare(before, after, True, True, citation_section="Discussion")
+        section = report["advisory_checks"]["citation_section"]
+        self.assertEqual(section["before_distinct"], 2)
+        self.assertEqual(section["removed_from_text"], [r"\cite{refA}"])
+        self.assertIn(r"\cite{refD}", ml.format_compare_markdown(report, "a", "b"))
+
     def test_compare_fidelity_gate(self):
         before = "It is important to note that porosity reached 1,000 ppm in Fig. 3 \\cite{smith2020}. This may indicate dissolution."
         after = "Porosity reached 1000 ppm in Fig. 3 \\cite{smith2020}, which may indicate dissolution."

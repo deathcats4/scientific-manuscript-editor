@@ -108,7 +108,7 @@ and apply them by paragraph function.
 | Develop or assess a contribution or implication (“讨论太浅”“格局小了”“比已有方法多看到了什么”) | Apply the argument row and the [Discussion guide](references/discussion.md) alongside the target section guide. Identify what the evidence changes and where it applies. For compression of an established contribution alone, use the synthesis route above. |
 | Causal or mechanistic interpretation, including a proposed upgrade from association | Read [scientific-integrity.md](references/scientific-integrity.md) and [scientific-review-axes.md](references/scientific-review-axes.md). Apply the argument row when constructing or auditing the explanation. |
 | Naturalness, AI-style or repetition review, defensive-writing cleanup, substantive paragraph drafting or rewriting, recurring style problems, or section-wide prose work | Read [academic-naturalness.md](references/academic-naturalness.md) and [academic-protection.md](references/academic-protection.md). For defensive writing or questionable hedging also read scientific integrity. For scan-only work report functions and defects without rewriting or inferring authorship. |
-| Compression, deletion or merging that may remove a scientific or structural function | Read [academic-protection.md](references/academic-protection.md). Trace the function locally and check affected links elsewhere. Apply the claim row for a threatened boundary. |
+| Rewriting, compressing, merging, deleting or comparing passages where evidence, interpretation or citation roles may change | Read [academic-protection.md](references/academic-protection.md). Compare the scientific work of both passages, including the role of retained citations. Apply the claim row when support or meaning is at stake. |
 | Multiple sections, whole manuscripts, or dependencies across text, displays, labels or references | Read [continuity-and-consistency.md](references/continuity-and-consistency.md). For multi-section work add [scientific-review-axes.md](references/scientific-review-axes.md). Proceed section by section with the matching guide, then reconcile terms, numbers, negation and modality. Check reference presence separately from support. |
 | Reviewer revision or reply | Read scientific integrity, reasoning trace, continuity and the affected section guides. Match each response to the location of the actual or proposed change. Distinguish completed work from proposals. Never invent analyses or strengthen claims to appease a reviewer. |
 | Style samples, reference learning, venue profiling, or unsettled voice | Read [style-source-contract.md](references/style-source-contract.md). Add [reference-learning.md](references/reference-learning.md) for external style models. Separate observed tendencies from requirements. |
@@ -253,8 +253,12 @@ or cross-section work, also check the scientific arc, section-appropriate
 expression, and captions, table notes, equations, and SI; use `--style-audit`
 on local files when available. Preserve a before version before substantially
 rewriting a local file. Run `compare <before> <after>` when both versions and
-the tool are available; otherwise check against the supplied basis. Confirm
-manually which subject or group each value belongs to.
+the tool are available. For substantive changes to a cited section, add
+`--citation-section "Discussion"` using the relevant heading. Check the
+matched scope and compare manually if coverage is unclear or unavailable.
+Even when counts match, check which subject each value describes and which
+claim each affected source supports. Report material losses or unresolved
+tradeoffs concisely when the requested format allows.
 
 For any edit to a supported local manuscript (`.md`, `.qmd`, `.rmd`, `.txt`,
 `.rst`, `.tex`, or `.docx`), run [manuscript_lint.py](scripts/manuscript_lint.py)

@@ -53,7 +53,7 @@ Modes:
      cached baseline JSON. Re-running on an existing VENUE-PROFILE.md updates
      only the targeted section and format block while preserving other sections
      and manual qualitative notes unless --force is passed.
-  5. compare <before> <after>:
+  5. compare <before> <after> [--citation-section NAME]:
      Deterministic post-edit fidelity gate across any supported carriers
      (including .docx <-> .md/.tex), checking numbers, citations, display refs,
      advisory shifts in negation/direction/modality, and candidate author style
@@ -215,6 +215,8 @@ def _main_compare(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="manuscript_lint.py compare", description="Post-edit fidelity gate")
     parser.add_argument("before", help="Path to original manuscript file")
     parser.add_argument("after", help="Path to revised manuscript file")
+    parser.add_argument("--citation-section", metavar="NAME",
+                        help="Also compare distinct citation labels in one section (advisory only)")
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
 
@@ -232,6 +234,7 @@ def _main_compare(argv: list[str]) -> int:
         after_text,
         before_is_tex=before_path.suffix.lower() == ".tex",
         after_is_tex=after_path.suffix.lower() == ".tex",
+        citation_section=args.citation_section,
     )
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))

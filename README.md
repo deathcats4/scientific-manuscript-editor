@@ -132,7 +132,12 @@ python scripts/manuscript_lint.py profile references_selected/ --section Discuss
 
 # 5) 改前后跨格式保真比对（硬核对数字、引文和图表号，支持 .docx 与 .md/.tex 互比）
 python scripts/manuscript_lint.py compare before.docx after.docx
+
+# 6) 同时检查讨论中的引文变化，可加 --json
+python scripts/manuscript_lint.py compare before.md after.md --citation-section Discussion
 ```
+
+章节对照按去重后的引文标记列出本节新增、本节消失但别处仍有、全文均已找不到的引文。请核对两版命中的标题和范围。任一版未匹配或匹配多个章节时会提示无法比较。该选项不改变全文检查的退出码。编号变化、同名作者或复姓可能影响匹配。即使数量不变，仍须回看原句，确认重要对照、反例和适用条件是否保留，引文是否仍支持对应判断。
 
 <details>
 <summary>展开查看：19 份完整内置规范目录、各格式读取边界与仓库维护说明</summary>

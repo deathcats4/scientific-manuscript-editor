@@ -116,7 +116,12 @@ python scripts/manuscript_lint.py profile references_selected/ --section Discuss
 
 # 5) Cross-format post-edit fidelity comparison (numbers, citations, figure refs)
 python scripts/manuscript_lint.py compare before.docx after.docx
+
+# 6) Include a section citation comparison, optionally with --json
+python scripts/manuscript_lint.py compare before.md after.md --citation-section Discussion
 ```
+
+The advisory groups distinct citation labels by additions to the section, removals still cited elsewhere and removals absent from the revised text. Verify the matched headings and scope. Missing or ambiguous headings produce an unavailable result. The full-text exit code is unchanged. Check renumbering, name collisions and compound surnames manually. Even with unchanged counts, compare the passages for lost contrasts, contrary evidence, qualifying conditions and changes in attribution.
 
 See the [Chinese README](./README.md) or [references/](./references/) for the full 19-module index and carrier details.
 

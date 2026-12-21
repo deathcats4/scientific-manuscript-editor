@@ -1,8 +1,8 @@
 # Academic expression protection
 
 Use for AI-style review, academic naturalness revision, or an edit that risks
-removing a meaningful scholarly form. This is a functional protection guide,
-not a vocabulary list. It applies across disciplines in Chinese and English
+losing scientific content or a meaningful scholarly form. Judge each expression
+by its function. This applies across disciplines in Chinese and English
 without requiring a training corpus or a user-built list.
 
 ## Protect meaning before changing form
@@ -41,6 +41,52 @@ academic function.
 Evidence may be numerical, formal, textual, archival, qualitative, or another
 discipline-appropriate form. Match each theoretical, empirical, and interpretive
 claim to the evidence it has.
+
+## Compare scientific content before and after revision
+
+Use the author's chosen baseline and the authorized scope. For a substantial
+rewrite, identify the specific comparisons, explanations, contrary findings
+and boundaries that support the argument before drafting. Include uncited
+evidence from the study itself. For a local edit, follow only the affected
+claim and its dependencies. Without a baseline, state what can be checked
+from the supplied text and leave any claim of preservation open.
+
+After revision, locate where the reader can recover each essential point.
+Compare by meaning when paragraphs move, split or merge. Ask what a reader
+could explain, distinguish or rule out before the edit that they now cannot.
+Check in both directions. A retained conclusion can lose its reason, and
+retained evidence can acquire a stronger interpretation.
+
+- **Separate a weak inference from its support.** When correcting an
+  overclaim, preserve the defensible observation, comparison or explanatory
+  step and its attribution wherever it still matters. Calibrate the claim to
+  the evidence. Do not revive rejected interpretations or keep an irrelevant
+  detour to preserve length.
+- **Trace sources to their claims.** For each affected claim or group of
+  sources, identify the original role and its revised location. Check the
+  object, conditions, direction, attribution and strength of the surviving
+  wording. A citation retained in the Introduction does not by itself preserve
+  a comparison removed from Discussion. A citation still
+  in the same paragraph can also become attached to the wrong proposition.
+- **Allow justified cuts.** Remove redundant support within the requested
+  scope if the remaining sources cover the actual claim. Preserve independent
+  replication, conflicting evidence or distinct conditions when they change
+  the interpretation. If a claim is legitimately retired, its sole citation
+  may leave with it. Check all remaining uses before adjusting the bibliography.
+  Verify new or changed source uses under [scientific integrity](scientific-integrity.md).
+
+Repair unintended losses within scope, then recheck the affected argument.
+When a cut would change the scientific position without authorization, retain
+the supported version and flag the choice. For a read-only review, identify
+the old and new locations, the missing function and its consequence. Group
+related changes and leave routine bookkeeping out of the manuscript.
+
+The optional `compare --citation-section` report distinguishes labels lost in
+one section from labels missing throughout the revised text. Verify matched
+headings, renamed or renumbered references and ambiguous author–year labels
+against the drafts. An unavailable comparison needs manual review. Counts
+alone cannot verify source identity, relevance or support. Never restore
+citations to meet a quota.
 
 ## Resolve a suspected false positive
 

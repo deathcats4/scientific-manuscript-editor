@@ -20,7 +20,7 @@ from .patterns import (
     URL_TOKEN,
 )
 from .style_audit import _mask_for_style, compute_prose_profile
-from .text_utils import mask_code_and_math, split_sections
+from .text_utils import _extract_section_text, mask_code_and_math, split_sections
 
 
 _DOI_TOKEN_RE = re.compile(r"\b10\.\d{4,9}/[^\s,;)}\]]+")
@@ -180,11 +180,26 @@ def _strip_zh_citations(text: str) -> str:
     return cleaned
 
 
+def _compound_surnames(text: str) -> set[str]:
+    """Use explicit bibliography names to avoid guessing from capitalized prose."""
+    lines = text.splitlines()
+    ref_idx, _ = split_sections(lines)
+    names = set()
+    for line in lines[ref_idx + 1:]:
+        if line.startswith("## "):
+            break
+        match = re.match(r"^\s*(?:[-*]\s+|\d+\.\s+)?([^\W\d_][\w’'-]*(?:\s+[\w’'-]+){1,4}),\s*[A-Z]\.", line)
+        if match:
+            names.add(match.group(1))
+    return names
+
+
 def _extract_citations_and_seq(
     text: str,
     *,
     include_numeric: bool = True,
     is_tex: bool = False,
+    compound_names: set[str] | None = None,
 ) -> tuple[Counter[str], list[str]]:
     counts: Counter[str] = Counter()
     events: list[tuple[int, str]] = []
@@ -199,10 +214,20 @@ def _extract_citations_and_seq(
                 counts[tok] += 1
                 events.append((m.start(), tok))
 
+    names = sorted(compound_names or (), key=len, reverse=True)
     for m in AUTHOR_YEAR_CITE_RE.finditer(masked_body):
         author = re.sub(r"\s*&\s*", " and ", m.group(1).strip())
         if author.lower() in NON_AUTHOR_CAPS:
             continue
+        if names:
+            last = author.split()[0]
+            end = m.start(1) + len(last)
+            for name in names:
+                start = end - len(name)
+                if (name.endswith(" " + last) and start >= 0 and masked_body[start:end] == name
+                        and (start == 0 or not masked_body[start - 1].isalnum())):
+                    author = name + author[len(last):]
+                    break
         for y in _expand_year_list(m.group(2)):
             tok = f"{author}, {y}"
             counts[tok] += 1
@@ -274,8 +299,10 @@ def _extract_citations(
     *,
     include_numeric: bool = True,
     is_tex: bool = False,
+    compound_names: set[str] | None = None,
 ) -> Counter[str]:
-    counts, _ = _extract_citations_and_seq(text, include_numeric=include_numeric, is_tex=is_tex)
+    counts, _ = _extract_citations_and_seq(text, include_numeric=include_numeric, is_tex=is_tex,
+                                          compound_names=compound_names)
     return counts
 
 
@@ -428,11 +455,44 @@ def _counter_diff(before: Counter[str], after: Counter[str]) -> tuple[dict[str, 
     return missing, added
 
 
+def _compare_section_citations(
+    query: str, before: str, after: str, before_is_tex: bool, after_is_tex: bool,
+    compound_names: set[str],
+) -> dict:
+    """Compare distinct citation labels in one section, independently of the full-text gate."""
+    def body(text: str, is_tex: bool) -> str:
+        return _body_without_references(mask_code_and_math(text, is_tex=is_tex), is_tex=is_tex)
+
+    old = body(before, before_is_tex)
+    new = body(after, after_is_tex)
+    old_section, old_titles = _extract_section_text(old, query, is_tex=before_is_tex)
+    new_section, new_titles = _extract_section_text(new, query, is_tex=after_is_tex)
+    result = {"query": query, "before_headings": old_titles, "after_headings": new_titles}
+    if len(old_titles) != 1 or len(new_titles) != 1:
+        return {**result, "status": "unavailable"}
+
+    old_labels = set(_extract_citations(old_section, is_tex=before_is_tex, compound_names=compound_names))
+    new_labels = set(_extract_citations(new_section, is_tex=after_is_tex, compound_names=compound_names))
+    removed = old_labels - new_labels
+    in_text = set(_extract_citations(new, is_tex=after_is_tex, compound_names=compound_names)) if removed else set()
+    return {
+        **result,
+        "status": "compared",
+        "before_distinct": len(old_labels),
+        "after_distinct": len(new_labels),
+        "removed_here_still_elsewhere": sorted(removed & in_text),
+        "removed_from_text": sorted(removed - in_text),
+        "added_here": sorted(new_labels - old_labels),
+    }
+
+
 def run_compare(
     before_text: str,
     after_text: str,
     before_is_tex: bool = False,
     after_is_tex: bool = False,
+    *,
+    citation_section: str | None = None,
 ) -> dict:
     b_prose, _ = _mask_for_style(before_text, is_tex=before_is_tex)
     a_prose, _ = _mask_for_style(after_text, is_tex=after_is_tex)
@@ -441,8 +501,10 @@ def run_compare(
     a_nums, a_num_seq, a_units = _extract_numbers_and_units(after_text, is_tex=after_is_tex)
     num_missing, num_added = _counter_diff(b_nums, a_nums)
 
-    b_cites, b_cite_seq = _extract_citations_and_seq(before_text, include_numeric=True, is_tex=before_is_tex)
-    a_cites, a_cite_seq = _extract_citations_and_seq(after_text, include_numeric=True, is_tex=after_is_tex)
+    # Share both lists so removing a bibliography entry cannot rename an unchanged citation.
+    compound_names = _compound_surnames(before_text) | _compound_surnames(after_text)
+    b_cites, b_cite_seq = _extract_citations_and_seq(before_text, is_tex=before_is_tex, compound_names=compound_names)
+    a_cites, a_cite_seq = _extract_citations_and_seq(after_text, is_tex=after_is_tex, compound_names=compound_names)
     cite_missing, cite_added = _counter_diff(b_cites, a_cites)
 
     b_refs, b_ref_seq = _extract_display_refs_and_seq(before_text)
@@ -577,7 +639,7 @@ def run_compare(
         else []
     )
 
-    return {
+    report = {
         "mode": "compare",
         "hard_gate_passed": hard_pass,
         "edit_ratio": round(1.0 - similarity, 3),
@@ -599,6 +661,11 @@ def run_compare(
         },
         "style_deltas": style_deltas,
     }
+    if citation_section is not None:
+        report["advisory_checks"]["citation_section"] = _compare_section_citations(
+            citation_section, before_text, after_text, before_is_tex, after_is_tex, compound_names
+        )
+    return report
 
 
 def format_compare_markdown(report: dict, before_name: str, after_name: str) -> str:
@@ -616,6 +683,25 @@ def format_compare_markdown(report: dict, before_name: str, after_name: str) -> 
             lines.append(f"- [HARD] {label}: missing={missing or '{}'}, added={added or '{}'}")
     if report["hard_gate_passed"]:
         lines.append("- [HARD] Extracted number, unit, citation, and display-reference counts match (verify pairing and clause attachment below).")
+
+    section = report["advisory_checks"].get("citation_section")
+    if section:
+        lines.append("")
+        lines.append(f"Section citation labels ({section['query']}): "
+                     f"{section['before_headings']} -> {section['after_headings']}")
+        if section["status"] == "unavailable":
+            lines.append("- [ADVISORY] Comparison unavailable. Check for one matching heading in each draft.")
+        else:
+            lines.append(f"- Distinct labels: {section['before_distinct']} -> {section['after_distinct']}")
+            for key, title in (
+                ("removed_here_still_elsewhere", "Lost here, still cited elsewhere"),
+                ("removed_from_text", "Lost here and absent from revised text"),
+                ("added_here", "New here"),
+            ):
+                labels = section[key]
+                if labels:
+                    lines.append(f"- {title} ({len(labels)}): " + "; ".join(labels))
+            lines.append("- [ADVISORY] Verify heading scope, source identity, renumbering and claim support manually.")
 
     flags = report["advisory_checks"]["flags"]
     if flags:

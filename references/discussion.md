@@ -137,6 +137,17 @@ and accepted decisions.
 
 ## Integrate literature by function
 
+When revising, use the [before-and-after check](academic-protection.md)
+on the affected argument. Keep a request to trim citations in the closing
+paragraph local. Preserve earlier comparisons that establish the contribution.
+
+For example, suppose a prior experiment found an effect only under dry
+conditions and the current study observed it under wet conditions. If the
+proposed mechanism lacks support, the contrast may still be informative.
+Keep the conditions and the source with the comparison when the studies
+are comparable. Moving the citation to a generic background sentence
+would lose the contrast. The difference alone cannot establish its cause.
+
 Use a prior study because it supplies agreement, contrast, a boundary, a prior
 prediction, mechanistic support, a framework, methodological context, or the
 source of a real tension. Keep the current study's evidence at the centre:
