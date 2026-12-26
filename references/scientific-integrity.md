@@ -112,10 +112,10 @@ could not otherwise recover it, especially when:
 - an association is used to discuss causation or mechanism;
 - a proxy or model output stands for another scientific object.
 
-Expose the reasoning the reader needs. For substantive work, record the
-load-bearing evidence-to-inference links in the compact reasoning trace; keep
-private deliberation, unsupported alternatives, and irrelevant background out
-of both the manuscript and the trace.
+Expose the reasoning the reader needs in the prose itself. Verify
+load-bearing evidence-to-inference links internally and explain them concisely
+only when requested; keep private deliberation, unsupported alternatives, and
+irrelevant background out of both the manuscript and any editorial note.
 
 ## Citation discipline
 

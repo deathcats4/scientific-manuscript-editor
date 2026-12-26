@@ -113,8 +113,7 @@ contributions, preserve that uncertainty where it affects the interpretation.
 
 Apply the section rhythm test in the same guide. Watch for repeated
 data recaps and a disclaimer at the end of every subsection. Preserve
-parallelism when the evidence answers parallel questions and record
-that shared function in the reasoning trace.
+parallelism when the evidence answers parallel questions.
 
 ## Synthesize without replay
 

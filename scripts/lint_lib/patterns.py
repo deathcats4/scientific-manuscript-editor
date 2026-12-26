@@ -112,7 +112,7 @@ INLINE_PAREN_MATH = re.compile(r"\\\(.*?\\\)")
 INLINE_CODE = re.compile(r"`[^`\n]+`")
 LATEX_REF_CMD = re.compile(r"\\(?:cite[a-z]*|ref|eqref|autoref|cref|label)\*?(?:\[[^\]]*\])*\{[^}]*\}")
 YEAR = r"(?:18|19|20)\d{2}[a-z]?"
-YEARS = rf"{YEAR}(?:,\s*(?:{YEAR}|[a-z]\b))*"
+YEARS = rf"{YEAR}(?:\s*[,，]\s*(?:{YEAR}|[a-z]\b))*"
 SURNAME = r"(?:(?:de|van|von|der|la)\s+)*(?:[A-ZÀ-ÖØ-Þ][^\W\d_]+(?:[-’'][^\W\d_]+)*)"
 AUTHOR = rf"(?:[A-Z]\.\s*)*{SURNAME}"
 AUTHORS = rf"{AUTHOR}(?:\s+(?:(?:and|&)\s+{AUTHOR}|et\s+al\.))?"
@@ -121,7 +121,40 @@ DISPLAY_ITEM = (
     rf"(?i:(?:supplementary\s+)?(?:fig(?:ure)?s?|tables?|eq(?:uation)?s?)\.?\s*|图|表|式)"
     rf"(?:[（(]{DISPLAY_ID}[）)]|{DISPLAY_ID})(?:\s*(?:[,–-]|\band\b)\s*(?:{DISPLAY_ID}|[a-z]\b(?=\s*(?:[,;；.)）–-]|$))))*"
 )
-BARE_CITE_RE = re.compile(rf"\b({AUTHORS})(?:,\s*{YEARS}|\s*\({YEARS}\))")
+ZH_AUTHOR = r"[\u4e00-\u9fff]{2,4}(?:等|(?:和|与|、)[\u4e00-\u9fff]{2,4})?"
+ZH_AUTHOR_DATE = rf"(?:见|参见|如|据)?{ZH_AUTHOR}\s*[,，]\s*{YEARS}"
+ZH_NARR_CITE_RE = re.compile(
+    rf"([\u4e00-\u9fff]{{2,4}}(?:等|(?:和|与)[\u4e00-\u9fff]{{2,4}}))\s*[（(]\s*({YEARS})\s*[）)]"
+)
+ZH_NON_AUTHOR_TERMS = {
+    "本区", "我国", "中国", "新疆", "全国", "全球", "世界", "该区", "研究区", "本矿", "矿区",
+    "美国", "英国", "法国", "德国", "韩国", "泰国", "俄国", "外国", "各国",
+    "方案", "该方案", "样品", "样本", "试验", "实验", "方法", "该方法", "模型", "该模型",
+    "结果", "数据", "标准", "规范", "指南", "报告", "文献", "研究", "系统", "地区", "项目",
+    "工程", "阶段", "时期", "过程", "现象", "条件", "范围", "区间", "分析", "对比", "统计",
+    "调查", "监测", "评估", "规划", "年度", "年代", "世纪", "因素", "指标", "参数", "矿物",
+    "岩心", "剖面", "钻孔", "层位", "盆地", "凹陷", "沉积", "储层", "矿床", "流体", "孔隙",
+    "例如", "比如", "其中", "包括", "此外", "因此", "综上", "如图", "见表",
+}
+ZH_NON_AUTHOR_PREFIX = tuple("本该此其某各诸第")
+ZH_NON_AUTHOR_SUFFIX = tuple("年月日期区省市县矿组层带段型法率量度值版表图式节章")
+
+
+def is_plausible_zh_author(name: str, *, allow_suffix_et: bool = True) -> bool:
+    clean = re.sub(r"^(?:见|参见|如|据)", "", name.strip())
+    base = clean[:-1] if (allow_suffix_et and clean.endswith("等")) else clean
+    parts = re.split(r"[和与、]", base)
+    for part in parts:
+        if not (2 <= len(part) <= 4):
+            return False
+        if part in ZH_NON_AUTHOR_TERMS:
+            return False
+        if part.startswith(ZH_NON_AUTHOR_PREFIX) or part.endswith(ZH_NON_AUTHOR_SUFFIX):
+            return False
+    return True
+
+
+BARE_CITE_RE = re.compile(rf"\b({AUTHORS})(?:\s*[,，]\s*{YEARS}|\s*[（(]{YEARS}[）)])")
 BODY_DISPLAY_RE = re.compile(rf"(?<![A-Za-z]){DISPLAY_ITEM}(?:\s*(?:[;,；]|\band\b)\s*{DISPLAY_ITEM})*(?![A-Za-z0-9])")
 NUMERIC_CITE_RE = re.compile(r"\[\s*\d+(?:\s*[,;–-]\s*\d+)*\s*\]")
 CAPTION_RE = re.compile(
@@ -133,7 +166,7 @@ CAPTION_RE = re.compile(
 )
 AUTHOR_YEAR_CITE_RE = re.compile(
     r"\b([A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+(?:\s+(?:and|&)\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'\-]+|\s+et\s+al\.)?)"
-    r"(?:\s*,|\s*[（(])\s*((?:18|19|20)\d{2}[a-z]?(?:\s*,\s*(?:(?:18|19|20)\d{2}[a-z]?|[a-z]\b))*)"
+    r"(?:\s*[,，]|\s*[（(])\s*((?:18|19|20)\d{2}[a-z]?(?:\s*[,，]\s*(?:(?:18|19|20)\d{2}[a-z]?|[a-z]\b))*)"
 )
 NON_AUTHOR_CAPS = {
     "january", "february", "march", "april", "may", "june", "july",
@@ -143,12 +176,35 @@ NON_AUTHOR_CAPS = {
     "in", "by", "from", "since", "between", "during", "after", "before",
 }
 NON_AUTHOR = "|".join(sorted(NON_AUTHOR_CAPS))
-AUTHOR_DATE = rf"(?!(?i:{NON_AUTHOR})\b)(?:{SURNAME}\s+)?{AUTHORS}\s*,?\s+{YEARS}"
-CITE_ITEM = rf"(?:{AUTHOR_DATE}|{DISPLAY_ITEM})"
+AUTHOR_DATE = rf"(?!(?i:{NON_AUTHOR})\b)(?:{SURNAME}\s+)?{AUTHORS}(?:\s*[,，]\s*|\s+){YEARS}"
+# A comma can separate works as well as years belonging to a single author.
+_EN_OR_DISPLAY = rf"(?:{AUTHOR_DATE}|{DISPLAY_ITEM})"
+_EN_OR_DISPLAY_LIST = rf"{_EN_OR_DISPLAY}(?:\s*[,，]\s*{_EN_OR_DISPLAY})*"
+CITE_ITEM = rf"(?:{_EN_OR_DISPLAY_LIST}|{ZH_AUTHOR_DATE})"
+_EN_OR_DISPLAY_ITEM_RE = re.compile(rf"^(?:(?:see(?: also)?|e\.g\.,?|cf\.)\s+)?{_EN_OR_DISPLAY_LIST}$")
+_ZH_CITE_ITEM_RE = re.compile(rf"^(?:见|参见|如|据)?({ZH_AUTHOR})\s*[,，]\s*{YEARS}$")
 PAREN_CITE_RE = re.compile(
-    rf"[（(]\s*(?:(?:see(?: also)?|e\.g\.,?|cf\.)\s+)?"
-    rf"{CITE_ITEM}(?:\s*[;；,]\s*{CITE_ITEM})*\s*[）)]"
+    rf"[（(]\s*(?:(?:see(?: also)?|e\.g\.,?|cf\.|见|参见|如|据)\s*)?"
+    rf"{CITE_ITEM}(?:\s*[;；]\s*{CITE_ITEM})*\s*[）)]"
 )
+
+
+def is_citation_paren_content(content: str) -> bool:
+    """Return True iff every semicolon-separated item inside parens is a valid EN/ZH citation or display ref."""
+    c = content.strip()
+    if not c:
+        return False
+    c_no_prefix = re.sub(r"^(?:see(?: also)?|e\.g\.,?|cf\.)\s+", "", c, flags=re.I)
+    c_no_prefix = re.sub(r"^(?:见|参见|如|据)\s*", "", c_no_prefix)
+    items = re.split(r"\s*[;；]\s*", c_no_prefix)
+    for it in items:
+        if _EN_OR_DISPLAY_ITEM_RE.fullmatch(it):
+            continue
+        m_zh = _ZH_CITE_ITEM_RE.fullmatch(it)
+        if m_zh and is_plausible_zh_author(m_zh.group(1)):
+            continue
+        return False
+    return True
 TABLE_NOTE_RE = re.compile(r"^(?:\^\{[a-zA-Z0-9*†‡]+\}|\^[a-zA-Z0-9*†‡]+\^?\s+|\*?(?:Table\s+)?Notes?\*?\s*[:：])")
 RUNIN_BOLD_LABEL_RE = re.compile(r"^\*\*([^*\n]{2,60}[:：])\*\*\s+\S")
 INLINE_BOLD_RE = re.compile(r"\*\*([^*\n]{1,80})\*\*")

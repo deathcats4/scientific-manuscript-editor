@@ -111,14 +111,14 @@ or equivalent, report two clearly separated sections:
 Then report the disposition (revised safely, retained as provisional, left
 unchanged, or blocked pending material/decision) without creating separate
 evidence packages. Independent agents follow
-[handoff-drafting.md](handoff-drafting.md) triggers; substantive work includes
-the compact reasoning trace from [reasoning-trace.md](reasoning-trace.md) unless
-manuscript-only output is requested.
+[handoff-drafting.md](handoff-drafting.md) triggers; keep argument checks from
+[reasoning-trace.md](reasoning-trace.md) internal during routine revision and
+provide an explicit reasoning explanation only for logic reviews or on request.
 
 ## Completion check
 
-The review records, in the reasoning trace or internally for manuscript-only
-output, that
+The review verifies internally (or notes briefly when reporting a logic review)
+that
 the evidence gate was satisfied or the gap was surfaced, each active axis was
 checked at the requested scope, scientific findings were not hidden by prose
 improvements, and any post-review change passed both affected axes again.

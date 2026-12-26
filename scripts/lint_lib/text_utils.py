@@ -31,8 +31,11 @@ from .patterns import (
     SENT_SPLIT,
     TABLE_NOTE_RE,
     URL_TOKEN,
+    ZH_NARR_CITE_RE,
     _ROMAN_NUM_PAT,
     _ZH_NUM_PAT,
+    is_citation_paren_content,
+    is_plausible_zh_author,
 )
 
 
@@ -111,9 +114,23 @@ def mask_prose(text: str, mask_headings_and_quotes: bool = False, is_tex: bool =
             lines[idx] = re.sub(r"[^\r\n]", " ", line)
     masked = "".join(lines)
 
-    for pattern in (LATEX_REF_CMD, PAREN_CITE_RE, NUMERIC_CITE_RE, BODY_DISPLAY_RE):
+    def _mask_paren_citation(match: re.Match[str]) -> str:
+        inner = match.group(0)[1:-1].strip()
+        if is_citation_paren_content(inner):
+            return _blank_preserving_newlines(match)
+        return match.group(0)
+
+    def _mask_zh_narr_citation(match: re.Match[str]) -> str:
+        if is_plausible_zh_author(match.group(1)):
+            return _blank_preserving_newlines(match)
+        return match.group(0)
+
+    masked = LATEX_REF_CMD.sub(_blank_preserving_newlines, masked)
+    masked = PAREN_CITE_RE.sub(_mask_paren_citation, masked)
+    for pattern in (NUMERIC_CITE_RE, BODY_DISPLAY_RE):
         masked = pattern.sub(_blank_preserving_newlines, masked)
     masked = BARE_CITE_RE.sub(_mask_bare_citation, masked)
+    masked = ZH_NARR_CITE_RE.sub(_mask_zh_narr_citation, masked)
     return masked
 
 

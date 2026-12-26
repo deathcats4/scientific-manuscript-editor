@@ -249,9 +249,10 @@ could now infer a different claim or lose a condition or logical step, apply
 the matching guidance in §1 and recheck the affected passage before delivery.
 A request for brevity never waives this check.
 
-For a local polish, give the revision and one or two plain sentences on
-meaningful changes. For substantive drafting or changes to the argument,
-give a compact summary of evidence, inference and gaps. Never expose private
+For routine drafting or revision, give the revised prose and, if helpful,
+one or two plain sentences on meaningful changes or unresolved evidence gaps;
+do not attach a numbered reasoning trace or sentence-bridge ledger by default
+unless the author asks for a logic review or explanation. Never expose private
 chain-of-thought. Honor manuscript-only requests (`只给修改稿`). Keep editorial
 notes outside the manuscript. For read-only reviews return findings only.
 In Chinese, mark uninspected citation support **“支持尚未核实”**.

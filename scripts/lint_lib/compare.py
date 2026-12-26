@@ -18,6 +18,11 @@ from .patterns import (
     NUMBER_RE,
     PAREN_CITE_RE,
     URL_TOKEN,
+    YEARS,
+    ZH_AUTHOR,
+    ZH_NARR_CITE_RE,
+    is_citation_paren_content,
+    is_plausible_zh_author,
 )
 from .style_audit import _mask_for_style, compute_prose_profile
 from .text_utils import _extract_section_text, mask_code_and_math, split_sections
@@ -26,27 +31,11 @@ from .text_utils import _extract_section_text, mask_code_and_math, split_section
 _DOI_TOKEN_RE = re.compile(r"\b10\.\d{4,9}/[^\s,;)}\]]+")
 _SAMPLE_ID_RE = re.compile(r"\b[A-Za-z]{1,6}\d*[-_]\d+(?:\.\d+)?(?:[-_][A-Za-z0-9.]+)*\b")
 _DIM_TAG_RE = re.compile(r"\b[23]D\b")
-_YEARS_PAT = r"(?:18|19|20)\d{2}[a-z]?(?:\s*[,，]\s*(?:(?:18|19|20)\d{2}[a-z]?|[a-z]\b))*"
 _ZH_PAREN_BLOCK_RE = re.compile(r"[（(]([^（）()\n]{4,240})[）)]")
-_ZH_PAREN_ITEM_RE = re.compile(
-    rf"^\s*(?:见|参见|如)?([\u4e00-\u9fff]{{2,4}}(?:等|(?:和|与|、)[\u4e00-\u9fff]{{2,4}})?)\s*[,，]\s*({_YEARS_PAT})\s*$"
-)
-_ZH_NARR_MULTI_RE = re.compile(
-    rf"([\u4e00-\u9fff]{{2,4}}(?:等|(?:和|与)[\u4e00-\u9fff]{{2,4}}))\s*[（(]\s*({_YEARS_PAT})\s*[）)]"
-)
+_ZH_PAREN_ITEM_RE = re.compile(rf"^\s*(?:见|参见|如|据)?({ZH_AUTHOR})\s*[,，]\s*({YEARS})\s*$")
 _ZH_NARR_SINGLE_RE = re.compile(
-    rf"(?:^|[\s，。；：、！？（(「『“”据按如由被将把对向从在为是及和与])([\u4e00-\u9fff]{{2,3}})\s*[（(]\s*({_YEARS_PAT})\s*[）)]"
+    rf"(?:^|[\s，。；：、！？（(「『“”据按如由被将把对向从在为是及和与])([\u4e00-\u9fff]{{2,3}})\s*[（(]\s*({YEARS})\s*[）)]"
 )
-_ZH_NON_AUTHOR_TERMS = {
-    "本区", "我国", "中国", "新疆", "全国", "全球", "世界", "该区", "研究区", "本矿", "矿区",
-    "方案", "该方案", "样品", "样本", "试验", "实验", "方法", "该方法", "模型", "该模型",
-    "结果", "数据", "标准", "规范", "指南", "报告", "文献", "研究", "系统", "地区", "项目",
-    "工程", "阶段", "时期", "过程", "现象", "条件", "范围", "区间", "分析", "对比", "统计",
-    "调查", "监测", "评估", "规划", "年度", "年代", "世纪", "因素", "指标", "参数", "矿物",
-    "岩心", "剖面", "钻孔", "层位", "盆地", "凹陷", "沉积", "储层", "矿床", "流体", "孔隙",
-}
-_ZH_NON_AUTHOR_PREFIX = tuple("本该此其某各诸第")
-_ZH_NON_AUTHOR_SUFFIX = tuple("年月日期区省市县国矿组层带段型法率量度值版表图式节章")
 _NUM_CITE_BRACKET_RE = re.compile(r"(?<!\\)\[\s*(\d+(?:\s*[-–,，]\s*\d+)*)\s*\](?!\()")
 _MD_REF_DEF_LINE_RE = re.compile(r"^\s*\[\d+\]:")
 _UNIT_TOKEN_PATTERN = (
@@ -112,19 +101,6 @@ def _expand_year_list(years_str: str) -> list[str]:
     return out
 
 
-def _is_plausible_zh_author(name: str, *, allow_suffix_et: bool = True) -> bool:
-    base = name[:-1] if (allow_suffix_et and name.endswith("等")) else name
-    parts = re.split(r"[和与、]", base)
-    for part in parts:
-        if not (2 <= len(part) <= 4):
-            return False
-        if part in _ZH_NON_AUTHOR_TERMS:
-            return False
-        if part.startswith(_ZH_NON_AUTHOR_PREFIX) or part.endswith(_ZH_NON_AUTHOR_SUFFIX):
-            return False
-    return True
-
-
 def _expand_numeric_bracket(inner: str) -> list[int] | None:
     """Parse '1, 3-5' into [1, 3, 4, 5] if all entries are plausible reference numbers (1..500)."""
     nums: list[int] = []
@@ -159,7 +135,7 @@ def _strip_zh_citations(text: str) -> str:
                 rebuilt.append(part)
                 continue
             m = _ZH_PAREN_ITEM_RE.match(part)
-            if m and _is_plausible_zh_author(m.group(1)):
+            if m and is_plausible_zh_author(m.group(1)):
                 rebuilt.append(" ")
                 changed = True
             else:
@@ -167,15 +143,15 @@ def _strip_zh_citations(text: str) -> str:
         return "(" + "".join(rebuilt) + ")" if changed else match.group(0)
 
     def _clean_multi(match: re.Match[str]) -> str:
-        return " " if _is_plausible_zh_author(match.group(1)) else match.group(0)
+        return " " if is_plausible_zh_author(match.group(1)) else match.group(0)
 
     def _clean_single(match: re.Match[str]) -> str:
-        if _is_plausible_zh_author(match.group(1), allow_suffix_et=False):
+        if is_plausible_zh_author(match.group(1), allow_suffix_et=False):
             return match.group(0)[: match.start(1) - match.start(0)] + " "
         return match.group(0)
 
     cleaned = _ZH_PAREN_BLOCK_RE.sub(_clean_paren, text)
-    cleaned = _ZH_NARR_MULTI_RE.sub(_clean_multi, cleaned)
+    cleaned = ZH_NARR_CITE_RE.sub(_clean_multi, cleaned)
     cleaned = _ZH_NARR_SINGLE_RE.sub(_clean_single, cleaned)
     return cleaned
 
@@ -240,7 +216,7 @@ def _extract_citations_and_seq(
         matched_any = False
         for it in items:
             m_it = _ZH_PAREN_ITEM_RE.match(it)
-            if not m_it or not _is_plausible_zh_author(m_it.group(1)):
+            if not m_it or not is_plausible_zh_author(m_it.group(1)):
                 continue
             matched_any = True
             zh_author = re.sub(r"[与、]", "和", m_it.group(1).strip())
@@ -255,8 +231,8 @@ def _extract_citations_and_seq(
         return any(s <= pos < e for s, e in spans)
 
     multi_spans: list[tuple[int, int]] = []
-    for m in _ZH_NARR_MULTI_RE.finditer(masked_body):
-        if _in_spans(m.start(), paren_spans) or not _is_plausible_zh_author(m.group(1)):
+    for m in ZH_NARR_CITE_RE.finditer(masked_body):
+        if _in_spans(m.start(), paren_spans) or not is_plausible_zh_author(m.group(1)):
             continue
         zh_author = re.sub(r"[与、]", "和", m.group(1).strip())
         for y in _expand_year_list(m.group(2)):
@@ -269,7 +245,7 @@ def _extract_citations_and_seq(
         pos = m.start(1)
         if _in_spans(pos, paren_spans) or _in_spans(pos, multi_spans):
             continue
-        if not _is_plausible_zh_author(m.group(1), allow_suffix_et=False):
+        if not is_plausible_zh_author(m.group(1), allow_suffix_et=False):
             continue
         zh_author = m.group(1).strip()
         for y in _expand_year_list(m.group(2)):
@@ -356,7 +332,9 @@ def _extract_numbers_and_units(text: str, is_tex: bool = False) -> tuple[Counter
     cleaned = URL_TOKEN.sub(" ", cleaned)
     cleaned = _DOI_TOKEN_RE.sub(" ", cleaned)
     cleaned = LATEX_CITE_KEYS_RE.sub(" ", cleaned)
-    cleaned = PAREN_CITE_RE.sub(" ", cleaned)
+    cleaned = PAREN_CITE_RE.sub(
+        lambda m: " " if is_citation_paren_content(m.group(0)[1:-1]) else m.group(0), cleaned
+    )
     cleaned = AUTHOR_YEAR_CITE_RE.sub(_strip_author_year_nums, cleaned)
     cleaned = _strip_zh_citations(cleaned)
     cleaned = DISPLAY_REF_RE.sub(" ", cleaned)
@@ -428,7 +406,7 @@ def _changed_clauses(before_prose: str, after_prose: str, limit: int = 6) -> lis
     """Pair changed clauses/sentences for manual verification."""
     split_pat = re.compile(
         r"(?<!\bFig)(?<!\bFigs)(?<!\bEq)(?<!\bEqs)(?<!\bRef)(?<!\bRefs)(?<!\bTab)(?<!\bNo)(?<!\bVol)(?<!\bDr)(?<!\bet al)"
-        r"(?<=[.!?;。！？；])\s+|\n+"
+        r"(?:(?<=[.!?;])\s+|(?<=[。！？；]))|\n+"
     )
     b_parts = [p.strip() for p in split_pat.split(before_prose) if p.strip()]
     a_parts = [p.strip() for p in split_pat.split(after_prose) if p.strip()]

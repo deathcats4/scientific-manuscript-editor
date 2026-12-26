@@ -2141,6 +2141,92 @@ See Fig.~\ref{fig:ok} and Fig.~\ref{fig:missing}.
         s_json = json.loads(buf_s.getvalue())
         self.assertEqual("missing_input", s_json["checks"]["reference_comparison"])
 
+    def test_comma_separated_citations_keep_year_lists_and_display_refs(self):
+        for block in ("Smith, 2020, Jones, 2021", "Smith, 2020a, b, 2021, Jones, 2022",
+                      "Smith, 2020, Fig. 1", "Smith, 2020, Jones, 2021；王建国等，2022"):
+            with self.subTest(block=block):
+                text = f"Evidence ({block}) is clear."
+                self.assertFalse(any(f.kind == "strict-parens" for f in self._scan(text, strict_parens=True)))
+                self.assertEqual("Evidence is clear.", " ".join(ml.mask_prose(text).split()))
+        bad = "A result (Smith, 2020, sample size unknown) was reported."
+        self.assertTrue(any(f.kind == "strict-parens" for f in self._scan(bad, strict_parens=True)))
+
+    def test_zh_author_ending_in_guo_and_non_author_dates(self):
+        for cite in ("（张国庆等，2021；王建国等，2019）", "王建国等（2019）", "（李国，2020）"):
+            with self.subTest(cite=cite):
+                self.assertFalse(any(f.kind == "strict-parens" for f in self._scan(cite + "。", strict_parens=True)))
+                self.assertFalse(ml.mask_prose(cite).strip())
+                checks = ml.run_compare(cite + "。", "。")["hard_checks"]
+                self.assertIn("李国, 2020" if "李国" in cite else "王建国等, 2019", checks["citations"]["missing"])
+                self.assertFalse(checks["numbers"]["missing"])
+        for label in ("本区", "中国", "美国", "样品"):
+            with self.subTest(label=label):
+                text = f"采样记录（{label}，2020）。"
+                self.assertTrue(any(f.kind == "strict-parens" for f in self._scan(text, strict_parens=True)))
+                checks = ml.run_compare(text, "采样记录。")["hard_checks"]
+                self.assertIn("2020", checks["numbers"]["missing"])
+                self.assertFalse(checks["citations"]["missing"])
+
+    def test_zh_and_mixed_citations_and_sentence_splits_across_carriers(self):
+        zh_para = (
+            "砂岩型铀矿在资源保障中占据主体地位（吴柏林等，2017；焦养泉等，2022）。"
+            "近年来勘查方向向红杂色碎屑岩系拓展（Zhang et al.，2022；Jiang et al., 2024）。"
+            "区域古气候发生了由湿润向干旱的转型（邓胜徽等，2017；焦养泉等，2026）。"
+            "不同观察尺度下颜色成因存在多解性（McBride，1974；蒋昊原等，2023）。\n"
+        )
+        # 1. Markdown: 4 standard ZH/mixed citations in one paragraph -> 0 errors, 0 substantive parens/semicolons
+        md_findings = self._scan(zh_para, strict_parens=True, style_audit=True)
+        self.assertEqual([], [f for f in md_findings if f.kind in {"paren-overload", "strict-parens", "parenthetical-cluster"}])
+        prof = ml.compute_prose_profile(ml.mask_prose(zh_para), cjk_doc=True)
+        self.assertEqual(0, prof["counts"]["parens"])
+        self.assertEqual(0, prof["counts"]["semicolons"])
+
+        # 2. Genuine Chinese non-standard parentheticals across separate sentences (no spaces after 。)
+        #    should NOT trigger single-sentence 3-paren overload, whereas 3 inside ONE sentence MUST trigger.
+        split_ok = "样品一表现稳定（偏高）。样品二表现稳定（略低）。样品三表现稳定（适中）。\n"
+        self.assertEqual([], [f for f in self._scan(split_ok) if f.kind == "paren-overload"])
+        single_bad = "该结果（偏高）且条件（略低）同时趋势（适中）变化明显。\n"
+        self.assertTrue(any(f.kind == "paren-overload" for f in self._scan(single_bad)))
+        # Non-author Chinese term + year must NOT be falsely whitelisted as a citation
+        non_auth = "该指标在特定阶段变化明显（本区，2020）。\n"
+        self.assertTrue(any(f.kind == "strict-parens" for f in self._scan(non_auth, strict_parens=True)))
+
+        # 3. Chinese narrative citation inside Abstract triggers abstract-citation warning
+        abs_doc = "摘 要：焦养泉等（2026）总结了红杂色含铀岩系的成矿特征。\n\n## 1 引言\n正文。\n"
+        self.assertTrue(any(f.kind == "abstract-citation" for f in self._scan(abs_doc)))
+
+        # 4. LaTeX (.tex) carrier parity
+        tex_path = self.write_doc(
+            "zh_sample.tex",
+            "\\documentclass{article}\n\\begin{document}\n" + zh_para + "\\end{document}\n",
+        )
+        tex_findings, _ = ml.scan_file(tex_path, [], strict_parens=True, style_audit=True)
+        self.assertEqual([], [f for f in tex_findings if f.kind in {"paren-overload", "strict-parens", "parenthetical-cluster"}])
+
+        # 5. Word (.docx) carrier parity
+        docx_path = self.root / "zh_sample.docx"
+        doc_xml = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            "<w:body>"
+            f"<w:p><w:r><w:t>{zh_para.strip()}</w:t></w:r></w:p>"
+            f"<w:p><w:r><w:t>{split_ok.strip()}</w:t></w:r></w:p>"
+            "</w:body></w:document>"
+        )
+        with zipfile.ZipFile(docx_path, "w") as zf:
+            zf.writestr("word/document.xml", doc_xml)
+        docx_findings, _ = ml.scan_file(docx_path, [], style_audit=True)
+        self.assertEqual([], [f for f in docx_findings if f.kind == "paren-overload"])
+        self.assertEqual([], [f for f in docx_findings if f.line == 1 and f.kind == "parenthetical-cluster"])
+        self.assertTrue(any(f.line == 3 and f.kind == "parenthetical-cluster" for f in docx_findings))
+
+        # 6. compare._changed_clauses splits Chinese sentences without trailing spaces
+        cmp_res = ml.run_compare("第一句保持不变。第二句指标升高。第三句保持不变。", "第一句保持不变。第二句指标降低。第三句保持不变。")
+        changed = cmp_res["advisory_checks"]["changed_clauses"]
+        self.assertEqual(1, len(changed))
+        self.assertEqual("第二句指标升高。", changed[0]["before"])
+        self.assertEqual("第二句指标降低。", changed[0]["after"])
+
 
 if __name__ == "__main__":
     unittest.main()

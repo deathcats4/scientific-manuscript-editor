@@ -2,53 +2,25 @@
 
 Use this reference for substantive paragraph or section drafting, rewriting,
 logic review, evidence-dependent interpretation, and any task in which the
-author asks why the prose reaches a conclusion. The trace is an inspectable
-summary of the argument, not a transcript of private chain-of-thought. It
-records only the premises, evidence roles, relations, boundaries, and gaps that
-the author can verify against the supplied material.
+author asks why the prose reaches a conclusion. Its primary job is checking
+that the finished prose carries the premises, evidence roles, boundaries, and
+inferential links a reader needs—not producing a fixed ledger beside every edit.
 
 ## Output contract
 
-Unless the author requests `只给修改稿` or another manuscript-only form,
-return the reasoning trace before or beside the revised prose. Keep it compact:
-one row per load-bearing claim or non-obvious sentence bridge, not a narration
-of every drafting choice.
+For routine drafting or revision, run the reader check and evidence
+verification internally. Return the revised prose and, if helpful, one or two
+plain sentences on material changes or unresolved evidence gaps. Do not output
+a numbered field table, sentence-by-sentence bridge ledger, or full argument
+log by default.
 
-Use these fields when they apply:
-
-1. **Reader endpoint** — what the reader should understand, accept, compare,
-   or be able to ask next after the passage.
-2. **Paragraph function** — the work this unit performs in the section:
-   observation, comparison, interpretation, qualification, synthesis, or
-   handoff.
-3. **Evidence ledger** — label each supplied observation, analysis, display, or
-   inspected source (`E1`, `E2`...) and state what it can establish and what it
-   cannot establish.
-4. **Claim chain** — show the shortest supported path as
-   `evidence → intermediate inference → claim`. Mark the inference as
-   `supported`, `provisional`, or `missing`.
-5. **Bridge audit** — for each non-obvious adjacent sentence pair, state
-   `previous proposition → current proposition`, the real relation, and the
-   content that makes the relation valid. Use relations such as evidence,
-   elaboration, comparison, contrast, qualification, scale change, temporal
-   sequence, consequence, or synthesis. “There is a connector” is not a
-   relation.
-6. **Boundary and unresolved gap** — record the condition, uncertainty, scope,
-   competing explanation, or missing evidence that changes how strongly the
-   claim may be written.
-7. **Repair decision** — say whether to keep, reorder, split, add a bridge,
-   weaken the claim, or stop the affected span pending material.
-
-For a local language edit, do not generate a full trace unless the edit changes
-an evidence relationship, claim strength, or sentence connection. For a logic
-review, the trace may be the main deliverable and revised prose is optional.
-
-For a whole subsection or three or more connected paragraphs, build the
-**section role map** from the finished text. Record each paragraph's
-contribution, how it relates to the others and what its ending does, if
-anything. Fold this into the compact summary. For manuscript-only
-output keep the checks internal. A read-only review locates the break and
-explains its effect without revising the prose.
+Provide an explicit reasoning explanation only when the author asks for a
+logic review, asks why a conclusion follows, or explicitly requests a trace.
+When explaining, focus directly on the load-bearing claim, supporting evidence,
+missing bridge, or unresolved gap in plain language rather than filling out a
+fixed numbered form. For a read-only logic review, locate the break and explain
+its effect without revising the prose; for manuscript-only requests
+(`只给修改稿`), return the prose alone.
 
 ## Reader check
 
@@ -140,8 +112,8 @@ clear, a brief reference to that limitation can suffice.
 > 试验组的指标 X 高于对照组。该结果表明过程 Y 驱动了 X 的累积。因此，研究体系的响应受过程 Y 控制。
 
 The first sentence supports `E1: Metric X is higher in the treatment group than in the control`.
-The second sentence jumps from elevation to a specific process; the trace
-must mark the mechanism inference as `missing` unless the supplied material
+The second sentence jumps from elevation to a specific process; flag the
+mechanism inference as missing or unsupported unless the supplied material
 also establishes a diagnostic mechanistic relation, such as a comparable spatial,
 textural, chemical, temporal, or experimental constraint. The third sentence
 then inherits that unsupported jump and broadens it to a system-wide control.

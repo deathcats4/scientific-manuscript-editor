@@ -1,11 +1,14 @@
 # Handoff drafting
 
-Use when one of three signals is present:
+Use when one of these signals is present:
 
 - planning residue, such as rejected drafts or conflicting process notes,
   would interfere with drafting from the current scientific position;
 - interdependent evidence or cross-section decisions need a separate planning
-  and review stage; or
+  and review stage;
+- iterative local edits on a core section (typically Introduction or
+  Discussion) have removed obvious defects yet remain anchored by an earlier
+  draft's framing, cadence, or flat synthesis; or
 - the author explicitly requests separate writers or isolated drafting
   or review.
 
@@ -24,7 +27,13 @@ must continue in a later session or fresh conversation.
 A long planning context can carry residue—rejected drafts, back-and-forth,
 retrieval output, process checks—that competes with the current argument.
 An isolated drafting context excludes that residue and supplies the current
-basis directly. Isolation does not move
+basis directly. Likewise, when a core section has no glaring errors after
+several local passes yet still reads flat because of anchoring to prior text,
+stripping that section to a blank placeholder while supplying the remaining
+settled sections (e.g., Results, Discussion, Conclusion, and references) lets a
+fresh isolated writer—or author-requested parallel writers—rebuild the section
+from the science alone instead of swapping synonyms on an old scaffold.
+Isolation does not move
 the scientific work: recovery, calibration, and author choices happen in
 the planning context. A weak brief in a clean context produces fluent
 mediocrity.

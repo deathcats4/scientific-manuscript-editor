@@ -101,14 +101,6 @@ Run this audit when rewriting a whole subsection, three or more connected
 paragraphs, or a Discussion passage whose paragraphs are being reorganized.
 Sentence-level fluency checks cannot detect a repeated paragraph machine.
 
-Before drafting, assign each paragraph a scientific role and a change in the
-reader's understanding. A role may be a result that needs interpretation, a
-comparison with prior work, discrimination between explanations, convergence
-of evidence streams, a boundary or limitation, a scale transition, a
-mechanistic synthesis, or an unresolved question. Record the relation to the
-previous paragraph and whether the paragraph actually needs a closing
-inference. Do not assign every paragraph the same four moves by default.
-
 After drafting, inspect the subsection at three levels:
 
 1. **Lexical recurrence** — list repeated connectors, reporting verbs, stance
@@ -163,9 +155,12 @@ or evidence—the most concrete wording of a superseded or weaker-supported
 claim is still the one to retire. When two instances cannot be ranked on
 current state or evidence, keep both and report the conflict to the author
 instead of deleting by specificity. Before deleting or compressing any span
-identified by a
-pattern finding, state the function it performs and locate where that
-function survives after the edit; when nothing absorbs it, repair the form
+identified by a pattern finding, first judge whether the reader actually needs
+that information to understand or evaluate the claim. Cut unsolicited defenses,
+irrelevant excuses outside the study's argument, and redundant restatements of
+an already-stated boundary directly rather than rewording or relocating them
+into future work. For content the reader does need, locate where that function
+survives after the edit; when nothing absorbs a needed function, repair the form
 (reword, merge, relocate) instead of deleting the content. When instances
 are folded or merged, leave the surviving instance self-contained in its
 position: its references, demonstratives, and unstated presuppositions must

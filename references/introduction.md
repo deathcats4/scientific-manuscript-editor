@@ -34,6 +34,21 @@ Then decide what the intended reader already knows, what must be established
 before the study move makes sense, and what the Introduction should leave the
 reader expecting from the paper.
 
+Before drafting or restructuring, run three silent internal checks (do not emit
+a visible checklist to the user):
+
+- **Mechanistic or logical bridge:** when the study connects two domains or
+  application goals, identify the physical, biological, chemical, or conceptual
+  mechanism linking them through the study object rather than pairing them with
+  additive "both A and B" framing.
+- **Upstream literature coverage:** check whether supplied references skew
+  toward narrow methods or local case details; if the opening framing or central
+  conceptual tension lacks authoritative reviews or foundational work, close
+  that gap with bounded literature retrieval rather than padding the
+  Introduction with routine analytical citations.
+- **Sentence-to-sentence progression:** avoid fusing unrelated propositions
+  into one clause.
+
 ## Recover the argument before organizing
 
 A brief request does not mean an empty basis. Before organizing, recover the
@@ -102,6 +117,12 @@ when it adds neither scientific understanding nor useful navigation. State the
 study's question, approach, or contribution where it is most understandable,
 without requiring it to occupy the final sentence or recur at paragraph ends.
 
+Match the length and preview depth of the closing study move to the study's
+complexity and the target venue rather than enforcing a fixed sentence count.
+Whatever its length, synthesize the study object, core approach, central
+questions, and expected contribution at problem level rather than writing a
+mechanical step-by-step checklist mirroring each later Discussion subsection.
+
 ## Organize for this problem
 
 Use the scientific movement that best fits. A broad-to-specific or CARS-like
@@ -111,9 +132,14 @@ direct specialist opening, or a hybrid. These are examples, not slots.
 
 Use background needed to understand the question or contribution. Organize
 literature by its relationship to the problem—agreement, boundary, conflict, missing test,
-or enabling method—rather than paper by paper. Introduce the study move where
-the reader can understand its relation to the context, but do not insert a
-standalone purpose announcement merely to mark the end of a template.
+or enabling method—rather than paper by paper. By default, lead with scientific
+claims, mechanisms, or unresolved tensions and place supporting citations in
+parentheses rather than writing an author-as-subject catalogue ("X (2020)
+studied A; Y (2021) analyzed B"); retain author-as-subject phrasing whenever
+attributing a landmark framework, specific method, or direct scholarly debate
+genuinely calls for it, or when the author or venue prefers it. Introduce the
+study move where the reader can understand its relation to the context, but do
+not insert a standalone purpose announcement merely to mark the end of a template.
 
 Treat those relationships as scientific claims, not as automatic uses of the
 papers at hand. The supplied source set does not by itself define the field,
@@ -135,7 +161,15 @@ logic.
 - Describe prior work at its actual object, scale, and condition.
 - Describe a literature conflict when comparable studies address the same
   question and their findings or interpretations are genuinely in tension.
-- Reserve detailed findings for Results and interpretation for Discussion.
+- Respect section-boundary economy across the manuscript: keep methodological
+  or workflow exposition in the Introduction only when developing or improving
+  a method, building a workflow, or replacing a demonstrably failing criterion
+  is itself a central contribution of the paper; when the study simply applies
+  established analytical corrections or standard proxy calibrations to answer a
+  domain question, leave those caveats to Methods or Discussion. Likewise,
+  leave routine system, cohort, or site characterization to the
+  Background/Materials section, detailed empirical sequences to Results, and
+  interpretation to Discussion.
 - Do not introduce manuscript-internal domain codes, group tags, or shorthand
   labels (e.g., `Zones A–C`, `Group 1/2`) before they are defined; describe the
   physical or conceptual objects in plain domain terms in the Introduction.

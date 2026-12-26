@@ -2,10 +2,10 @@
 
 Use this reference for substantive paragraph or section work. Its purpose is to
 recover the science that the prose must convey, not to impose a visible
-framework on the author. When the task is not manuscript-only, expose the
-resulting compact map through [reasoning-trace.md](reasoning-trace.md) so the
-author can inspect the evidence-to-claim path without receiving private
-chain-of-thought.
+framework on the author. Keep the resulting diagnostic map internal during routine drafting and
+revision; use [reasoning-trace.md](reasoning-trace.md) for the reader check and
+explain the evidence-to-claim path only when the author asks for a logic review
+or explanation.
 
 ## Build the minimum useful scientific model
 
@@ -67,9 +67,9 @@ solely to make every paragraph look complete.
 
 ## Throughline and surface realization
 
-Use the paragraph map and reader endpoint as drafting controls; expose their
-load-bearing relations in the compact reasoning trace when the requested form
-allows it.
+Use the paragraph map and reader endpoint as internal drafting controls, and
+explain load-bearing relations only when the author asks for a logic review or
+explanation.
 Surface continuity can follow a shared question, parallel comparisons,
 dependencies between claims, or a synthesis of earlier material. A later
 paragraph may narrow an object, qualify a result, expose a boundary, connect
@@ -98,8 +98,8 @@ every paragraph inherit from its predecessor and pass a new claim forward.
 Concision keeps the necessary inferential step visible when an expert reader
 could not reliably supply it from disciplinary knowledge and context. Keep
   internal deliberation, obvious background, and immaterial alternatives out of
-  the manuscript and out of the trace. The trace reports only the premises and
-  relations needed for verification.
+  the manuscript and out of any editorial note. When an explanation is
+  requested, report only the premises and relations needed for verification.
 
 When several evidence streams matter jointly, explain what their convergence
 adds and what each stream can establish. When they answer parallel questions,

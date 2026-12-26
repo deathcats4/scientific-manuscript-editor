@@ -94,13 +94,17 @@ Ask what would be lost if the expression disappeared. Preserve its factual or
 logical contribution before deciding whether its surface form needs repair.
 
 Apply the same question before executing a confirmed pattern finding, not
-only a suspected one. Before a deletion or compression, name the function the
-span performs—gap statement, claim boundary, evidence link, contrast,
-qualifier—and locate where that function survives after the edit. When no
-remaining text absorbs it, repair the surface form instead of deleting the
-content. When removing the span would change what the manuscript presents as
-unresolved or claimed, treat the removal as a structural or scientific
-choice under author control, not as a naturalness repair.
+only a suspected one. Before a deletion or compression, first judge whether the
+intended reader actually needs this information to understand or evaluate the
+study's claim—do not protect unsolicited defenses, irrelevant missing-measurement
+excuses, or redundant restatements of a boundary already stated elsewhere. For
+content the reader does need (such as a real claim boundary, evidence link,
+contrast, qualifier, number, citation, or gap statement), locate where that
+function survives after the edit; when no remaining text absorbs a needed
+function, repair the surface form instead of deleting the content. When removing
+a needed span would change what the manuscript presents as unresolved or
+claimed, treat the removal as a structural or scientific choice under author
+control, not as a naturalness repair.
 
 Run this function check at both levels a sentence operates on. At paragraph
 level, name its role in the paragraph's movement—premise, evidence,

@@ -15,7 +15,6 @@ from .patterns import (
     LATEX_CITE_KEYS_RE,
     LOCAL_PATH,
     MANUFACTURER_HINT,
-    PAREN_CITE_RE,
     PAREN_EN,
     PAREN_ZH,
     PLACEHOLDER_PATTERNS,
@@ -25,8 +24,11 @@ from .patterns import (
     TABLE_NOTE_RE,
     US_UK_PAIRS,
     YEARS,
+    ZH_NARR_CITE_RE,
     Finding,
     add_line_finding,
+    is_citation_paren_content,
+    is_plausible_zh_author,
 )
 from .text_utils import (
     _declaration_line_indices,
@@ -44,7 +46,7 @@ def is_standard_en_paren(
         return True
     if allowed_parens and c in allowed_parens:
         return True
-    if PAREN_CITE_RE.fullmatch(f"({c})") or re.fullmatch(YEARS, c):
+    if is_citation_paren_content(c) or re.fullmatch(YEARS, c):
         return True
     if re.match(
         r"^(?:Figs?\.|Figures?|Tables?|Extended\s+Data\s+(?:Figs?\.?|Figures?|Tables?)|Supplementary\s+(?:Tables?|Figs?\.?|Figures?|Texts?|Notes?|Methods?|Data|Datasets?|Files?|Schemes?)|Texts?\s+S\d|Data\s+S\d|Schemes?\s+S\d|Eqs?\.|Equations?|Sections?|Appendix)(?=\s|~|$)",
@@ -76,7 +78,7 @@ def is_standard_zh_paren(
         return True
     if allowed_parens and c in allowed_parens:
         return True
-    if PAREN_CITE_RE.fullmatch(f"({c})") or re.fullmatch(YEARS, c):
+    if is_citation_paren_content(c) or re.fullmatch(YEARS, c):
         return True
     if re.match(r"^(?:图|表|附表|附图|附录|式|第)\s*[A-Za-z0-9]", c):
         return True
@@ -154,7 +156,7 @@ def check_parentheses(
 
         if not strict_parens and len(non_std_spans) >= 3:
             masked = paren_re.sub(lambda m: " " * len(m.group(0)), line)
-            boundaries = [0] + [bm.end() for bm in re.finditer(r"[.!?。！？]+(?:\s+|$)", masked)] + [len(line)]
+            boundaries = [0] + [bm.end() for bm in re.finditer(r"(?:[.!?]+(?:\s+|$)|[。！？]+)", masked)] + [len(line)]
             for b0, b1 in zip(boundaries, boundaries[1:]):
                 in_sent = [c for pos, c in non_std_spans if b0 <= pos < b1]
                 if len(in_sent) >= 3:
@@ -1529,9 +1531,11 @@ def check_abstract_citations(
     """Warn if citations appear inside the Abstract."""
     if not abstract_text:
         return
+    has_zh_narr = any(is_plausible_zh_author(m.group(1)) for m in ZH_NARR_CITE_RE.finditer(abstract_text))
     if (
         LATEX_CITE_KEYS_RE.search(abstract_text)
         or AUTHOR_YEAR_CITE_RE.search(abstract_text)
+        or has_zh_narr
         or re.search(r"[（(][^（）()\n]{2,40}[,，]\s*(?:18|19|20)\d{2}[a-z]?[）)]", abstract_text)
         or (has_numeric_refs and re.search(r"(?<!\^)\[\s*\d+(?:\s*[-–,，]\s*\d+)*\s*\](?!\()", abstract_text))
     ):
