@@ -238,15 +238,15 @@ def check_tables(path: Path, lines: list[str], findings: list[Finding]) -> None:
 
 def expand_panel_letters(spec: str) -> set[str]:
     letters: set[str] = set()
-    for part in re.split(r"(?:[,、\s]+|\band\b)+", spec):
+    for part in re.split(r"(?:[,，、\s]+|\band\b)+", spec.lower()):
         part = part.strip()
         if not part:
             continue
-        m = re.fullmatch(r"([a-l])[–\-]([a-l])", part)
+        m = re.fullmatch(r"([a-z])[–—\-]([a-z])", part)
         if m:
             for code in range(ord(m.group(1)), ord(m.group(2)) + 1):
                 letters.add(chr(code))
-        elif re.fullmatch(r"[a-l]", part):
+        elif re.fullmatch(r"[a-z]", part):
             letters.add(part)
     return letters
 
@@ -280,6 +280,134 @@ def check_docx_metadata(path: Path, findings: list[Finding]) -> None:
         )
 
 
+_FIG_TITLE = re.compile(
+    r"^(?P<bold>\*{1,2})?(?:Fig\.|Figure|图)\s*(?P<num>\d+)"
+    r"(?:\*{1,2})?(?P<punct>[.:：])?(?:\*{1,2})?(?=\s|$|(?<=[：:])|(?<=\.)[^\d])"
+)
+_PANEL_KEY = re.compile(
+    r"[（(]([a-z](?:[–—-][a-z])?)[）)]|(?:^|[;；。:：])\s*([a-z])\s*[–—-]", re.I
+)
+
+
+def _panel_keys(text: str) -> set[str]:
+    return {key for m in _PANEL_KEY.finditer(text)
+            for key in expand_panel_letters(m.group(1) or m.group(2))}
+
+
+def _figure_captions(lines: list[str], cap_idx: int) -> tuple[dict[int, tuple[int, set[str]]], set[int]]:
+    """Group bilingual titles and adjacent keys. Keep all source line numbers intact."""
+    titles: dict[int, int] = {}
+    strong: set[int] = set()
+    keys: dict[int, set[str]] = {}
+    content = [i for i, line in enumerate(lines) if line.strip()]
+    for i in content:
+        s = lines[i].strip()
+        m = _FIG_TITLE.match(s)
+        if m:
+            tail = s[m.end():].strip()
+            explicit = i >= cap_idx or m["punct"] or m["bold"]
+            if not explicit and re.match(
+                r"(?:显示|表明|给出|展示|所示|中|可见|为|说明|和|与|的|"
+                r"(?:is|was|shows?|illustrates?|presents?|depicts?|and|in|summarizes?)\b)", tail, re.I
+            ):
+                continue
+            titles[i] = int(m["num"])
+            keys[i] = _panel_keys(tail)
+            if explicit or keys[i]:
+                strong.add(i)
+        elif _PANEL_KEY.match(s):
+            keys[i] = _panel_keys(s)
+
+    # An unpunctuated line such as "Figure 1 shows ..." is not by itself
+    # evidence of a caption. Require title markup, panel keys or a paired title.
+    notes: dict[int, set[int]] = defaultdict(set)
+    placements: set[str] = set()
+    between: list[tuple[int, int, list[int]]] = []
+    j = 0
+    while j < len(content):
+        i = content[j]
+        if i in titles:
+            if j and titles.get(content[j - 1]) == titles[i]:
+                strong.update((i, content[j - 1]))
+            j += 1
+            continue
+        if i not in keys:
+            j += 1
+            continue
+        start = j
+        j += 1
+        while j < len(content) and content[j] in keys and content[j] not in titles:
+            if "a" in keys[content[j]]:
+                break
+            j += 1
+        neighbors = [content[k] for k in (start - 1, j)
+                     if 0 <= k < len(content) and content[k] in titles]
+        if len(neighbors) == 2:
+            between.append((*neighbors, content[start:j]))
+        elif neighbors:
+            k = neighbors[0]
+            placements.add("before" if i < k else "after")
+            strong.add(k)
+            notes[titles[k]].update(content[start:j])
+
+    # DOCX extraction can drop the intervening picture. Use placement only
+    # when unambiguous examples elsewhere in this document agree.
+    for left, right, rows in between:
+        if titles[left] == titles[right]:
+            k = left
+        elif placements == {"before"}:
+            k = right
+        elif placements == {"after"}:
+            k = left
+        else:
+            continue
+        strong.add(k)
+        notes[titles[k]].update(rows)
+
+    captions: dict[int, tuple[int, set[str]]] = {}
+    used: set[int] = set()
+    for i in sorted(strong):
+        num = titles[i]
+        _, panels = captions.setdefault(num, (i + 1, set()))
+        panels.update(keys[i])
+        used.add(i + 1)
+    for num, rows in notes.items():
+        if num in captions:
+            for i in rows:
+                captions[num][1].update(keys[i])
+                used.add(i + 1)
+    return captions, used
+
+
+def _tex_figure_lines(lines: list[str]) -> list[str]:
+    """Normalize simple numbered floats and explicit labels, without compiling TeX."""
+    text = "\n".join(lines)
+    if re.search(r"\\(?:setcounter|addtocounter|counterwithin)\{figure\}|\\(?:thefigure|ContinuedFloat)\b", text):
+        return lines
+    out = lines.copy()
+    labels: dict[str, int] = {}
+    number = 0
+    for env in re.finditer(r"\\begin\{(figure\*?)\}(.*?)\\end\{\1\}", text, re.S):
+        block = env[2]
+        caps = list(re.finditer(r"\\caption\s*(?:\[[^\]]*\])?\s*\{", block))
+        if not caps:
+            continue
+        if len(caps) != 1 or re.search(r"\\(?:subfloat|subcaption|begin\{subfigure\})", block):
+            return lines
+        number += 1
+        start = text.count("\n", 0, env.start(2) + caps[0].start())
+        end = text.count("\n", 0, env.end())
+        if (text[text.rfind("\n", 0, env.start()) + 1:env.start()].strip()
+                or text[env.end():].split("\n", 1)[0].strip()):
+            return lines
+        for label in re.findall(r"\\label\{([^{}]+)\}", block[caps[0].end():]):
+            labels[label] = number
+        out[start] = f"Fig. {number}: " + " ".join(out[start:end + 1])
+        out[start + 1:end + 1] = [""] * (end - start)
+    ref = re.compile(r"(?:(?:Fig\.|Figure|图)[~\s]*\\ref|\\(?:autoref|cref))\{([^{}]+)\}")
+    return [ref.sub(lambda m: f"Fig. {labels[m[1]]}" if m[1] in labels else m[0], s) for s in out]
+
+
 def check_displays(
     path: Path,
     lines: list[str],
@@ -293,53 +421,28 @@ def check_displays(
     body_end = min(ref_idx, cap_idx)
     body_lines = lines[:body_end]
 
-    fig_cap_line_re = re.compile(
-        r"^(?:\*{1,2})?(?:Fig\.|Figure|图)\s*(\d+)(?:\*{1,2})?\s*[.:：]?(?:\*{1,2})?[.:：]?(?:\s|$)"
-    )
-    inline_fig_cap_re = re.compile(
-        r"^(?:\*{1,2})?(?:Fig\.|Figure|图)\s*(\d+)(?:\*{1,2})?[.:：](?:\*{1,2})?(?:\s|$)"
-    )
-    caption_figs: dict[int, tuple[int, set[str]]] = {}
-    if cap_idx < len(lines):
-        for idx in range(cap_idx, len(lines)):
-            m = fig_cap_line_re.match(lines[idx].strip())
-            if m:
-                num = int(m.group(1))
-                panels: set[str] = set()
-                for pm in re.finditer(r"[（(]([a-l](?:[–\-][a-l])?)[）)]", lines[idx]):
-                    panels |= expand_panel_letters(pm.group(1))
-                caption_figs[num] = (idx + 1, panels)
-    else:
-        for idx, line in enumerate(lines):
-            m = inline_fig_cap_re.match(line.strip())
-            if m:
-                num = int(m.group(1))
-                panels = set()
-                for pm in re.finditer(r"[（(]([a-l](?:[–\-][a-l])?)[）)]", line):
-                    panels |= expand_panel_letters(pm.group(1))
-                caption_figs.setdefault(num, (idx + 1, panels))
+    fig_lines = _tex_figure_lines(lines) if path.suffix.lower() == ".tex" else lines
+    caption_figs, fig_caption_lines = _figure_captions(fig_lines, cap_idx)
 
     fig_first_order: list[tuple[int, int]] = []
     seen_figs: set[int] = set()
     whole_cited_figs: set[int] = set()
     cited_panels: dict[int, list[tuple[str, int]]] = defaultdict(list)
 
-    if cjk_doc:
-        fig_re = re.compile(
-            r"(?<!附)图\s*(\d+)(?:([a-l](?:[–\-][a-l]|(?:[、,]\s*)[a-l])*)(?![A-Za-z])|\s*[（(]([a-l](?:[–\-][a-l]|[、,]\s*[a-l])*)[）)])?(?:[–\-](\d+))?"
-        )
-    else:
-        fig_re = re.compile(
-            r"\b(?:(?:Supplementary|Extended\s+Data)\s+)?(?:Fig\.|Figs\.|Figure|Figures)\s*(\d+)(?:([a-l](?:[–\-][a-l]|(?:,\s*|\s+and\s+)[a-l])*)(?![A-Za-z])|\s*\(([a-l](?:[–\-][a-l]|(?:,\s*|\s+and\s+)[a-l])*)\))?(?:[–\-](\d+))?"
-        )
-    cont_fig_panel_re = re.compile(r"^\s*(?:,|、|\band\b)\s*(\d+)([a-l])(?![A-Za-z])")
+    spec = r"[a-z](?:(?:[–—-]|[,，、]\s*|\s+and\s+)[a-z](?![a-z]))*"
+    fig_re = re.compile(
+        r"(?:(?<!附)图|\b(?:(?:Supplementary|Extended\s+Data)\s+)?(?:Figs?\.|Figures?))\s*(\d+)"
+        rf"(?:-?({spec})(?![a-z])|\s*[（(]({spec})[）)])?(?:[–-](\d+))?", re.I
+    )
+    cont_fig_panel_re = re.compile(r"^\s*(?:[,，、]|\band\b)\s*(\d+)([a-z])(?![a-z])", re.I)
 
-    for ln_idx, line in enumerate(body_lines, start=1):
+    for ln_idx, line in enumerate(fig_lines[:body_end], start=1):
         stripped = line.strip()
-        if stripped.startswith(("#", "|")) or inline_fig_cap_re.match(stripped):
+        if stripped.startswith(("#", "|")) or ln_idx in fig_caption_lines:
             continue
+        line = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", line)
         for m in fig_re.finditer(line):
-            if not cjk_doc and m.group(0).lower().startswith(("supplementary", "extended")):
+            if m.group(0).lower().startswith(("supplementary", "extended")):
                 continue
             start_num = int(m.group(1))
             panel_spec = m.group(2) or m.group(3)
@@ -361,7 +464,7 @@ def check_displays(
                     if c_num not in seen_figs:
                         seen_figs.add(c_num)
                         fig_first_order.append((c_num, ln_idx))
-                    cited_panels[c_num].append((cm.group(2), ln_idx))
+                    cited_panels[c_num].append((cm.group(2).lower(), ln_idx))
                     pos += cm.end()
             else:
                 for num in range(start_num, end_num + 1):
@@ -391,6 +494,12 @@ def check_displays(
                 f"Figure {num} has caption but is never cited in body", 1, "error",
             )
         for num, panel_refs in cited_panels.items():
+            if num in caption_figs and not caption_figs[num][1]:
+                add_line_finding(
+                    findings, path, caption_figs[num][0], "display-panel-unverified",
+                    f"Figure {num} has panel citations but no reliable panel definitions were parsed",
+                    1, "warn",
+                )
             if num in caption_figs and caption_figs[num][1]:
                 defined_panels = caption_figs[num][1]
                 for panel, ln in panel_refs:

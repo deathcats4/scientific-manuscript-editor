@@ -465,6 +465,12 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None, str | None]:
         body_size = font_weights.most_common(1)[0][0] if font_weights else 10.0
         blocks_out: list[str] = []
 
+        # Do not merge titles and panel keys into preceding prose or into
+        # another figure's English title, even when they share a PDF block.
+        caption_start_re = re.compile(
+            r"^(?:(?:Fig(?:ure)?\.?|Table|Scheme|Plate)\s*S?\d+|[图表]\s*S?\d+(?=[\s:：.])|"
+            r"[a-z]\s*[—–](?=\S))", re.I
+        )
         for pw, ph, page_blocks in pages_data:
             kept_blocks: list[dict] = []
             for b in page_blocks:
@@ -525,7 +531,8 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None, str | None]:
                         v_gap = ln["y0"] - prev_ln["y0"]
                         indented = (ln["x0"] - col_x0) >= 6.0 and bool(re.search(r"[.!?。！？\"”)]$", prev_ln["text"]))
                         short_prev = (col_x1 - prev_ln["x1"]) >= 28.0 and bool(re.search(r"[.!?。！？]$", prev_ln["text"]))
-                        if v_gap > max(med_step * 1.45, body_size * 1.8) or indented or short_prev:
+                        if (v_gap > max(med_step * 1.45, body_size * 1.8) or indented
+                                or short_prev or caption_start_re.match(ln["text"])):
                             blocks_out.append(_join_pdf_lines(para_buf))
                             para_buf = []
                     para_buf.append(ln["text"])
@@ -536,13 +543,16 @@ def _extract_pdf_text(path: Path) -> tuple[str, str | None, str | None]:
 
         # Merge paragraphs broken cleanly across column or page boundaries
         merged: list[str] = []
-        caption_start_re = re.compile(r"^(?:Fig(?:ure)?\.?|Table|Scheme|Plate)\s*S?\d+", re.IGNORECASE)
         open_tail_re = re.compile(r"(?:[,;(\-–]|(?:\b(?:and|or|of|in|to|for|with|by|from|as|at|the|a|an|that|which|where|when|while)))$", re.IGNORECASE)
         for blk in blocks_out:
             s = blk.strip()
             if not s:
                 continue
             prev_is_cap = bool(merged) and bool(caption_start_re.match(merged[-1]))
+            if (merged and re.search(r"(?:[（(，,；;、]|见)图$", merged[-1])
+                    and re.match(r"^\d+[a-z](?![A-Za-z])", s, re.I)):
+                merged[-1] += s
+                continue
             can_merge = (
                 bool(merged)
                 and not merged[-1].startswith("#")

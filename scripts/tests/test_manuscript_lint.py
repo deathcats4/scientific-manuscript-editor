@@ -1768,6 +1768,98 @@ Pore connectivity decreases near cemented intervals. Microfractures sustain resi
         self.assertIn("Table SN (2)", vp_text)
         self.assertIn("Appendix A/N (1)", vp_text)
 
+    def test_panel_definitions_across_carriers(self):
+        from xml.sax.saxutils import escape
+
+        def scan(ext, body, caption):
+            text = body + "\n\n" + caption
+            if ext == "docx":
+                path = self.root / "sample.docx"
+                paragraphs = "".join(
+                    f"<w:p><w:r><w:t>{escape(s)}</w:t></w:r></w:p>" for s in text.splitlines()
+                )
+                with zipfile.ZipFile(path, "w") as doc:
+                    doc.writestr("word/document.xml",
+                                 '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                                 f"<w:body>{paragraphs}</w:body></w:document>")
+            else:
+                if ext == "tex":
+                    text = "\\begin{document}\n" + text + "\n\\end{document}"
+                path = self.write_doc("sample." + ext, text)
+            return [f for f in ml.scan_file(path, [])[0] if f.kind.startswith("display-")]
+
+        for ext in ("md", "docx", "tex"):
+            for cap in (
+                "图1： 样品结构。（a）外观；（b）内部；（c）边缘",
+                "图1：样品结构。（a）外观；（b）内部；（c）边缘",
+                "图1 样品结构。（a）外观；（b）内部；（c）边缘",
+                "图1： 样品结构。\n（a）外观；（b）内部；（c）边缘",
+                "a–外观；b–内部；c–边缘\n图1 样品结构\nFig. 1 Sample structures",
+                "**图1** 样品结构\n**Fig. 1** Sample structures\n\nA—外观\nB—内部\nC—边缘",
+            ):
+                with self.subTest(ext=ext, caption=cap):
+                    self.assertEqual([], scan(ext, "样品各部位见图1a–c。", cap))
+                    missing = scan(ext, "样品外观见图1a，内部见图1b。", cap)
+                    self.assertEqual(["display-panel-uncited"], [f.kind for f in missing])
+                    self.assertIn(" c ", missing[0].detail)
+                    wrong = scan(ext, "样品外观见图1a，内部见图1d。", cap)
+                    self.assertTrue(any(f.kind == "display-panel" and "1d" in f.detail for f in wrong))
+
+    def test_panel_context_and_caption_boundaries(self):
+        good = (
+            "图1显示样品的外观。图2A、B显示分布。\n"
+            "![图1](a.png)\n\na–外观；b–内部；c–边缘\n**图1** 样品结构\n**Fig. 1** Structure\n"
+            "![图2](b.png)\n\na–顶部；b–底部\n**图2** 样品分布\n**Fig. 2** Distribution\n"
+        )
+        self.assertFalse([f for f in self._scan(good) if f.kind.startswith("display-")])
+        self.assertTrue(any(f.kind == "display-panel" and "2c" in f.detail
+                            for f in self._scan(good.replace("2A、B", "2A、C"))))
+        self.assertTrue(any(f.kind == "display-ref" and "never cited" in f.detail
+                            for f in self._scan(good.replace("图1显示样品的外观。", ""))))
+        prose = "Figure 1 shows the data. The inset is enlarged.\nFigure 2 is a map.\n"
+        self.assertFalse([f for f in self._scan(prose) if f.kind.startswith("display-")])
+        split = "See Fig. 1c.\n## FIGURE CAPTIONS\nFig. 1. Sample\n(a) Front\n(b) Back\n"
+        self.assertTrue(any(f.kind == "display-panel" for f in self._scan(split)))
+
+    def test_tex_figure_panel_references(self):
+        template = (
+            "\\begin{document}\nSee Fig.~\\ref{fig:x}c.\n"
+            "\\begin{figure*}\n\\caption[Short]{Sample:\n(a) Front; (b) Back.}\\label{fig:x}\n"
+            "\\end{figure*}\n\\end{document}"
+        )
+        for ref in (r"Fig.~\ref{fig:x}", "Fig. 1"):
+            path = self.write_doc("panels.tex", template.replace(r"Fig.~\ref{fig:x}", ref))
+            findings = ml.scan_file(path, [])[0]
+            self.assertTrue(any(f.kind == "display-panel" and "1c" in f.detail for f in findings))
+
+    def test_adjacent_bilingual_titles_and_uncertain_keys(self):
+        adjacent = (
+            "样品见图1、图2，边缘见图3-c。\n"
+            "图2 样品分布\nFig. 2 Sites\n"
+            "a—外观；b—内部\n图3 样品结构\nFig. 3 Structure\n"
+        )
+        unknown = self._scan(adjacent)
+        self.assertTrue(any(f.kind == "display-panel-unverified" for f in unknown))
+        self.assertFalse(any(f.kind == "display-panel" for f in unknown))
+        known = self._scan("a—外观；b—横截面\n图1 岩心\nFig. 1 Core\n" + adjacent)
+        self.assertTrue(any(f.kind == "display-panel" and "3c" in f.detail for f in known))
+
+    def test_pdf_panel_key_and_broken_callout(self):
+        try:
+            import pymupdf
+        except ImportError:
+            self.skipTest("PDF extraction requires pymupdf")
+        path = self.root / "fig.pdf"
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            for y, s in [(100, "样品外观与内部结构（图1a，图"), (150, "1b）。"),
+                         (300, "a–外观；b–内部；c–边缘"), (315, "图1 样品结构")]:
+                page.insert_text((80, y), s, fontname="china-s")
+            doc.save(path)
+        findings, _ = ml.scan_file(path, [])
+        panels = [f.detail for f in findings if f.kind.startswith("display-panel")]
+        self.assertEqual(["Figure 1 panel(s) c defined in caption but not cited in body"], panels)
+
     def test_uncited_subpanels_main_table_order_eq_mix_and_docx_meta(self):
         # 1. Uncited subpanels (e.g., Fig. 1a, 1b, 1b missing c, d) + 'Figure 1 is' not matching panel i
         doc_panels = (
