@@ -934,6 +934,9 @@ def _render_section_profile_block(report: dict, *, preserved_notes: str | None =
     for src in report.get("sources", []):
         hd = ", ".join(src["matched_headings"]) if src["matched_headings"] else "full body"
         lines.append(f"- `{src['path']}` ({src['backend']}, {hd})")
+        if "share_percent" in src:
+            lines.append(f"  - {src['en_words']} words / {src['zh_chars']} Han characters. "
+                         f"Share by combined count {src['share_percent']}%.")
         if src["paragraph_issue"]:
             lines.append(f"  - Paragraph boundaries uncertain: {src['paragraph_issue']}")
     for sk in report.get("skipped_sources", []):

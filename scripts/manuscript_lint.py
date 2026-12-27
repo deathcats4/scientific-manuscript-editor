@@ -491,7 +491,7 @@ def main(argv: list[str] | None = None) -> int:
                 elif ref_baseline.get("success_count", 0) == 0:
                     ref_missing_input = True
                     ref_notices.append(
-                        f"[GAP] Cached ref_baseline ({base_p.name}) has no section matching {ref_section!r}."
+                        f"[GAP] {base_p.name}: {ref_baseline['skipped_sources'][0]['reason']}."
                     )
             else:
                 loaded_all = _load_cached_ref_baseline(base_p, section_query=None)
@@ -501,12 +501,18 @@ def main(argv: list[str] | None = None) -> int:
                 elif loaded_all.get("success_count"):
                     ref_baseline = loaded_all
                 elif loaded_all.get("skipped_sources"):
+                    reason = loaded_all["skipped_sources"][0].get("reason", "")
+                    if "rebuild" in reason:
+                        ref_notices.append(f"[GAP] {base_p.name}: {reason}.")
                     avail = loaded_all["skipped_sources"][0].get("all_headings") or []
                     if avail:
                         ref_skipped_no_section_arg = True
                         ref_notices.append(
                             f"[INFO] Cached ref_baseline ({base_p.name}) has section baselines [{', '.join(avail)}]; pass --ref-section <Section> to run section drift."
                         )
+    if ref_baseline and ref_baseline.get("offline_sources"):
+        ref_notices.append("[INFO] Offline references, using saved snapshot: " +
+                           ", ".join(ref_baseline["offline_sources"]))
     all_findings: list[Finding] = []
     all_metrics: list[dict] = []
     for path in target_paths:

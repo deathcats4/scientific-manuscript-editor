@@ -690,7 +690,11 @@ Furthermore, dissolution pores remain isolated inside dense overgrowths where re
         path = self.write_doc("paper.txt", "1. Introduction\nIntro alone.\n2. Results and discussion\n"
                               "Both groups differ.\n2.1. Additional results\nAnother finding.\n"
                               "2.2. Sensitivity\nThe finding persists.\n3. Conclusions\nConclusion alone.")
-        for q, count in (("Introduction", 1), ("Results", 3), ("Discussion", 3)):
+        for q in ("Results", "Discussion"):
+            report = ml.build_style_profile_report([str(path)], section_query=q)
+            self.assertIsNone(report["profile"])
+            self.assertIn("combined", report["skipped_sources"][0]["reason"])
+        for q, count in (("Introduction", 1), ("Results and discussion", 3)):
             report = ml.build_style_profile_report([str(path)], section_query=q)
             self.assertEqual(count, report["profile"]["sentences"])
             self.assertEqual(1, len(report["sources"][0]["matched_headings"]))

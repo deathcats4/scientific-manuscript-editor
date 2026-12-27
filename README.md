@@ -138,6 +138,10 @@ python scripts/manuscript_lint.py profile references_selected/ --section Discuss
 python scripts/manuscript_lint.py profile --layout-only example.pdf --template form.dotx --venue "Journal" --out LAYOUT-PROFILE.md
 python scripts/manuscript_lint.py profile --layout-only --template form.dotx --target submission.docx --json
 
+# 中英文摘要及合章分别提取。旧版或样本内容已变化的缓存需从原文重建对应章节
+python scripts/manuscript_lint.py profile examples/ --section 摘要 --write-baseline .manuscript_lint.baseline.json
+python scripts/manuscript_lint.py profile examples/ --section "Results and discussion" --write-baseline .manuscript_lint.baseline.json
+
 # 5) 改前后跨格式保真比对（硬核对数字、引文和图表号，支持 .docx 与 .md/.tex 互比）
 python scripts/manuscript_lint.py compare before.docx after.docx
 

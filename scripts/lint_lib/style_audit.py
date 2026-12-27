@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+import hashlib
 import json
 from pathlib import Path
 import re
 import statistics
 
 from .carriers import _read_carrier, iter_paths, read_text
+from .benchmark_scope import EXTRACTOR, prepare, separated_query
 from .checks import (
     _count_substantive_parens,
     _find_body_start_for_acronyms,
@@ -258,6 +260,9 @@ def _profile_source(
     is_tex = path.suffix.lower() == ".tex"
     if raw_cache is not None:
         raw_cache[str(path)] = (path, text, is_tex)
+    source["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    if not is_tex:
+        text = prepare(text, pdf=path.suffix.lower() == ".pdf")
     text = _normalize_plain_headings(text, is_tex=is_tex)
     if is_tex:
         source["all_headings"] = [
@@ -274,10 +279,25 @@ def _profile_source(
             if m and not _is_declaration_heading(m.group(1)) and not m.group(1).lower().startswith(("references", "参考文献", "figure captions", "图题"))
         ][:10]
     if section:
-        text, source["matched_headings"] = _extract_section_text(text, section, is_tex)
+        text, source["matched_headings"], lines, _ = _extract_section_with_lines(text, section, is_tex)
         if not source["matched_headings"]:
             source["reason"] = f"no section matching {section!r}"
             return source, "", None
+        source["normalized_lines"] = [min(lines), max(lines)]
+        if separated_query(section, source["matched_headings"]):
+            source["reason"] = "combined Results and Discussion; request the joint heading separately"
+            return source, "", None
+        if len(source["matched_headings"]) > 1:
+            source["reason"] = "ambiguous section boundaries; select a single heading"
+            return source, "", None
+        if path.suffix.lower() == ".pdf" and section.casefold() in {"abstract", "摘要"}:
+            if re.search(r"[a-zA-Z]{45,}", text):
+                source["reason"] = "unreliable PDF word spacing; verify extracted text before profiling"
+                return source, "", None
+            if (re.search(r"@|(?:第一|通讯)作者简介|About the (?:first|corresponding) author", text, re.I)
+                    or (section.lower() == "abstract" and len(re.findall(r"[\u4e00-\u9fff]", text)) > 30)):
+                source["reason"] = "abstract contains author or body text; inspect original pages"
+                return source, "", None
     masked, cjk = _mask_for_style(text, is_tex)
     profile = compute_prose_profile(masked, cjk, is_tex, allowed_parens)
     if not profile["sentences"]:
@@ -306,7 +326,20 @@ def _load_cached_ref_baseline(cache_path: Path, section_query: str | None = None
         if isinstance(k, str) and k.strip().lower() == target_key.lower() and isinstance(v, dict):
             matched_entry = v
             break
-    if matched_entry is None:
+    stale = ""
+    offline = []
+    if matched_entry is not None:
+        if matched_entry.get("extractor") != EXTRACTOR:
+            stale = "obsolete extractor"
+        else:
+            for src in matched_entry.get("sources", []):
+                p = cache_path.parent / src["path"]
+                if not p.is_file():
+                    offline.append(p.name)
+                elif hashlib.sha256(p.read_bytes()).hexdigest() != src.get("sha256"):
+                    stale = f"changed benchmark {p.name}"
+                    break
+    if matched_entry is None or stale:
         avail = [k for k in sections if k != "__all__"]
         avail_str = ", ".join(avail) if avail else "full-body only"
         return {
@@ -323,11 +356,14 @@ def _load_cached_ref_baseline(cache_path: Path, section_query: str | None = None
                 "matched_headings": [],
                 "all_headings": avail,
                 "section": section_query,
-                "reason": f"cached baseline has no section matching {target_key!r} (available: {avail_str})",
+                "reason": (f"{stale}; rebuild the affected section from references" if stale else
+                           f"cached baseline has no section matching {target_key!r} (available: {avail_str})"),
             }],
             "profile": None,
         }
     restored = dict(matched_entry)
+    if offline:
+        restored["offline_sources"] = offline
     restored["counts"] = Counter(matched_entry.get("counts", {}))
     return restored
 
@@ -367,6 +403,11 @@ def write_baseline_cache(
     for old_key in [k for k in sections if isinstance(k, str) and k.strip().lower() == sec_key.lower()]:
         del sections[old_key]
     entry = dict(baseline)
+    def stored_path(src):
+        path = Path(src["path"]).resolve()
+        folder = cache_path.parent.resolve()
+        return str(path.relative_to(folder) if path.is_relative_to(folder) else path)
+    entry["sources"] = [dict(src, path=stored_path(src)) for src in baseline.get("sources", [])]
     entry["counts"] = dict(baseline.get("counts", {}))
     sections[sec_key] = entry
     cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -441,7 +482,11 @@ def build_ref_baseline(
     if profile and any(src["paragraph_issue"] for src in sources):
         profile["mean_sents_per_para"] = None
         profile["paragraph_issue"] = "unreliable boundaries in reference source(s)"
+    for src in sources:
+        size = src["en_words"] + src["zh_chars"]
+        src["share_percent"] = round(100 * size / max(1, total_en + total_zh), 1)
     return {
+        "extractor": EXTRACTOR,
         "en_words": total_en,
         "zh_chars": total_zh,
         "counts": counts,

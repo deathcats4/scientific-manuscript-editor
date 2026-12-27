@@ -137,6 +137,15 @@ papers, create or incrementally update `VENUE-PROFILE.md` lazily:
    a new scale, premise, or certainty level; keep together when separating sides
    obscures a shared denominator or condition). Mark unavailable when no match
    exists.
+   Check each source's actual first and last passage against the original.
+   Chinese 摘要 and English Abstract are distinct. Inspect keyword boundaries,
+   page turns, missing subheadings, joined words, bibliography spill and figure
+   interruptions before trusting counts. Profile joint Results and Discussion
+   by the joint heading. Do not use it twice as separate evidence. Compare
+   per-paper contributions and state when only one usable source remains.
+   Rebuild stale cache sections from their original sources. Offline snapshots
+   cannot establish source freshness. Never use a frequency as a quota.
+
 3. **Fill qualitative tendencies and venue evidence threshold at an abstract
    level**: record opening altitude, evidence-to-claim stride, literature timing,
    what orthogonal evidence licenses causal/mechanistic verbs in this venue, and
