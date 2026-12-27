@@ -8,7 +8,8 @@ description: >-
   (“派两个人各写一版”). Load the skill before drafting or dispatching.
   Covers 中英文论文写作、按口头意见或批注改稿、专业术语核查、参考文献学习、提炼研究贡献与应用意义、润色、翻译、去AI味、去防御性写作、审稿回复、投稿前检查,
   Introduction, Methods, Results, Discussion, abstracts, conclusions,
-  supplements, journal style, evidence, citations and figures.
+  supplements, journal style, evidence, citations, figures, tables,
+  期刊排版、投稿模板、图注表注、Word 导出与 PDF 版面核对.
   Follow the current deliverable when the topic changes.
 metadata:
   short-description: "Author-controlled scientific manuscript editing"
@@ -113,6 +114,7 @@ and apply them by paragraph function.
 | Reviewer revision or reply | Read scientific integrity, reasoning trace, continuity and the affected section guides. Match each response to the location of the actual or proposed change. Distinguish completed work from proposals. Never invent analyses or strengthen claims to appease a reviewer. |
 | Learn from papers, check terminology, or resolve a doubtful term, translation, collocation or dense noun phrase (“专业名词核查”“这个说法同行用吗”“这个词看不懂”) | Read [reference-learning.md](references/reference-learning.md). Use relevant project decisions and comparable passages to check meaning and usage, even for one phrase. Apply the claim row if the choice affects the science. |
 | Style samples, venue profiling, or unsettled voice | Read [style-source-contract.md](references/style-source-contract.md). Add [reference-learning.md](references/reference-learning.md) for external style models. Separate observed tendencies from requirements. |
+| Learning a venue from PDFs or templates, making or revising figures, tables or captions, page layout, submission formatting, or export | Read [layout-learning.md](references/layout-learning.md). Recover verified decisions and author corrections from `LAYOUT-PROFILE.md` and `VENUE-PROFILE.md` **before** producing the affected item, even without a reminder. Inspect missing evidence on comparable pages, record specific choices when authorized, and check the rendered result. Include this step in figure and export handoffs. |
 | Submission, double-blind, Highlights, or supplement checks | Read continuity and scientific review axes, plus supplementary guidance when relevant. For anonymization check text, headers, footers, comments, revisions and metadata in supplied files. Report coverage. |
 | Two-axis review (双轴审查), Title–Abstract–Conclusion alignment, or deletion with scientific dependencies | Read scientific review axes. For two-axis review apply the argument row and report scientific fidelity separately from argument and genre quality, then dispositions and gaps. |
 | Assigning manuscript writing or review | Before dispatch read [handoff-drafting.md](references/handoff-drafting.md). Tell each recipient to load `$scientific-manuscript-editor` and applicable guides in its own context. Include the section, source material, author position, evidence limits, scope and assigned approach. |

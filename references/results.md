@@ -114,6 +114,13 @@ sentence, paragraph or section.
 
 ## Figure and table captions
 
+Before preparing the display, headings or legend, recover the relevant
+[layout observations](layout-learning.md) for this kind of object.
+Check each evidentiary panel against the observation the text uses.
+One shared observation can cover multiple panels. Keep the specimen,
+condition or group identifiable alongside the visible feature. A locator
+or orientation panel does not need an invented finding.
+
 A caption makes a display independently readable: a reader who sees only
 the figure or table can identify what is shown, understand the notation,
 and decode the quantitative conventions without the Results text. It is

@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-27 — Locate page and figure details in PDFs, compare Word templates with exports, and keep verified layout decisions through section updates. Exclude garbled PDF fragments from table-note conventions.
 - 2026-12-27 — Check inline and separate figure keys, bilingual titles, simple TeX floats and PDF line breaks to catch missed panel citations and flag ambiguous coverage.
 - 2026-12-26 — 日常写作默认在内部核对论据，按需解释，减少逐段预设和重复辩解。保留必要限定与整节盲写，允许引言按实际关系衔接。改进中文断句及中英文引文识别，减少姓名和并列引文误报。
 - 2026-12-21 — 写作、翻译和术语核查时复用同领域参考文献中的术语与搭配，回查原文定义和本文测量对象，避免照搬同名异义的词或把关系压进难懂的名词串。

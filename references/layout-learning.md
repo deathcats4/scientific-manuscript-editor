@@ -1,0 +1,129 @@
+# Learn and reuse page, figure and table details
+
+Use for initial venue learning, a supplied template, figure and table design,
+captions, document formatting and export. A small correction needs only its
+own evidence and affected neighbors. Keep this work out of unrelated prose edits.
+
+## Start with the object the author will see
+
+Recover the delivery stage (review copy, initial submission, revision, proofs
+or final publication), venue, article type, language and actual carrier.
+Read the relevant verified rows in the project’s `VENUE-PROFILE.md` and,
+if present, its dedicated `LAYOUT-PROFILE.md`. Check current author decisions,
+project instructions, approved examples and applicable `AUTHOR-VOICE.md`
+entries. Do this before choosing a default, producing a display or configuring
+an exporter. Give the same choices and page references to any delegated
+production tool. A new chapter or session is no reason to relearn settled items.
+
+Separate these sources and keep the scope of each visible:
+
+- **Submission requirement.** Check the actual current guide, template or
+  upload instructions for this article type and stage. Record section, date
+  or version and what is mandatory, optional or conditional. A portal summary
+  with an unresolved item leaves it open. Use the retrieval permissions in
+  [reference learning](reference-learning.md).
+- **Example.** Identify whether each PDF is an author manuscript, accepted
+  manuscript, proof or typeset article. Establish what the page actually shows.
+  A journal article in the right field may be the wrong example for submission
+  layout. An old export shell or a colleague's caption list has narrower use
+  than an official template. Inspect the file before assigning authority.
+- **Author choice.** Preserve the author's current instruction, object,
+  reason and exception. A concern or question triggers inspection. A specific
+  correction governs that scope. Retain a chosen feature even if the author
+  rejects another feature of the same example. An approved working manuscript
+  can differ from publication typography. Surface any real conflict with a
+  mandatory requirement and distinguish the affected output versions.
+
+## Inspect while the materials are already open
+
+At the first venue study, inventory the supplied examples and upcoming objects.
+Inspect comparable instances of each needed kind, including less prominent
+material such as equations, a continued table, map credits and supplementary
+notes when present. Read full original pages and neighbors at a usable zoom.
+Check actual figure pixels, not just a caption. For Word, inspect paragraph
+and character styles, section settings, table properties and direct overrides,
+then render representative pages. For LaTeX, inspect the class, example,
+caption settings, floats, bibliography style and compiled pages when available.
+Do not run untrusted document macros. Use the applicable document or PDF tool.
+
+The normal `scripts/manuscript_lint.py profile` run locates candidate pages in
+supplied PDF and Word sources. Pass a real template separately with
+`--template`. Exclude it from example directories. When a library mixes venues
+or stages, select the matching files explicitly and keep practice papers separate.
+Use these examples from the skill directory with actual project paths:
+
+```text
+python scripts/manuscript_lint.py profile article.pdf --template form.dotx --venue "Journal" --out VENUE-PROFILE.md
+python scripts/manuscript_lint.py profile --layout-only article.pdf --venue "Journal" --out LAYOUT-PROFILE.md
+python scripts/manuscript_lint.py profile --layout-only --template form.docx --target delivery.docx --json
+python scripts/manuscript_lint.py profile --layout-only delivery.pdf --json
+```
+
+Use the dedicated file for a layout-only project or an established profile
+that should stay intact. Use one primary home for verified decisions. Keep
+layout-only inputs to individual PDF, DOCX or DOTX files. The Word comparison
+flags direct differences in declared properties. Check inheritance, theme
+fonts and visible output before concluding they matter. PDF coordinates,
+possible margin numbers, font runs, raster placement and effective resolution
+are leads. A figure may have multiple image tiles or only vector paths.
+One label may be both a text reference and a caption. Inspect each candidate
+before counting. Extracted font dimensions are approximate, especially in OCR
+layers. A scanned page, garbled text, missing marker or failed extraction means
+unknown until the page is seen. Do not count a note without locating its table.
+
+## What to record
+
+Choose the relevant details below. When the author points out an unlisted
+detail, add it at the same specificity. Capture values and relationships the
+next editor can use. “Standard”, “consistent” and “like the journal” do not
+tell another editor where to put anything.
+
+| Object | Observe and check at the intended output size |
+| --- | --- |
+| Page and running text | Paper size, orientation and section changes, margins and gutter, columns and gap, header and footer offsets, running head, page number position and start, line-number continuity and exclusions, font by script, line spacing mode, first-line and hanging indents, paragraph spacing, alignment and page-break behavior. |
+| Front matter | Order, location, typography and separators of title, translations, author marks, affiliations, correspondence, footnotes, author biographies, funding, article identifiers, abstracts, keyword label and delimiters. Check hidden vs separate identity information and which items belong only to production. |
+| Headings and notation | Actual heading depth, unnumbered opening, numbering and punctuation, case, weight, indentation, space before/after and run-in headings. Inspect symbols, sub/superscripts, italics, minus vs range, significant digits, unit separators, equation alignment, numbering and cross-references. |
+| All figures | Width and height in the final column, panel arrangement and reading order, gutters, figure-letter case, brackets, position and contrast. Record line weights, marker size, font family and minimum legible type, color mapping, background, legend position, frame, shared keys and unit labels. Check at final size, separately from source dimensions. |
+| Graphs and profiles | Separate scatterplots, profiles, maps and schematics. Inspect frame sides, tick direction and end ticks, axis side and shared limits, grids, raw series, uncertainty, fit and reference lines, labels, coefficients and the evidence each encodes. Check whether a boundary applies to all panels. Retain a line needed to interpret a result. Do not add a fit because a sample shows one. |
+| Images and maps | Object and condition per panel, exposure and scale-bar readability, arrow and label conventions, inset and legend order, orientation, symbol definitions and source attribution. Distinguish a feature requiring identification from one evident without overlay. Check cross-panel color and symbol meaning. |
+| Captions | Distinguish on-image lettering, prose callouts and legend keys. Record exact stack order of image, key, panel descriptions, title in each language, source and notes. Check label punctuation and spacing, hanging indent, case, translation scope and how other panels are grouped. Test a short and a wrapping caption. |
+| Tables | Title and translation above/below, number and punctuation, rule placement and thickness, vertical lines, column spans, repeated header tiers, row units and precision, alignment, range vs mean, sample count location, note markers and explanatory content. Check continuation labels, repeated headings, row splitting, landscape sections and how supplementary tables differ. |
+| End matter and submission files | Acknowledgements, funding, declarations, author roles, data availability, appendices and references in actual order. Check bibliography hanging indent, author truncation, year and DOI punctuation, dual-language records, supplement numbering, separate captions, highlights and other upload files. |
+
+## Preserve the decision, then use it
+
+During authorized project work write the findings inside `LAYOUT-NOTES`
+or the existing equivalent. Keep machine locator lines separate. For each
+useful choice capture the object and context, evidence location (file, PDF
+page and label or template style), observation with units, chosen action,
+exception and a concrete output check. Track eligible objects **and** papers
+contributing them. Report absences only on inspected pages where the feature
+could have appeared. Separate conflicting patterns by kind, era or stage.
+If there is no example of a continued table, do not guess its convention.
+Preserve multiple reasonable choices when they perform different functions.
+Keep notes local, omit manuscript content and source-specific results.
+
+For example, an author accepts an unboxed legend but declines a closed frame
+on the same plot. Record both choices independently. For a new chart of the
+same kind, reuse the legend treatment and the approved axis sides, then check
+the rendered chart. A map frame is a separate decision. If a caption repeats
+numbers, retain those needed to decode symbols, scale or conditions and leave
+the others with the evidence. If headings define all cells unambiguously, an
+optional note may be unnecessary. A coded exception still needs a definition.
+
+On feedback update the affected entry in place, including which older
+choice it supersedes. Leave unrelated entries intact. Distinguish the
+author's own choice from an agent's suggestion, silence or a one-off
+workaround. Keep project choices local. Reuse across projects only within
+confirmed scope. Do not write records during read-only work. When a venue,
+template or delivery stage changes, revalidate affected entries against the
+new source and exclude obsolete ones from active instructions.
+
+Before handoff, reopen the exported file. Inspect representative rendered
+pages plus every affected boundary, including first and last rows, floats,
+long captions, section transitions and end matter. Compare against the
+selected rows. Verify that notes remain attached, references resolve, digits
+and labels remain legible and no required condition or unit was lost. Repair
+within scope, render again and recheck. Keep the working record compact.
+Report material differences and unavailable visual checks, without a routine
+checklist in the author's reply.

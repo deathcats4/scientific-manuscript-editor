@@ -378,6 +378,7 @@ def build_ref_baseline(
     section_query: str | None = None,
     allowed_parens: set[str] | None = None,
     raw_cache: dict[str, tuple[Path, str, bool]] | None = None,
+    exclude_sources: tuple[Path, ...] = (),
 ) -> dict:
     """Compute normalized per-1000-unit rates and prose profile across reference texts or cached JSON."""
     if len(ref_inputs) == 1:
@@ -389,6 +390,9 @@ def build_ref_baseline(
     ref_paths = set()
     for value in ref_inputs:
         ref_paths.update(iter_paths([value], include_pdf=True) or [Path(value)])
+    if exclude_sources:
+        excluded = {path.resolve() for path in exclude_sources}
+        ref_paths = {path for path in ref_paths if path.resolve() not in excluded}
     total_en = 0
     total_zh = 0
     counts: Counter[str] = Counter()

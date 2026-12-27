@@ -9,6 +9,7 @@ import re
 
 from .carriers import _normalize_heading_spaces, _read_carrier
 from .compare import _extract_citations
+from .layout import inspect_layout, merge_layout, plausible_note_marker, render_layout
 from .patterns import (
     SKILL_ARTIFACT_NAMES,
     US_UK_PAIRS,
@@ -413,10 +414,17 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     caption_prefixes: Counter[str] = Counter()
     has_inline_abbrev = False
     paras = _split_paragraphs_with_offsets(raw_text)
+    # A sentence can begin with the same reference as the actual caption.
+    # Keep both page locations for review instead of choosing the first.
+    label = re.compile(r"^\**(Fig(?:ure)?\.?|Table|图|表)\s*(S?\d+)(?=[.:：|\s*]|$)", re.I)
+    labels = Counter(m.groups() for line in lines if (m := label.match(line.strip())))
     for _, pchunk in paras:
         body_lines = [ln for ln in pchunk.splitlines() if not ln.lstrip().startswith("#")]
         p_flat = re.sub(r"\s+", " ", " ".join(body_lines)).strip()
         m_cap = _CAPTION_SAMPLE_RE.match(p_flat)
+        ident = label.match(p_flat)
+        if ident and labels[ident.groups()] > 1:
+            continue
         is_zh_space_cap = bool(
             m_cap
             and m_cap.group(1) in {"图", "表"}
@@ -439,6 +447,14 @@ def _inspect_paper_format(path: Path, raw_text: str, is_tex: bool) -> dict:
     for ln in lines:
         s = ln.strip()
         if _TABLE_NOTE_LINE_RE.match(s) or _PDF_SUPERSCRIPT_NOTE_RE.match(s):
+            # Extracted axis glyphs often become "^t oo o o". A marker alone
+            # does not identify a footnote, especially away from a table.
+            if not plausible_note_marker(s):
+                continue
+            if path.suffix.lower() == ".pdf":
+                # Flattened PDF text cannot establish association with a table.
+                # Keep page-level candidates for inspection, never vote on these.
+                continue
             s_plain = s.lstrip("*")
             if s.startswith("^") or _PDF_SUPERSCRIPT_NOTE_RE.match(s):
                 table_note_styles["superscript-letter"] += 1
@@ -701,6 +717,7 @@ def write_lint_config(
 def build_style_profile_report(
     ref_inputs: list[str],
     *,
+    template_path: Path | None = None,
     section_query: str | None = None,
     target_path: Path | None = None,
     target_section: str | None = None,
@@ -712,7 +729,9 @@ def build_style_profile_report(
 ) -> dict | None:
     """Build a quantitative venue/section benchmark report, format snapshot, and optional target delta."""
     raw_cache: dict[str, tuple[Path, str, bool]] = {}
-    baseline = build_ref_baseline(ref_inputs, section_query=section_query, raw_cache=raw_cache)
+    excluded = tuple(p for p in (template_path, guide_path) if p)
+    baseline = build_ref_baseline(ref_inputs, section_query=section_query, raw_cache=raw_cache,
+                                  exclude_sources=excluded)
     if not baseline:
         return None
 
@@ -746,6 +765,15 @@ def build_style_profile_report(
         prose_profile=baseline["profile"],  # type: ignore[arg-type]
         baseline_config_ref=baseline_config_ref,
     )
+    layout = [inspect_layout(p, "Example") for p, _, _ in raw_docs
+              if p.suffix.lower() in {".pdf", ".docx"}]
+    if guide_path and guide_path.suffix.lower() in {".pdf", ".docx"}:
+        layout.append(inspect_layout(guide_path, "Guide"))
+    if template_path:
+        template = inspect_layout(template_path, "Template")
+        if "unavailable" in template:
+            raise ValueError(f"cannot inspect template {template_path}: {template['unavailable']}")
+        layout.append(template)
 
     if target_path is not None:
         effective_sec = target_section if target_section is not None else section_query
@@ -790,6 +818,7 @@ def build_style_profile_report(
         "baseline": baseline,
         "profile": baseline["profile"],
         "format_snapshot": format_snapshot,
+        "layout": layout,
         "target": target_info,
         "contrastive_deltas": contrastive_deltas,
     }
@@ -801,7 +830,7 @@ def _render_venue_format_block(report: dict, *, preserved_meta: dict[str, str] |
     lines = [
         "<!-- VENUE-FORMAT:START -->",
         "## 1. Venue Format & Submission Contract",
-        "> **Priority:** Official Guide for Authors / submission template controls delivery layout and hard limits; benchmark papers supply text-level micro-conventions where the guide is silent. For complex or multi-tier author guides, review the guide directly with the author rather than relying on regex extraction alone.",
+        "> **Priority:** Verified submission instructions control delivery. Inspect original pages for layout. Counts and text matches are candidates, not verified rules.",
     ]
     if report.get("venue"):
         lines.append(f"- Target venue: {report['venue']}")
@@ -841,9 +870,9 @@ def _render_venue_format_block(report: dict, *, preserved_meta: dict[str, str] |
         decl_str = ", ".join(conv["declarations_seen"]) or "unobserved"
         lines.extend([
             "",
-            f"- In-text callouts: figures `{conv['figure_callout']}`, subpanels `{conv['subpanel_label']}`, equations `{conv['equation_callout']}`",
+            f"- Text matches (not artwork labels): figures `{conv['figure_callout']}`, panel letter case e.g. `{conv['subpanel_label']}`, equations `{conv['equation_callout']}`",
             f"- Supplementary / Appendix callouts: `{conv.get('supplementary_callout', 'unobserved')}`",
-            f"- Captions & table notes: prefix `{conv['caption_prefix']}`, inline abbrev key `{conv['inline_caption_abbrev']}`, table-note style `{conv['table_note_style']}`",
+            f"- Caption text candidates: prefix `{conv['caption_prefix']}`, inline abbreviation match `{conv['inline_caption_abbrev']}`, non-PDF note marker `{conv['table_note_style']}`. Verify PDF table notes on the page.",
             f"- Citations & spelling: `{conv['citation_style']}`, spelling `{conv['spelling']}`",
             f"- Back-matter declarations seen: {decl_str}",
         ])
@@ -1009,6 +1038,8 @@ def format_style_profile_markdown(report: dict) -> str:
         "",
         _render_venue_format_block(report),
         "",
+        render_layout(report.get("layout", [])),
+        "",
         "## 2. Evidence Threshold & Venue Expectations (Author/LLM-Verified)",
         "- **Aims & Scope fit**: <!-- Contribution types and audience prioritized by this venue -->",
         "- **Evidence-to-claim threshold**: <!-- What orthogonal evidence or conditions license causal/mechanistic claims here -->",
@@ -1068,6 +1099,7 @@ def merge_venue_profile_markdown(existing: str, report: dict) -> str:
             new_fmt = _render_venue_format_block(report)
             updated = updated.rstrip() + "\n\n" + new_fmt
 
+    updated = merge_layout(updated, report.get("layout", []))
     sec_label = (report.get("section_query") or "All body prose").strip()
     sec_pat = re.compile(
         rf"<!-- SECTION-PROFILE:START {re.escape(sec_label)} -->.*?<!-- SECTION-PROFILE:END {re.escape(sec_label)} -->",

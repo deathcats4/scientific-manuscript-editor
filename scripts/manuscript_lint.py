@@ -67,6 +67,7 @@ from dataclasses import asdict
 import json
 import os
 from pathlib import Path
+import re
 import sys
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
@@ -77,6 +78,7 @@ from lint_lib import (  # noqa: E402
     carriers as _carriers,
     checks as _checks,
     compare as _compare,
+    layout as _layout,
     patterns as _patterns,
     profile_report as _profile_report,
     style_audit as _style_audit,
@@ -108,12 +110,57 @@ run_compare = _compare.run_compare
 format_compare_markdown = _compare.format_compare_markdown
 
 
+def _layout_only(args: argparse.Namespace) -> int:
+    sources = [(Path(p), "Example") for p in args.refs]
+    if args.guide:
+        sources.append((Path(args.guide), "Guide"))
+    if args.template:
+        sources.append((Path(args.template), "Template"))
+    if args.target:
+        sources.append((Path(args.target), "Output"))
+    if not sources:
+        raise ValueError("supply a PDF, DOCX or DOTX")
+    items = [_layout.inspect_layout(p, role) for p, role in sources]
+    diffs = (_layout.compare_template(items[-2], items[-1])
+             if args.template and args.target else [])
+    rendered = _layout.render_layout(items)
+    if args.out:
+        if args.target:
+            raise ValueError("inspect --target separately, outside the reusable venue profile")
+        if any("unavailable" in item for item in items):
+            raise ValueError("layout unavailable, no update: " + str(
+                [(item["source"], item["unavailable"]) for item in items if "unavailable" in item]))
+        dest = Path(args.out)
+        if dest.suffix.lower() != ".md" or any(p.resolve() == dest.resolve() for p, _ in sources):
+            raise ValueError("choose a separate Markdown layout profile")
+        if dest.is_file():
+            existing = dest.read_text(encoding="utf-8-sig")
+            venue = re.search(r"(?m)^- Target venue:\s*(.+)$", existing)
+            if args.venue and (not venue or args.venue.casefold() != venue[1].strip().casefold()):
+                raise ValueError("unmatched venue, use a separate layout profile")
+            rendered = _layout.merge_layout(existing, items)
+        elif args.venue:
+            rendered = f"# Layout evidence\n\n- Target venue: {args.venue}\n\n" + rendered
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(rendered.rstrip() + "\n", encoding="utf-8")
+    if args.json:
+        print(json.dumps({"layout": items, "review": diffs}, ensure_ascii=False, indent=2))
+    else:
+        print(rendered)
+        if args.template and args.target:
+            print("\nDirect settings to review (inheritance and rendered pages still need inspection):")
+            print("\n".join("- " + d for d in diffs) or "No explicit differences detected.")
+    return int(any("unavailable" in item for item in items))
+
+
 def _main_profile(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="manuscript_lint.py profile",
         description="Extract a reusable venue format snapshot, per-section writing profile, and optional target delta",
     )
-    parser.add_argument("refs", nargs="+", help="Reference files or directories")
+    parser.add_argument("refs", nargs="*", help="Reference files or directories (individual files for --layout-only)")
+    parser.add_argument("--template", help="Local submission template (.docx, .dotx or .pdf), kept separate from prose")
+    parser.add_argument("--layout-only", action="store_true", help="Inspect layout without requiring prose. Compare Word settings with --template and --target")
     parser.add_argument("--section", default=None, help="Extract only matching section (e.g. Discussion, Introduction)")
     parser.add_argument("--target", default=None, help="Optional target draft file for contrastive delta")
     parser.add_argument("--target-section", default=None, help="Section to extract from --target (defaults to --section)")
@@ -133,6 +180,18 @@ def _main_profile(argv: list[str]) -> int:
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args(argv)
 
+    if args.layout_only:
+        if args.write_config or args.write_baseline or args.section or args.force:
+            parser.error("--layout-only updates layout evidence only, without --force or prose options")
+        try:
+            return _layout_only(args)
+        except (OSError, ValueError) as exc:
+            print(f"layout error: {exc}", file=sys.stderr)
+            return 1
+    if not args.refs:
+        parser.error("supply references or use --layout-only")
+    if args.template and not Path(args.template).is_file():
+        parser.error("template not found")
     baseline_config_ref = None
     if args.write_baseline:
         base_resolved = Path(args.write_baseline).resolve()
@@ -149,6 +208,7 @@ def _main_profile(argv: list[str]) -> int:
     try:
         report = build_style_profile_report(
             args.refs,
+            template_path=Path(args.template) if args.template else None,
             section_query=args.section,
             target_path=Path(args.target) if args.target else None,
             target_section=args.target_section,

@@ -110,8 +110,12 @@ inline and include only applicable details from the following fields.
 3. **Locked facts.** Verbatim numbers, units, sample and site identifiers,
    citations with their support status, terminology, and figure or table
    references that the draft must reproduce exactly.
-4. **Attachments.** The supplied spans the writer needs and nothing more:
-   surrounding approved prose as the style source and, when present,
+4. **Attachments.** Supply only the spans the writer needs.
+   For display or export work, pass the relevant verified layout rows, exact
+   source pages, applicable author corrections and target render checks
+   from [layout learning](layout-learning.md). Include equivalent instructions
+   for a figure generator or document exporter that cannot read this skill.
+   For writing, supply surrounding approved prose as the style source and, when present,
    `VENUE-PROFILE.md` (Sections 1–2 plus the active section block),
    `draft-style-role`, matching scoped rules from `AUTHOR-VOICE.md`, and
    `.manuscript_lint.json` path; plus the display or data content and

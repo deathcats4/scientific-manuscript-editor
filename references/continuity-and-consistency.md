@@ -83,6 +83,11 @@ surface only decisions or conflicts that affect the requested text.
 
 ## Non-body submission hygiene
 
+Before export, apply [layout learning](layout-learning.md) to the selected
+delivery type. Compare the actual rendered pages with the relevant decisions.
+Correct source order alone cannot establish pagination, panel readability,
+caption attachment or table continuation.
+
 During manuscript-wide or explicit submission work, inspect captions, table
 footnotes, equations, and supplementary tables, figures, and notes alongside the
 body (for supplementary structure, dataset metadata, standalone packaging, and

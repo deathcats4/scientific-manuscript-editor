@@ -17,7 +17,7 @@ SUPPLEMENT_SUPPORTED_EXTENSIONS = REF_SUPPORTED_EXTENSIONS | SPREADSHEET_EXTENSI
 UNSUPPORTED_CARRIER_EXTENSIONS = {".doc", ".odt", ".rtf"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
 SKILL_ARTIFACT_NAMES = {
-    "venue-profile.md", "style-profile.md", "author-voice.md",
+    "venue-profile.md", "layout-profile.md", "style-profile.md", "author-voice.md",
     "manuscript-context.md", "manuscript-session-handoff.md",
     "guide-for-authors.md",
 }

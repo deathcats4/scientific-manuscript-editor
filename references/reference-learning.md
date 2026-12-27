@@ -154,6 +154,12 @@ papers, create or incrementally update `VENUE-PROFILE.md` lazily:
 
 ## Extract venue format, structure, and guide rules
 
+When a venue is first studied from PDFs, a submission template is supplied,
+or an actual display or layout is being prepared, use
+[layout-learning.md](layout-learning.md) now. Capture visual decisions during
+initial learning, before any complaint about the output. A text-only excerpt
+or prose baseline cannot answer a question about the printed page.
+
 Reference learning feeds multiple modules across two tracks: **Track A (prose,
 argument, and evidence threshold)** informs section drafting and claim
 calibration (`introduction.md`, `methods.md`, `results.md`, `discussion.md`,
@@ -174,7 +180,7 @@ Apply this priority order when learning format rules:
    pre-scan for common numeric/declaration markers, never as a complete parser.
    Never copy published PDF typesetting layout over a submission guide's
    manuscript-delivery rules.
-2. **Use 1–3 recent target-venue benchmark papers for text-level micro-conventions**
+2. **Select comparable target-venue examples by the object and question**
    where the guide is silent (e.g., whether Results and Discussion merge,
    post-References Methods, caption opening style, inline abbreviation keys,
    table-note markers, `Fig.` vs. `Figure`, or supplementary/appendix callout
