@@ -77,6 +77,15 @@ translation and expressing a supplied objective or observation with all
 its conditions intact. An unlabelled sentence can use this entry alone
 if no specialist task applies.
 
+**Optional author feedback.** When a project is identified and the local
+`~/.scientific-project-viewer/learning-v1/rules` library exists, run
+`python -B -X utf8 <skill-dir>/scripts/author_feedback.py --root <project> --check`
+once per project session and after a change. Apply relevant active preferences
+within their limits. Explicit current instructions and evidence take priority.
+When capture is enabled and the author gives a specific reusable correction,
+or asks to record one, use [the feedback handoff](references/author-feedback.md).
+Respect read-only and isolated writing tasks. Never mine prior chats.
+
 **When meaning could change or is unclear**, load the relevant specialist
 guidance below before accepting the change, even for a single word. For
 example, moving a study condition to the end preserves it. Dropping it can

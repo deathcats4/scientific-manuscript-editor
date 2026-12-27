@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-28 — Add optional local author feedback handoff (author_feedback.py) to read Viewer-confirmed project/personal rules and submit opt-in candidates.
 - 2026-12-27 — Repair PDF abstract, discussion and conclusion boundaries, flag joined words, separate combined sections and check cached sources before reuse.
 - 2026-12-27 — Locate page and figure details in PDFs, compare Word templates with exports, and keep verified layout decisions through section updates. Exclude garbled PDF fragments from table-note conventions.
 - 2026-12-27 — Check inline and separate figure keys, bilingual titles, simple TeX floats and PDF line breaks to catch missed panel citations and flag ambiguous coverage.
