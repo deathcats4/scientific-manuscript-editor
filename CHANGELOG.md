@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-28 — Use dated official links and local summaries in the journal guide, keeping sample-only conventions separate.
 - 2026-12-28 — Record the target journal format at project setup for the Viewer's separate guide tab. No draft or export required.
 - 2026-12-28 — Use a project-local VENUE-FORMAT.md to compare journal clauses and examples with the actual export, preserving scope and edition.
 - 2026-12-28 — Add optional local author feedback handoff (author_feedback.py) to read Viewer-confirmed project/personal rules and submit opt-in candidates.

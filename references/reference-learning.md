@@ -163,7 +163,7 @@ papers, create or incrementally update `VENUE-PROFILE.md` lazily:
 
 ## Extract venue format, structure, and guide rules
 
-When a venue is first studied from PDFs, a submission template is supplied,
+When a venue is first studied from web instructions or PDFs, a submission template is supplied,
 or an actual display or layout is being prepared, use
 [layout-learning.md](layout-learning.md) now. Capture visual decisions during
 initial learning, before any complaint about the output. A text-only excerpt
@@ -207,7 +207,9 @@ Apply this priority order when learning format rules:
    items explicitly. If publisher pages are gated by anti-bot checks or login
    walls, stop and report the block rather than bypassing it; ask the author to
    save the guide locally or rely on confirmed benchmark conventions while
-   marking unretrieved rules open.
+   marking unretrieved rules open. Record inspected website sections in the
+   [journal guide](layout-learning.md#project-viewer-journal-guide) with their
+   direct links and access dates. No PDF conversion is needed.
 4. **Resubmission venue switch (3 steps)**: when moving a manuscript to a new
    journal, (a) replace `VENUE-PROFILE.md` with the new target venue's contract
    and section baselines, (b) update venue-specific keys (`max_abstract_words`,

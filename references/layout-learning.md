@@ -54,6 +54,23 @@ problems and recommendations out of these three columns. Preserve existing
 verified material. Omit the 指南 line if a local PDF is unavailable and label
 the inspected source in 版本. Do not invent missing requirements.
 
+If there is no PDF, use the same guide. When asked to look up a venue
+or otherwise authorized to retrieve its guidance, inspect the journal's
+or publisher's official author instructions, including linked figure,
+table, reference and article-type pages. Verify journal, article type,
+stage and section directly. For each web row put the exact public URL,
+heading and access date in 出处, e.g.
+`https://example.org/authors · Figures · 2026-12-28`. Save a short local
+summary in 期刊要求. Do not put session or access tokens in URLs. The
+Viewer does not fetch or monitor the site. Recheck before submission.
+
+Free-text sources also work, e.g. `编辑部通知 · 日期` or
+`样刊观察 · article, figure or page`. Identify sample-only conventions
+as examples in the rule itself. Keep unresolved items open if no guide
+can be verified. Never import another journal's limits or panel-order
+rules. Use `-` for an unknown source. Only run the PDF cache helper when
+a local PDF actually supplies pages.
+
 ```md
 <!-- VENUE-FORMAT:START -->
 - 期刊：Example
