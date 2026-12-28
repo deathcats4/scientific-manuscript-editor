@@ -34,6 +34,56 @@ Separate these sources and keep the scope of each visible:
   can differ from publication typography. Surface any real conflict with a
   mandatory requirement and distinguish the affected output versions.
 
+## Project Viewer format comparison
+
+Read the relevant rows of an existing `VENUE-FORMAT.md` before writing or
+exporting. Check the source clause and stage. An example of where to put a
+note does not require every table to have one. Keep the author’s choice,
+an explicit requirement and an inference from a sample distinguishable.
+Flag conflicts with older records. A revision checklist alone does not settle
+initial submission anonymity or authorize sending files.
+
+When asked to record journal requirements for review or maintain an existing
+comparison, keep the actionable comparison in `VENUE-FORMAT.md` at project
+root. Refer to it from the venue record where appropriate. Use this block for
+the Viewer’s live **写作经验 → 期刊格式** tab (`#venue`). Replace placeholders.
+
+```md
+<!-- VENUE-FORMAT:START -->
+- 期刊：Example
+- 版本：2025 author guide
+- 范围：revision
+- 核对稿：v03
+- 指南：guide.pdf <sha256>
+- 主稿：draft_v03.md <sha256>
+- 排版稿：draft_v03.docx <sha256>
+- 成品：proof.pdf <sha256>
+
+| 核对项 | 出处 | 期刊要求 | 执行口径 | 成品记录 | 状态 | 成品页 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 图题 | 2@20-35,3 · 附例 | 附例图题在下 | 保持题图同页 | 仅核图1位置 | 已核对 | 4 |
+<!-- VENUE-FORMAT:END -->
+```
+
+Use project-relative paths with forward slashes and each file's actual
+lowercase SHA-256. Omit absent file lines and mark unavailable checks
+待核对. Omit 排版稿 unless a separate Word export was checked. Keep one
+item per row. Use 1-based PDF pages separated by commas, or a dash when
+unavailable. Optionally specify a vertical band in percent from the top
+as shown, after visual inspection. Use 有差异 for a located mismatch,
+已核对 only within a named verified scope, 按条件 for conditional rules,
+and 待核对 for missing or ambiguous evidence. Flag example-only differences
+explicitly. Preserve exact units and uncertain source values.
+
+On an authorized export compare the affected objects again. Reset unverified
+rows before changing the edition and hashes. Never refresh fingerprints
+alone to carry forward a pass. With the Viewer available, trusted PDFs and
+Poppler, generate local previews using the Viewer repository’s
+`python scripts/venue_format.py --root "<project>"`. This caches selected
+pages in the user's home outside the manuscript project. Confirm the live
+display when available. Without the Viewer the Markdown comparison still
+works. Keep this separate from personal preferences and sample statistics.
+
 ## Inspect while the materials are already open
 
 At the first venue study, inventory the supplied examples and upcoming objects.
