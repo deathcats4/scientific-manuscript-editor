@@ -34,7 +34,7 @@ Separate these sources and keep the scope of each visible:
   can differ from publication typography. Surface any real conflict with a
   mandatory requirement and distinguish the affected output versions.
 
-## Project Viewer format comparison
+## Project Viewer journal guide
 
 Read the relevant rows of an existing `VENUE-FORMAT.md` before writing or
 exporting. Check the source clause and stage. An example of where to put a
@@ -43,10 +43,38 @@ an explicit requirement and an inference from a sample distinguishable.
 Flag conflicts with older records. A revision checklist alone does not settle
 initial submission anonymity or authorize sending files.
 
-When asked to record journal requirements for review or maintain an existing
-comparison, keep the actionable comparison in `VENUE-FORMAT.md` at project
-root. Refer to it from the venue record where appropriate. Use this block for
-the Viewer’s live **写作经验 → 期刊格式** tab (`#venue`). Replace placeholders.
+At initial venue setup, once the target and source are available and project
+records are authorized, create or update `VENUE-FORMAT.md` at project root.
+Do this before drafting, even without a manuscript or export. The Viewer’s
+top-level **期刊格式** tab (`#venue`) displays this guide. Start with the
+front page and abstract, then group requirements in reading order under
+short level-three headings. State the journal’s actual instructions, clearly
+label examples, and link each row to the most useful page first. Keep draft
+problems and recommendations out of these three columns. Preserve existing
+verified material. Omit the 指南 line if a local PDF is unavailable and label
+the inspected source in 版本. Do not invent missing requirements.
+
+```md
+<!-- VENUE-FORMAT:START -->
+- 期刊：Example
+- 版本：2025 author guide
+- 范围：initial submission
+- 指南：guide.pdf <sha256>
+
+### 首页与摘要
+
+| 项目 | 出处 | 期刊要求 |
+| --- | --- | --- |
+| 作者单位 | 2 · 附例 | 附例按作者序号列出单位。 |
+<!-- VENUE-FORMAT:END -->
+```
+
+### Optional manuscript comparison
+
+Only when comparing a specific draft, extend the same block with the
+edition, file references and four extra columns. Keep headings and row
+order. The resulting observations appear separately in **稿件对照**
+(`#venue-compare`). Replace placeholders.
 
 ```md
 <!-- VENUE-FORMAT:START -->
