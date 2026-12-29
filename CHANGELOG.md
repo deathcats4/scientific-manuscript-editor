@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-29 — For projects with automatic learning enabled, carry explicit corrections into subsequent edits and use retained phrasing as tentative style guidance. Check actual examples before and after rewrites to prevent voice drift without treating silence as scientific approval.
 - 2026-12-28 — Use dated official links and local summaries in the journal guide, keeping sample-only conventions separate.
 - 2026-12-28 — Record the target journal format at project setup for the Viewer's separate guide tab. No draft or export required.
 - 2026-12-28 — Use a project-local VENUE-FORMAT.md to compare journal clauses and examples with the actual export, preserving scope and edition.

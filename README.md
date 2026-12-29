@@ -148,9 +148,11 @@ python scripts/manuscript_lint.py compare before.docx after.docx
 # 6) 同时检查讨论中的引文变化，可加 --json
 python scripts/manuscript_lint.py compare before.md after.md --citation-section Discussion
 
-# 可选，查看 Viewer 的本项目反馈开关和已确认的个人要求
+# 查看 Viewer 的项目开关、生效要求和暂用文风参考
 python scripts/author_feedback.py --root "<项目目录>" --check
 ```
+
+在 Viewer「写作经验」启用自动沿用后，写作 Agent 将本项目明确纠正直接记为默认要求，审阅后沿用的表达另记为可调整的文风参考。大改前读取相关原段和决定，改后对照段首段尾。仅记录写法及位置，不收录正文或推定作者接受某个科学结论。详见[反馈流程](references/author-feedback.md)。
 
 [版面学习](references/layout-learning.md)从第一次读样刊开始。常规 `profile` 会定位 PDF 与 Word 中的图表题、注释候选和页面设置。已有期刊档案可另用 `--layout-only` 逐个传入 PDF、DOCX 或 DOTX。核过原页后，将对象、位置、数值、适用条件和作者修正写入一处档案的 `LAYOUT-NOTES` 区。同刊增量扫描保留该区。行文基线 JSON 不保存这些决定。交付前仍需看渲染页，核对表注、分页、图中文字和上下标。
 

@@ -77,14 +77,24 @@ translation and expressing a supplied objective or observation with all
 its conditions intact. An unlabelled sentence can use this entry alone
 if no specialist task applies.
 
-**Optional author feedback.** When a project is identified and the local
-`~/.scientific-project-viewer/learning-v1/rules` library exists, run
+**Recover the author's writing preferences before drafting or delegation.**
+For an identified local project with the Viewer library, run
 `python -B -X utf8 <skill-dir>/scripts/author_feedback.py --root <project> --check`
-once per project session and after a change. Apply relevant active preferences
-within their limits. Explicit current instructions and evidence take priority.
-When capture is enabled and the author gives a specific reusable correction,
-or asks to record one, use [the feedback handoff](references/author-feedback.md).
-Respect read-only and isolated writing tasks. Never mine prior chats.
+before the first edit, on resumption, before substantial rewrites and after
+feedback changes. Read the actual output. Apply relevant `active` rules in
+scope. Use `style_hints` only as revisable examples of expression. If
+`adaptive` is true, follow [the feedback handoff](references/author-feedback.md)
+on corrections or when the author carries forward reviewed prose, without
+asking for item-by-item approval. With capture alone, suggest candidates.
+Respect read-only and isolation limits. Never mine prior chats.
+
+**Before a substantial rewrite**, recover the latest author decisions and
+rejected directions separately from the voice sample. Read the relevant
+project records and one or two actual retained or approved passages in the
+same section or genre when available. A version number, a heading or a lint
+result cannot stand in for the passages. Changing the argument does not by
+itself authorize resetting the voice. Keep unaffected wording. Later
+instructions, inspected evidence and applicable hard requirements govern.
 
 **When meaning could change or is unclear**, load the relevant specialist
 guidance below before accepting the change, even for a single word. For
@@ -122,7 +132,7 @@ and apply them by paragraph function.
 | Multiple sections, whole manuscripts, or dependencies across text, displays, labels or references | Read [continuity-and-consistency.md](references/continuity-and-consistency.md). For multi-section work add [scientific-review-axes.md](references/scientific-review-axes.md). Proceed section by section with the matching guide, then reconcile terms, numbers, negation and modality. Check reference presence separately from support. |
 | Reviewer revision or reply | Read scientific integrity, reasoning trace, continuity and the affected section guides. Match each response to the location of the actual or proposed change. Distinguish completed work from proposals. Never invent analyses or strengthen claims to appease a reviewer. |
 | Learn from papers, check terminology, or resolve a doubtful term, translation, collocation or dense noun phrase (“专业名词核查”“这个说法同行用吗”“这个词看不懂”) | Read [reference-learning.md](references/reference-learning.md). Use relevant project decisions and comparable passages to check meaning and usage, even for one phrase. Apply the claim row if the choice affects the science. |
-| Style samples, venue profiling, or unsettled voice | Read [style-source-contract.md](references/style-source-contract.md). Add [reference-learning.md](references/reference-learning.md) for external style models. Separate observed tendencies from requirements. |
+| Substantial rewrites, style samples, venue profiling, or unsettled voice | Read [style-source-contract.md](references/style-source-contract.md). Add [reference-learning.md](references/reference-learning.md) for external style models. Separate observed tendencies from requirements. |
 | Setting up a target journal, learning a venue from PDFs or templates, making or revising figures, tables or captions, page layout, submission formatting, or export | Read [layout-learning.md](references/layout-learning.md). During authorized journal setup, record available requirements in `VENUE-FORMAT.md` before the first draft. Recover applicable rules in that file, `VENUE-PROFILE.md` and `LAYOUT-PROFILE.md` before producing affected items. Check stage and version, inspect missing evidence and verify rendered results. Include this step in figure and export handoffs. Actual manuscript comparisons are optional. |
 | Submission, double-blind, Highlights, or supplement checks | Read continuity and scientific review axes, plus supplementary guidance when relevant. For anonymization check text, headers, footers, comments, revisions and metadata in supplied files. Report coverage. |
 | Two-axis review (双轴审查), Title–Abstract–Conclusion alignment, or deletion with scientific dependencies | Read scientific review axes. For two-axis review apply the argument row and report scientific fidelity separately from argument and genre quality, then dispositions and gaps. |
@@ -205,7 +215,9 @@ concrete options and a copyable request if the author needs help choosing.
 
 - **Style-source contract:** Surrounding approved prose is the default style
   anchor, never an uncalibrated/AI rough draft. When unsettled and material to
-  rewriting, ask once whether the draft is `content-only` or `approved-anchor`.
+  rewriting, first use scoped corrections and reviewed text carried forward
+  as a provisional style reference. Ask about draft role only if the
+  remaining choice materially changes the requested result.
   Keep lifecycles separate: venue contracts & per-section baselines in
   `VENUE-PROFILE.md`, paper-specific state/terms in `MANUSCRIPT-CONTEXT.md`,
   optional scoped personal preferences in `AUTHOR-VOICE.md`. Adopting a paper as
@@ -259,6 +271,12 @@ the change solves the original problem within scope.
 could now infer a different claim or lose a condition or logical step, apply
 the matching guidance in §1 and recheck the affected passage before delivery.
 A request for brevity never waives this check.
+
+For rewrites, compare the actual before/after openings, conclusions, sentence
+structure and paragraph endings against the recovered voice and corrections.
+Check for repeated disclaimers, restored rejected claims or formatting, and
+changed evidence strength. Repair drift before delivery. A clean lint report
+cannot establish that author preferences were followed.
 
 For routine drafting or revision, give the revised prose and, if helpful,
 one or two plain sentences on meaningful changes or unresolved evidence gaps;

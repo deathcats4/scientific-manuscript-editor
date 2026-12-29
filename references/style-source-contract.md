@@ -62,7 +62,12 @@ uncalibrated rough text, distinguish two draft roles explicitly:
 - **Approved style anchor (`approved-anchor`)**: preserve the draft's existing
   voice and local cadence while improving clarity and reasoning.
 
-When the current draft's style status is unrecorded and would materially change
+When the author continues from reviewed text without objecting to its wording,
+use that local example provisionally for expression only. Keep its uncertainty
+visible in the preference record. Do not label it approved or inherit its claims.
+For adaptive projects apply [the feedback handoff](author-feedback.md).
+
+When the current draft's style status is unresolved and would materially change
 substantive drafting or rewriting (for instance, when the draft shows AI-style
 clustering or the author supplies external style benchmarks), ask once using a
 compact choice (see [author-intent-interview.md](author-intent-interview.md))

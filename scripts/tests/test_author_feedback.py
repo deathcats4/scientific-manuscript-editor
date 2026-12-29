@@ -12,6 +12,46 @@ import author_feedback as feedback
 
 
 class FeedbackTest(unittest.TestCase):
+    def test_project_learning_and_later_correction(self):
+        with tempfile.TemporaryDirectory() as name, patch.object(Path, "home", return_value=Path(name)):
+            a, b = Path(name) / "a", Path(name) / "b"
+            a.mkdir()
+            b.mkdir()
+            def learn(rule, signal="correction", source="comment", **kw):
+                return feedback.suggest(a, rule, "文风", source, "Discussion", signal=signal, **kw)
+            folder, project = feedback.library(a)
+            rules = folder / "rules"
+            rules.mkdir(parents=True)
+            for p in (a, b):
+                (rules / (feedback.library(p)[1] + ".enabled")).touch()
+            with self.assertRaises(ValueError):
+                learn("One")
+            (rules / (project + ".adaptive")).touch()
+            key = learn("One")
+            self.assertEqual(key, learn("One", source="another comment"))
+            hint = learn("Example", "retained")
+            state = feedback.check(a)
+            self.assertEqual([key], [r["id"] for r in state["active"]])
+            self.assertEqual([hint], [r["id"] for r in state["style_hints"]])
+            self.assertEqual(feedback.check(b), {"capture": True, "active": []})
+            with self.assertRaises(ValueError):
+                feedback.suggest(a, "Claim", "论证", "comment", "Results", signal="retained")
+            with self.assertRaises(ValueError):
+                learn("Wrong", replace=key, revision=3)
+            learn("Two", replace=key, revision=1)
+            self.assertEqual(feedback.check(a)["active"][0]["rule"], "Two")
+            path = rules / (key + ".json")
+            row = json.loads(path.read_text(encoding="utf8"))
+            self.assertEqual(row["history"][0]["rule"], "One")
+            path.write_text(json.dumps(dict(row, status="retired")), encoding="utf8")
+            learn("One")
+            learn("Two")
+            self.assertFalse(feedback.check(a)["active"])
+            (rules / (project + ".enabled")).unlink()
+            with self.assertRaises(ValueError):
+                learn("Disabled")
+            self.assertEqual([], list(a.iterdir()))
+
     def test_author_control(self):
         with tempfile.TemporaryDirectory() as name, patch.object(Path, "home", return_value=Path(name)):
             a, b = Path(name) / "a", Path(name) / "b"

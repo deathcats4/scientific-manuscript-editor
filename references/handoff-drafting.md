@@ -115,7 +115,10 @@ inline and include only applicable details from the following fields.
    source pages, applicable author corrections and target render checks
    from [layout learning](layout-learning.md). Include equivalent instructions
    for a figure generator or document exporter that cannot read this skill.
-   For writing, supply surrounding approved prose as the style source and, when present,
+   For writing, pass relevant active corrections and clearly label tentative
+   style examples. State which old claims must stay out even if an earlier
+   version supplies the voice. The coordinating agent alone persists feedback.
+   Supply surrounding approved prose as the style source and, when present,
    `VENUE-PROFILE.md` (Sections 1–2 plus the active section block),
    `draft-style-role`, matching scoped rules from `AUTHOR-VOICE.md`, and
    `.manuscript_lint.json` path; plus the display or data content and
