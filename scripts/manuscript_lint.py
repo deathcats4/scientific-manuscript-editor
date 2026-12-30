@@ -28,7 +28,7 @@ Modes:
      bidirectional author-year and numeric citation checks (including order,
      gaps, duplicates, and Abstract citation warnings), Latin abbrev & range-
      overlap/unit-spacing/minus-sign checks, unbalanced parens & duplicate
-     words, acronym lifecycle checks, and heavy parenthetical overload.
+     words, acronym lifecycle checks, parenthetical data and overloaded asides.
   2. Opt-in journal / author style flags (CLI or --config JSON):
      --strict-parens, --allow-paren, --no-em-dash, --no-tilde,
      --max-abstract-words N, --max-sentence-words N, --forbid TEXT,
@@ -323,8 +323,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--count-dashes", action="store_true", help="report em-dash and double-hyphen runs")
     parser.add_argument("--no-em-dash", action="store_true", help="flag any em-dash (—) as error")
     parser.add_argument("--no-tilde", action="store_true", help="flag informal numeric tilde (~80) as error")
-    parser.add_argument("--strict-parens", action="store_true", help="disallow non-standard numerical/explanatory parentheticals in prose")
-    parser.add_argument("--allow-paren", action="append", default=[], metavar="TEXT", help="extra parenthetical content allowed under --strict-parens, repeatable")
+    parser.add_argument("--strict-parens", action="store_true", help="also disallow other non-standard parentheticals in prose")
+    parser.add_argument("--allow-paren", action="append", default=[], metavar="TEXT", help="allow this exact parenthetical content in default or strict checks, repeatable")
     parser.add_argument("--max-abstract-words", type=int, default=None, help="fail if Abstract exceeds N English words or N Chinese chars")
     parser.add_argument("--max-sentence-words", type=int, default=None, help="warn on English prose sentences with >= N words")
     parser.add_argument("--forbid", action="append", default=[], metavar="TEXT", help="project-specific forbidden literal text, repeatable")

@@ -11,11 +11,12 @@ import zipfile
 from .carriers import _read_carrier
 from .patterns import (
     AUTHOR_YEAR_CITE_RE,
+    DISPLAY_ID,
     INLINE_BOLD_RE,
     LATEX_CITE_KEYS_RE,
     LOCAL_PATH,
     MANUFACTURER_HINT,
-    PAREN_EN,
+    NUMBER_UNIT_RE,
     PAREN_ZH,
     PLACEHOLDER_PATTERNS,
     RUNIN_BOLD_LABEL_RE,
@@ -57,8 +58,6 @@ def is_standard_en_paren(
         return True
     if re.fullmatch(r"[A-Z][A-Za-z0-9\-]{1,11}", c) and sum(ch.isupper() for ch in c) >= 2:
         return True
-    if re.fullmatch(r"[nNpPrR]\s*[=<>≤≥]\s*[-+]?[\d.]+", c):
-        return True
     if c in STD_EN_EXACT:
         return True
     if re.fullmatch(r"[A-Z]\.\s*[A-Z][a-z]+", c) and "Corresponding author" in line:
@@ -86,8 +85,6 @@ def is_standard_zh_paren(
         return True
     if re.fullmatch(r"[A-Z][A-Za-z0-9\-]{1,11}", c) and sum(ch.isupper() for ch in c) >= 2:
         return True
-    if re.fullmatch(r"[nNpPrR]\s*[=<>≤≥]\s*[-+]?[\d.]+", c):
-        return True
     if c in STD_ZH_EXACT:
         return True
     if _is_header_or_meta_line(line) and re.fullmatch(r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+", c):
@@ -95,9 +92,45 @@ def is_standard_zh_paren(
     return False
 
 
+# Flag measurements even in a mixed callout such as "Table 1, n = 24".
+# Bare integers can be equation or reference numbers. Leave ambiguous
+# identifiers and mathematical notation for the manuscript reader.
+_REPORTED_DATA = re.compile(
+    r"\d\s*(?:(?:area|vol|wt|mol|at)\.?\s*)?\\?[%％‰]"
+    r"|(?<![A-Za-z])(?:[nprtzfb]|r(?:²|\^?\{?2\}?)|ρ|β|χ²|or|hr|rr|ci|sd|se|mean|median|样本量|均值|标准差)"
+    r"\s*(?:[=:：<>≤≥≈＝]\s*=?|为)\s*[-+−]?(?:\d|\.\d)"
+    r"|\d\s*(?:倍|例|名|件|个样本|毫米|厘米|微米|千克|毫克|小时|分钟|秒|天|次)"
+    r"|\d\s+(?:samples?|subjects?|patients?|participants?|replicates?|days?|hours?|seconds?|fold)\b"
+    r"|^(?:约|约为|≈|~|[<>≤≥])?\s*[-+−]?(?:\d*\.\d+|\d+\s*(?:±|–|至)\s*\d+(?:\.\d+)?)"
+    r"(?=\s*(?:$|[,，;；±–]))",
+    re.I,
+)
+
+
+# An attached panel ID such as "2g" can look like a mass. Mask just
+# the locator so that the rest of a mixed callout is still checked.
+_PANEL_REF = re.compile(
+    rf"(?:图|表|式|\b(?:fig(?:ure)?s?|tables?|eqs?)\.?)\s*{DISPLAY_ID}"
+    r"(?:\s*(?:[、,，–-]|\band\b)\s*S?\d+[a-z](?![a-z]))*",
+    re.I,
+)
+
+
+def _reports_data(content: str) -> bool:
+    if not re.search(r"\d", content) or re.fullmatch(YEARS, content):
+        return False
+    if is_citation_paren_content(content):
+        return False
+    return bool(_REPORTED_DATA.search(content) or NUMBER_UNIT_RE.search(_PANEL_REF.sub(" ", content)))
+
+
 def is_standard_paren(
     content: str, line: str, cjk_doc: bool, allowed_parens: set[str] | None = None
 ) -> bool:
+    if allowed_parens and content.strip() in allowed_parens:
+        return True
+    if _reports_data(content):
+        return False
     if cjk_doc:
         return is_standard_zh_paren(content, line, allowed_parens)
     return is_standard_en_paren(content, line, allowed_parens)
@@ -116,7 +149,8 @@ def check_parentheses(
     total_parens = 0
     end_body = min(ref_idx, cap_idx)
     decl_indices = _declaration_line_indices(lines)
-    paren_re = PAREN_ZH if cjk_doc else PAREN_EN
+    # Accept either width of parentheses in mixed-language manuscripts.
+    paren_re = PAREN_ZH
 
     for i in range(end_body):
         if i in decl_indices:
@@ -138,13 +172,19 @@ def check_parentheses(
             c = m.group(1).strip()
             if is_standard_paren(c, line, cjk_doc, allowed_parens):
                 continue
-            non_std_spans.append((m.start(), c))
             if strict_parens:
                 add_line_finding(
                     findings, path, i + 1, "strict-parens",
                     f"non-standard parenthetical: {m.group(0)}", m.start() + 1, "error",
                 )
+            elif _reports_data(c):
+                add_line_finding(
+                    findings, path, i + 1, "parenthetical-data",
+                    f"integrate necessary values into prose or cite the display for a simple trend: {m.group(0)[:90]}",
+                    m.start() + 1, "error",
+                )
             else:
+                non_std_spans.append((m.start(), c))
                 word_count = len(c.split())
                 has_semi = (";" in c) or ("；" in c)
                 cjk_chars = len(re.findall(r"[\u4e00-\u9fff]", c))

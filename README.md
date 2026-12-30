@@ -123,6 +123,11 @@ git clone https://github.com/deathcats4/scientific-manuscript-editor.git ~/.zcod
 # 1) 基础机械检查（章节/图表/公式/子图/表注/引文/单位/括号/占位符）
 python scripts/manuscript_lint.py manuscript.docx
 
+# 默认检查正文中的括号报数，含单个百分数、样本量和常见统计量。
+# 仅在作者明确指定或学科、期刊要求该格式时，按括号内的原文精确放行。
+python scripts/manuscript_lint.py manuscript.md --allow-paren "n = 24"
+# --strict-parens 还会检查其他非标准括注。脚本不能代替逐项核对比较关系和分母。
+
 # 2) 按当前论文项目配置检查，或叠加补充材料、Highlights、必备声明与双盲门禁
 python scripts/manuscript_lint.py manuscript.md --config .manuscript_lint.json
 python scripts/manuscript_lint.py manuscript.docx --supplement SI.docx --supplement Raw_Data.xlsx --highlights Highlights.md --require-section "Data availability"

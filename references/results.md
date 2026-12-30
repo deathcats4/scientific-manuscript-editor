@@ -87,7 +87,13 @@ alternative is guessing from a plot. If the display is unavailable, retain
 the needed detail and flag the gap. Moving content into a table or supplement
 requires scope to edit that destination.
 
-Check the abbreviated wording against the data. Distinguish a change in
+Check the abbreviated wording against the data. For “less than half”,
+“twice”, “above” and similar claims, recompute the comparison separately
+for **every** reference group. For example, 5 is below both 9 and 12 but
+less than half of 12 alone. Keep a simple ranking if no factor is needed.
+Use the original precision and check whether rounding can change a boundary
+decision. Write necessary numbers into clauses under the [entry rule](../SKILL.md).
+Distinguish a change in
 percentage points from a relative change. Keep the denominator identifiable
 even when a percentage becomes “most” or “nearly half”. Avoid converting values
 into unsupported labels such as “negligible”, “equivalent” or “substantial”.

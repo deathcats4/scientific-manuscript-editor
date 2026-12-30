@@ -47,7 +47,7 @@ class ManuscriptLintTests(unittest.TestCase):
             "x = 'a--b'\n"
             "```\n\n"
             "Inline math $M(A \\rightarrow B; ~80) = 1.0$ and citation \\cite{smith--2020} "
-            "plus standard callouts (Fig. 1) and (Smith et al., 2020) are preserved (n = 12).\n"
+            "plus standard callouts (Fig. 1) and (Smith et al., 2020) are preserved in 12 samples.\n"
         )
         findings = self._scan(
             text, count_dashes=True, no_tilde=True, no_em_dash=True, style_audit=True
@@ -328,6 +328,38 @@ Long overload (this is a very long explanatory parenthetical clause; with semico
         ):
             self.assertIn(expected, kinds, f"Missing expected finding kind: {expected} in {kinds}")
 
+    def test_parenthetical_data_is_an_error_even_once(self):
+        for value in (
+            "约 7.8%；图 7", "图 1，15.34 area%", "表 2；6.8％", "5.92% 对比 9.22%",
+            "11.2–13.7 mg/L", "1–10 μm", "0.42", "24 例", "3.4‰", "n = 12",
+            "p < 0.05", "r = −0.83", "R^{2} = 0.61", "95% CI 0.31–0.53",
+            "Table 1, n = 24", "Fig. 2g, 4.5%", "Fig. 2, 15%", "SD = 0.7", "12 samples",
+        ):
+            with self.subTest(value=value):
+                text = f"Observed values differed （{value}）.\n"
+                found = [f for f in self._scan(text) if f.kind == "parenthetical-data"]
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0].severity, "error")
+
+    def test_parenthetical_data_exceptions_are_exact(self):
+        text = "The estimate was 0.42 (n = 12) with low variance (p < 0.05).\n"
+        for strict in (False, True):
+            found = self._scan(text, allowed_parens={"n = 12"}, strict_parens=strict)
+            flags = [f for f in found if f.kind in {"parenthetical-data", "strict-parens"}]
+            self.assertEqual(len(flags), 1)
+            self.assertIn("p < 0.05", flags[0].detail)
+
+    def test_parenthetical_data_excludes_references_and_notation(self):
+        text = (
+            "U(VI) reached 8.4% (Fig. 2g; Table 3) in the samples (Smith, 2021). "
+            "The test (CT) used 12 samples and returned p < 0.05 (Section 3.2).\n"
+            "孔隙度为 15.34 area%（图 1g、图 2m，表 1），见张三等（2021）。\n"
+            "多个分图也显示这一关系（图 8b、图 9f、9g）。\n"
+            "Inline math $f(0.12)$, code `(95%)` and U(IV).\n"
+            "| estimate | error |\n|---|---|\n| 2 | (0.14) |\n"
+        )
+        self.assertFalse([f for f in self._scan(text) if f.kind == "parenthetical-data"])
+
     def test_opt_in_strict_parens_allow_paren_and_config(self):
         doc = self.write_doc(
             "style.md",
@@ -341,7 +373,7 @@ Porosity differs (6.32 vol% vs. 13.09 area%) with ~80 vol% matrix—plus tracer 
 """,
         )
         default_findings, _ = ml.scan_file(doc, [])
-        self.assertEqual([], default_findings)
+        self.assertEqual(["parenthetical-data"], [f.kind for f in default_findings])
 
         strict_findings, _ = ml.scan_file(
             doc,

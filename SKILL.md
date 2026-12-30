@@ -115,7 +115,7 @@ and apply them by paragraph function.
 - Introduction → [introduction.md](references/introduction.md)
 - Methods or questions about a design choice or parameter (“为什么选这个值”“这个参数要解释吗”) → [methods.md](references/methods.md). Distinguish the recorded reason from what the setting does. Keep the destination guide and the requested scope.
 - Results, figure/table captions, table footnotes, or choosing which findings to quantify in prose (“数字太多”“突出趋势”) → [results.md](references/results.md). Keep the destination section's guide when reporting results elsewhere.
-- Discussion → [discussion.md](references/discussion.md)
+- Discussion → [discussion.md](references/discussion.md). When drawing on quantitative results, also use [numerical selection](references/results.md#choose-which-numbers-belong-in-the-text).
 - Title, Abstract, Conclusion, or contribution compression → [synthesis.md](references/synthesis.md)
 - Supplementary materials, appendices, or accompanying datasets → [supplementary.md](references/supplementary.md)
 
@@ -189,11 +189,22 @@ concrete options and a copyable request if the author needs help choosing.
   paper genre (full rigor for novel/claim-bearing steps, concise summary for
   routine/auxiliary tests); (4) import external literature parameters only where
   they directly support or contrast with a specific claim.
-- **Quantitative reporting:** Preserve values during language edits and
-  faithful translation. When drafting or authorized to condense results,
-  select numbers by the judgment they enable. Check the comparison, units,
-  denominators and uncertainty before leaving detail to a cited display.
+- **Choose the evidence first.** When drafting or authorized to condense
+  results, give a simple ranking or trend in words with its verified panel
+  or table. Omit group-by-group values when only the ordering matters.
+  Retain decisive magnitudes, thresholds, denominators, uncertainty and
+  required disclosures. Preserve values in language edits and faithful
+  translation.
   Treat changes flagged by `compare` as items to verify against the original.
+- **No parenthetical data in manuscript prose by default.** Never attach
+  measurements or statistics to a noun or claim in parentheses, even a
+  single percentage, range, sample size, coefficient, p-value or confidence
+  interval. Write necessary values directly into the sentence with their
+  subjects and units. A figure reference in the same parentheses does not
+  exempt a value. Only an explicit author instruction or a verified
+  disciplinary or venue requirement for that notation permits an exception,
+  limited to its stated scope. A prior draft or a common example is insufficient.
+  Preserve quotations, mathematical grouping and protected text.
 - **Material sufficiency gate:** Before substantive drafting or review, check
   load-bearing dependencies. Stop affected spans when a load-bearing deficit
   remains; name the missing material, why it matters, and offer bundled options
@@ -240,8 +251,8 @@ concrete options and a copyable request if the author needs help choosing.
   Before compressing, locate where each needed fact, link and qualifier
   survives. Restore any lost function and check the surrounding prose.
 - **Naturalness.** Use continuous scholarly prose. Follow author and journal
-  requirements. Reserve bolding and parentheses for functional uses such as
-  headings, citations, cross-references, acronyms and statistics. Prefer full
+  requirements. Keep functional parentheses for citations, cross-references,
+  acronym definitions and chemical notation. Prefer full
   clauses to decorative dashes. Preserve punctuation that carries meaning.
   State each material boundary once where it governs interpretation. Keep
   independent conditions such as detection limits. Remove repeated disclaimers,
@@ -264,6 +275,16 @@ Reconstruct the inferences, paragraph contributions and section purpose
 from the text before comparing them with the intended argument.
 Restore any necessary, supported explanation left only in the reply. Cut
 defenses that serve only to preempt an imagined objection.
+
+**Inspect every parenthesis in the finished prose**, even without lint.
+For each reported value apply §2. Remove redundant values when in scope
+or integrate necessary evidence into a clause. Do not move a list into
+commas or brackets. Keep the display reference. Recalculate each implied
+ratio, difference or threshold against **each** named comparator using
+the original units and denominators. Keep a confidence level distinct
+from a cutoff applied to an interval bound, including in the closing
+sentence. If only the ordering is supported, state that ordering.
+Check for exceptions and reversals before delivery.
 
 **Check caveats inherited from the draft.** When revising prose, including
 “改顺，保持原意”, read the passage once without each rebuttal. What would

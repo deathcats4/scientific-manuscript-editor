@@ -76,13 +76,25 @@ STD_EN_EXACT = {
     "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
     "vol%", "area%", "wt%", "mol%", "at%",
     "SD", "SE", "CI", "IQR", "RMSE", "MAE",
-    "p < 0.05", "p < 0.01", "p < 0.001",
 }
 STD_ZH_EXACT = {
     "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
     "vol%", "area%", "wt%", "mol%", "at%",
-    "p < 0.05", "p < 0.01", "p < 0.001",
 }
+
+# Shared by numerical fidelity checks and manuscript prose checks.
+_UNIT_TOKEN_PATTERN = (
+    r"(?:%|‰|°[CF]?|℃|vol%|area%|wt%|mol%|at%|ppm|ppb|ppt|mD|"
+    r"[µμumkMGTnp]?(?:Hz|Pa|e?V|[AWJ]|mol|eq|bar|atm|rpm|bp|kb|Mb|Gb)|"
+    r"[µμumnc]?m(?:/[A-Za-z0-9µμ°%^-]+)*|"
+    r"[µμumk]?g(?:/[A-Za-z0-9µμ°%^-]+)*|"
+    r"[µμumk]?L(?:/[A-Za-z0-9µμ°%^-]+)*|"
+    r"ms|µs|μs|ns|min|hrs?)"
+    r"(?:(?:\s*[·•]\s*|\s*/\s*)[A-Za-z0-9µμ°%^-]+|\^-?\d+)*"
+)
+NUMBER_UNIT_RE = re.compile(
+    rf"(?<![A-Za-z0-9_])(\d+(?:,\d{{3}})*(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*({_UNIT_TOKEN_PATTERN})(?![A-Za-z0-9_])"
+)
 
 MANUFACTURER_HINT = re.compile(
     r"\b(?:Co\.,\s*Ltd\.|Inc\.|Corp\.|GmbH|AG|LLC|Instruments|Technologies|Analytical|Scientific)\b"

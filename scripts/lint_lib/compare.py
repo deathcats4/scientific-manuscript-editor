@@ -16,6 +16,7 @@ from .patterns import (
     NEGATION_RE,
     NON_AUTHOR_CAPS,
     NUMBER_RE,
+    NUMBER_UNIT_RE,
     PAREN_CITE_RE,
     URL_TOKEN,
     YEARS,
@@ -38,18 +39,6 @@ _ZH_NARR_SINGLE_RE = re.compile(
 )
 _NUM_CITE_BRACKET_RE = re.compile(r"(?<!\\)\[\s*(\d+(?:\s*[-–,，]\s*\d+)*)\s*\](?!\()")
 _MD_REF_DEF_LINE_RE = re.compile(r"^\s*\[\d+\]:")
-_UNIT_TOKEN_PATTERN = (
-    r"(?:%|‰|°[CF]?|℃|vol%|area%|wt%|mol%|at%|ppm|ppb|ppt|mD|"
-    r"[µμumkMGTnp]?(?:Hz|Pa|e?V|[AWJ]|mol|eq|bar|atm|rpm|bp|kb|Mb|Gb)|"
-    r"[µμumnc]?m(?:/[A-Za-z0-9µμ°%^-]+)*|"
-    r"[µμumk]?g(?:/[A-Za-z0-9µμ°%^-]+)*|"
-    r"[µμumk]?L(?:/[A-Za-z0-9µμ°%^-]+)*|"
-    r"ms|µs|μs|ns|min|hrs?)"
-    r"(?:(?:\s*[·•]\s*|\s*/\s*)[A-Za-z0-9µμ°%^-]+|\^-?\d+)*"
-)
-_NUMBER_UNIT_RE = re.compile(
-    rf"(?<![A-Za-z0-9_])(\d+(?:,\d{{3}})*(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*({_UNIT_TOKEN_PATTERN})(?![A-Za-z0-9_])"
-)
 _DIR_UP_RE = re.compile(
     r"\b(?:increase[sd]?|increasing|higher|rise[sn]?|rising|elevate[sd]?)\b|(?:升高|增加|上升|提高|增强)"
 )
@@ -347,7 +336,7 @@ def _extract_numbers_and_units(text: str, is_tex: bool = False) -> tuple[Counter
         counts[tok] += 1
         seq.append(tok)
     unit_counts: Counter[str] = Counter()
-    for m in _NUMBER_UNIT_RE.finditer(cleaned):
+    for m in NUMBER_UNIT_RE.finditer(cleaned):
         unit_counts[_norm_unit(m.group(2))] += 1
     return counts, seq, unit_counts
 

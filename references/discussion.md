@@ -11,13 +11,27 @@ It should show what the findings mean, why that interpretation is justified,
 how it relates to prior knowledge, where it applies, and what changes because of
 the study.
 
-Results are ingredients, not a Discussion outline. Repeat a result only when it
-now performs interpretive work. Do not transcribe full tables, list long
-arrow- or slash-separated value chains across every measured variable, or invent
-ad-hoc metric taxonomies merely to organize a Discussion paragraph. Keep
-the quantitative record accessible in Results and its supporting displays.
-Repeat the values needed to judge the interpretation, including a baseline
-or uncertainty when it changes that judgment.
+## Decide which results to repeat
+
+When drafting or authorized to condense, first write the relationship to
+explain and cite the supporting panel or table. Include exceptions. If
+the explanation depends only on which group ranks highest or how a trend
+changes direction, stop there with the data and develop the explanation.
+Do not begin each group with a numerical profile, even when asked for
+“必要的定量依据”. Check for the same list spread over several sentences.
+
+Restore a number where the reader needs its magnitude to judge the
+interpretation. Include the necessary comparator, baseline, units and
+uncertainty. When reversing the denominator changes the meaning, give both
+values and identify what each is a fraction of. Integrate them directly
+into the prose under the [entry rule](../SKILL.md). Keep required first
+reports in combined sections. Preserve values in language-only edits and
+faithful translations.
+
+For example, if the point is the contrast between sampling effort and
+yield, “乙站采样次数最多，平均每次采获量却最低（表 2）” is sufficient.
+If eligibility instead depends on a cutoff, write “乙站平均每次采获
+1.2 尾，低于每次 1.5 尾的入选标准（表 2）。” These are constructed examples.
 
 ## Recover the interpretation basis first
 
@@ -264,6 +278,9 @@ belongs here only when its design is itself part of the contribution.
 ## Completion check
 
 Trace each interpretation to the results and check the role of each source.
+Apply the [numerical checks](results.md#choose-which-numbers-belong-in-the-text)
+to the actual draft, including prose comparisons without digits. Keep
+spatial contrasts distinct from measured changes over time and from causes.
 For a synthesis or model, identify the relationship that emerges when the
 findings are considered together. For a contribution claim, set aside praise, novelty
 labels and future plans. Can the reader still identify what the study
