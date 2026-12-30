@@ -131,15 +131,15 @@ hypothesis-driven, barrier-to-capability, anomaly-first, contribution-first, a
 direct specialist opening, or a hybrid. These are examples, not slots.
 
 Use background needed to understand the question or contribution. Organize
-literature by its relationship to the problem—agreement, boundary, conflict, missing test,
-or enabling method—rather than paper by paper. By default, lead with scientific
-claims, mechanisms, or unresolved tensions and place supporting citations in
-parentheses rather than writing an author-as-subject catalogue ("X (2020)
-studied A; Y (2021) analyzed B"); retain author-as-subject phrasing whenever
-attributing a landmark framework, specific method, or direct scholarly debate
-genuinely calls for it, or when the author or venue prefers it. Introduce the
-study move where the reader can understand its relation to the context, but do
-not insert a standalone purpose announcement merely to mark the end of a template.
+literature around points of agreement, boundaries, conflicts, missing tests
+or enabling methods. When several examples illustrate the same
+background point, lead with the [shared finding](scientific-integrity.md#citation-discipline)
+and group the supporting citations in parentheses. Give a study individual
+attention when a particular result or interpretation sets up the question.
+Use authors as subjects when attributing a landmark framework, specific
+method or direct scholarly debate, or when the author or venue prefers it.
+Introduce the study move where the reader can understand its relation to the
+context. Avoid a standalone purpose announcement added to fill a template.
 
 Treat those relationships as scientific claims, not as automatic uses of the
 papers at hand. The supplied source set does not by itself define the field,

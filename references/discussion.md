@@ -174,15 +174,17 @@ source of a real tension. Keep the current study's evidence at the centre:
   new evidence-dependent claim needs a missing load-bearing link, apply the
   material sufficiency gate rather than inventing the mechanism; ordinary
   polishing of an existing claim may preserve it and flag the gap.
-- **Calibrate citation density and external extrapolation to evidence and
-  author intent**: Match citation selection to the argument's need—for a single
-  point, choose representative or foundational sources unless broader
-  multi-study coverage is warranted to establish consensus, reproducibility
-  across settings, or requested literature depth. Do not assert unmeasured
-  external mechanisms, thresholds, or operational conditions as established facts
-  for the current sample; when the author intends to discuss them without
-  direct measurements here, present them explicitly as literature-derived
-  analogs, hypotheses, or conditional implications with their boundaries marked.
+- **Synthesize examples around the comparison.** When studies illustrate
+  the same pattern, [cite them together](scientific-integrity.md#citation-discipline)
+  and explain how the pattern bears on the present findings. Give a study
+  separate space when its specific result, conditions or interpretation
+  change the comparison. Match coverage to the author's requested depth
+  and the breadth of the claim. Reproducibility across settings requires
+  evidence from those settings.
+- **Distinguish external evidence from local measurements.** Attribute
+  mechanisms, thresholds and operating conditions to their sources. When
+  the present study has not measured or tested them, keep their application
+  here conditional and state the basis for the analogy.
 
 A similar pattern in another system does not by itself prove the same mechanism.
 

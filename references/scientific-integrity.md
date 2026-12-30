@@ -135,6 +135,18 @@ For an important citation, check:
 - whether the citation supports the sentence's full strength rather than a
   related but narrower fact.
 
+When several studies illustrate the same point, state the shared finding
+once and cite representative studies together. Check each source against
+the precise clause it accompanies. Keep a distinctive estimate, method,
+interpretation or exception with its own source when it matters to the
+argument. If conditions change the result, make that contrast explicit.
+A single well-matched source can suffice. Do not add references just to
+form a group or infer consensus from a set of examples.
+
+For example, two studies may report the same seasonal peak while only one
+proposes a cause. Cite both for the timing. If the explanation matters,
+attribute it separately to the study that proposed it.
+
 When targeted literature retrieval is warranted for a span, select sources by the
 argument's need rather than by convenience or recency alone: the foundational
 work that established the framework, recent studies that show the question is
