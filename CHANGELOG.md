@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-30 — 改稿时检查原文已带的防御句，删去对未提出的更强命题的反驳。保留独立观察、影响解释的限定和原有推断力度。
 - 2026-12-30 — 引言和讨论中，举例时合并引证共同发现，逐项核对来源。特定数值、解释和例外单独归属，避免把单篇研究的认识写成共识。
 - 2026-12-30 — 讨论段落收束时，写清哪项证据支持哪部分解释。删去重复辩解时保留有依据的可能性，避免只剩现象描述或凭空增添机制。
 - 2026-12-30 — Prefer the optional local Reference Atlas when available before repeatedly opening raw benchmark PDFs, falling back transparently when absent or scanned.

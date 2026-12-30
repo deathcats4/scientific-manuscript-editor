@@ -20,6 +20,23 @@ These protections preserve expression while claim and citation verification
 remains a separate task. Missing context calls for calibrated handling of the
 available evidence.
 
+## When the draft already contains a rebuttal
+
+In a revision that preserves meaning, protect what the passage establishes
+and what limits that finding. Compare the scope of the claim with the
+scope of the objection. An existing negative clause may introduce a
+stronger proposition that nobody advanced. Remove that clause when its
+only job is to deny the stronger proposition. Keep the observation or
+comparison in the same sentence if it contributes independent evidence.
+
+For example, if the paper has raised no general claim, revise
+“部分站点的短时峰值可能与降雨有关，但不能证明所有峰值都由降雨引起”
+to “部分站点的短时峰值可能与降雨有关”. Keep both “部分” and “可能”.
+In contrast, “只有暴雨期间采样，无法比较晴雨天的峰值频率” identifies a
+missing comparison. “可能” would not tell readers about the sampling
+design. Retain that constraint where it matters. If universal coverage
+is itself the research question, the failure to establish it matters too.
+
 ## Functional protections, not word exemptions
 
 | Form encountered | Preserve when | Repair when |

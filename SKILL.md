@@ -234,8 +234,8 @@ concrete options and a copyable request if the author needs help choosing.
 - **Protect meaning while improving expression.** Read the paragraph for
   function before changing the wording. Keep sound syntax, disciplinary
   terms, purposeful repetition, passive voice, contrast and uncertainty where
-  they do real work. Preserve negation, attribution, comparison groups and
-  the mapping of each value to its subject. Prefer precise ordinary verbs.
+  they do real work. Preserve substantive negation, attribution, comparison
+  groups and the mapping of each value to its subject. Prefer precise ordinary verbs.
   Cut empty framing, unsupported connectors and stock significance claims.
   Before compressing, locate where each needed fact, link and qualifier
   survives. Restore any lost function and check the surrounding prose.
@@ -263,9 +263,19 @@ For substantive drafting, revision or logic review, use the
 Reconstruct the inferences, paragraph contributions and section purpose
 from the text before comparing them with the intended argument.
 Restore any necessary, supported explanation left only in the reply. Cut
-defenses that serve only to preempt an imagined objection. Preserve conditions,
-uncertainty, relevant alternatives and required disclosures. Then check that
-the change solves the original problem within scope.
+defenses that serve only to preempt an imagined objection.
+
+**Check caveats inherited from the draft.** When revising prose, including
+“改顺，保持原意”, read the passage once without each rebuttal. What would
+readers now wrongly conclude? If the claim already says “some” or “could”
+and only the rebuttal introduces “all”, “inevitable” or “the only cause”,
+delete that rebuttal, even if present in the original. Keep the supported
+explanation and its qualifier. Recheck the exact clause it qualifies.
+“May explain the result” must not become “produced the result” when
+the caveat goes. Do not move the defense into a note.
+Retain any distinct evidence, consequential limitation, live alternative
+or required disclosure. Respect faithful translation, protected text and
+review-only scope. Check the result against the original request.
 
 **Compare the proposed output with the original basis again.** If a reader
 could now infer a different claim or lose a condition or logical step, apply
