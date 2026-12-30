@@ -78,9 +78,11 @@ interpretation is supported, or how strongly the evidence bears on it. Generic
 truths such as imperfect data, finite samples, or unexcluded possibilities do
 not automatically belong in the manuscript.
 
-Calibrate the proposition that the author actually made. If an observation is
-stated as a possible explanation, keep that modal relationship instead of
-recasting it as a claim of necessary proof followed by a warning.
+When removing a defensive ending, preserve the author's supported explanation
+and the evidence that makes it plausible. A possible explanation need not
+be followed by a warning that it has yet to be proved. If the evidence
+only rules out one explanation, preserve that distinction without endorsing
+another. A wording edit alone does not authorize a new hypothesis.
 
 Distinguish honest scope boundaries from unsolicited self-undermining. When a
 step follows an established published procedure, describe it directly at its

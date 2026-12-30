@@ -104,12 +104,21 @@ the process to the specific difference it could account for and identify
 what in the study supports applying it here. A general principle can explain
 how an effect is possible while its contribution in this study remains open.
 
-For example, if two surveys yield different counts, a paragraph on sampling
-frequency matters when it explains which events one survey could miss and
-how that would affect the comparison. A separate paragraph on coverage may
-identify another source of variation. Both can inform the same comparison
-without one causing the other. If the evidence cannot distinguish their
-contributions, preserve that uncertainty where it affects the interpretation.
+When a passage ends with what remains unknown, ask what the evidence has
+already clarified. If it supports an explanation the author is developing,
+show which observation makes that explanation relevant here and what part
+of the pattern it could explain. If several explanations remain viable,
+state what the evidence narrows down, even if it leaves their relative
+contributions open. A comparison alone can be the useful result. Do not
+invent a hypothesis or add a takeaway to every paragraph.
+
+For example, a less frequent survey records fewer brief and prolonged
+events than a second survey. Coverage also differs, so the counts alone
+cannot isolate the effect of sampling frequency. Suppose resampling the
+finer record at the coarser interval misses brief events but retains
+prolonged ones. The evidence for missed events is now specific to brief
+episodes. Less frequent sampling could therefore explain part of the
+shortfall in that group.
 
 Apply the section rhythm test in the same guide. Watch for repeated
 data recaps and a disclaimer at the end of every subsection. Preserve

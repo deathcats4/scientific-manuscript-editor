@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-30 — 讨论段落收束时，写清哪项证据支持哪部分解释。删去重复辩解时保留有依据的可能性，避免只剩现象描述或凭空增添机制。
 - 2026-12-30 — Prefer the optional local Reference Atlas when available before repeatedly opening raw benchmark PDFs, falling back transparently when absent or scanned.
 - 2026-12-30 — Add universal --submission-pack pre-submission gate for folders and .zip/.tar.gz bundles across Word, LaTeX, PDF, figures, spreadsheets, archives, and ODT/RTF, calibrated against real arXiv/CTAN/PLOS corpora.
 - 2026-12-29 — For projects with automatic learning enabled, carry explicit corrections into subsequent edits and use retained phrasing as tentative style guidance. Check actual examples before and after rewrites to prevent voice drift without treating silence as scientific approval.
