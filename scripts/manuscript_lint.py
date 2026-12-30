@@ -82,10 +82,11 @@ from lint_lib import (  # noqa: E402
     patterns as _patterns,
     profile_report as _profile_report,
     style_audit as _style_audit,
+    submission_hygiene as _submission_hygiene,
     text_utils as _text_utils,
 )
 
-for _mod in (_patterns, _carriers, _text_utils, _checks, _style_audit, _profile_report, _compare):
+for _mod in (_patterns, _carriers, _text_utils, _checks, _submission_hygiene, _style_audit, _profile_report, _compare):
     for _name, _val in vars(_mod).items():
         if not (_name.startswith("__") and _name.endswith("__")):
             globals().setdefault(_name, _val)
@@ -97,6 +98,9 @@ read_text = _carriers.read_text
 parse_unit_groups = _text_utils.parse_unit_groups
 check_supplement_files = _checks.check_supplement_files
 check_highlights_file = _checks.check_highlights_file
+check_carrier_hygiene = _submission_hygiene.check_carrier_hygiene
+check_invisible_and_typography = _submission_hygiene.check_invisible_and_typography
+check_submission_pack = _submission_hygiene.check_submission_pack
 build_ref_baseline = _style_audit.build_ref_baseline
 _load_cached_ref_baseline = _style_audit._load_cached_ref_baseline
 write_baseline_cache = _style_audit.write_baseline_cache
@@ -385,6 +389,12 @@ def main(argv: list[str] | None = None) -> int:
         help="scan manuscript and --supplement files for identity leaks under double-blind review",
     )
     parser.add_argument(
+        "--submission-pack",
+        default=None,
+        metavar="PATH",
+        help="run holistic pre-submission checks (Word/LaTeX/PDF/figures/XLSX/archives/ODT/RTF metadata, assets, cross-file consistency, placeholders) on a submission folder or archive",
+    )
+    parser.add_argument(
         "--tex-strict-cite-tilde",
         action="store_true",
         help="warn when a LaTeX \\cite command lacks a preceding non-breaking space '~'",
@@ -452,7 +462,14 @@ def main(argv: list[str] | None = None) -> int:
     ignore_terms = list(cfg.get("ignore", [])) + list(args.ignore)
     unit_groups = parse_unit_groups(list(cfg.get("unit_variants", [])) + list(args.unit_variants))
 
-    target_paths = iter_paths(args.paths)
+    pack_path: Path | None = None
+    if args.submission_pack:
+        pack_path = Path(args.submission_pack)
+        if not pack_path.exists():
+            print(f"lint error: submission pack path not found: {pack_path}", file=sys.stderr)
+            return 1
+
+    target_paths = iter_paths(args.paths) if (args.paths or pack_path is None) else []
     supp_paths = iter_paths(supp_inputs, include_spreadsheets=True) if supp_inputs else []
     supp_path_set = {p.resolve() for p in supp_paths}
     if supp_path_set:
@@ -561,6 +578,20 @@ def main(argv: list[str] | None = None) -> int:
         )
         all_findings.extend(hl_findings)
 
+    pack_summary: dict | None = None
+    if pack_path is not None:
+        pack_findings, pack_summary = check_submission_pack(
+            pack_path,
+            double_blind=double_blind,
+            fail_on_placeholders=fail_on_placeholders,
+            required_sections=required_sections or None,
+            max_highlight_chars=max_highlight_chars,
+            min_highlights=min_highlights,
+            max_highlights=max_highlights,
+        )
+        all_findings.extend(pack_findings)
+        ref_notices.extend(pack_summary.get("notices", []))
+
     style_kinds = {
         "dash-cluster", "paren-cluster", "symbol-chain", "tier1-style", "tier2-cluster",
         "trailing-participle", "empty-preface", "rhetorical-scaffold", "opener-recurrence",
@@ -569,6 +600,21 @@ def main(argv: list[str] | None = None) -> int:
     ref_kinds = {"ref-excess", "ref-style-drift"}
     supp_kinds = {"supp-missing", "supp-uncited", "supp-prefix-mix"}
     hl_kinds = {"highlight-count", "highlight-length"}
+    pack_kinds = {
+        "pack-missing", "pack-title-mismatch", "pack-email-mismatch", "duplicate-affiliation",
+        "pack-junk-file", "pack-empty-file", "pack-oversize", "pack-filename",
+        "pack-source-file", "pack-figure-missing", "legacy-format", "carrier-read-error",
+        "docx-meta", "docx-custom-meta", "docx-tracked-changes", "docx-track-revisions-on",
+        "docx-comments", "docx-protected", "docx-macro-enabled", "docx-external-image", "docx-broken-media",
+        "pdf-corrupt", "pdf-encrypted", "pdf-unembedded-font", "pdf-blank-page",
+        "xlsx-hidden-sheet", "xlsx-external-link", "xlsx-formula-error", "xlsx-comments",
+        "odt-tracked-changes", "odt-comments",
+        "figure-corrupt", "figure-low-dpi", "figure-low-res", "figure-tiff-alpha",
+        "figure-svg-bounds", "figure-eps-bbox",
+        "tex-build-artifact", "tex-label-space", "tex-label-dup", "tex-ref-missing",
+        "tex-case-mismatch", "tex-missing-asset", "tex-bib-missing",
+        "invisible-char", "word-dash-mix", "quote-style-mix",
+    }
     special_kinds = style_kinds | supp_kinds | hl_kinds | {"blind-leak", "missing-section"}
 
     has_mech_findings = any(f.kind not in special_kinds for f in all_findings)
@@ -612,9 +658,16 @@ def main(argv: list[str] | None = None) -> int:
             if hl_summary is None
             else ("findings" if any(f.kind in hl_kinds for f in all_findings) else "completed")
         ),
+        "submission_pack": (
+            "not_requested"
+            if pack_summary is None
+            else ("findings" if any(f.kind in (pack_kinds | {"placeholder", "local-path", "blind-leak", "missing-section"} | hl_kinds) for f in all_findings) else "completed")
+        ),
     }
-    if not target_paths:
+    if not target_paths and pack_summary is None:
         checks_status["mechanical"] = "missing_input"
+    elif not target_paths and pack_summary is not None:
+        checks_status["mechanical"] = "not_requested"
 
     if args.json:
         print(
@@ -627,6 +680,7 @@ def main(argv: list[str] | None = None) -> int:
                     **({"ref_baseline": ref_baseline} if ref_baseline is not None else {}),
                     **({"supplement_summary": supp_summary} if supp_summary is not None else {}),
                     **({"highlights_summary": hl_summary} if hl_summary is not None else {}),
+                    **({"submission_pack_summary": pack_summary} if pack_summary is not None else {}),
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -666,6 +720,11 @@ def main(argv: list[str] | None = None) -> int:
                 f"HIGHLIGHTS CHECK ({hl_summary['path']}): "
                 f"bullets={hl_summary['bullets']}, max_len={hl_summary['max_len']}/{hl_summary['limit']}c, "
                 f"errors={hl_summary['errors']}, warnings={hl_summary['warnings']}"
+            )
+        if pack_summary is not None:
+            print(
+                f"SUBMISSION PACK CHECK ({pack_summary['dir']}): "
+                f"files={len(pack_summary['files'])}, errors={pack_summary['errors']}, warnings={pack_summary['warnings']}"
             )
 
     has_error = any(f.severity == "error" for f in all_findings)

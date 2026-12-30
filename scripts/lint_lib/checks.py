@@ -251,33 +251,11 @@ def expand_panel_letters(spec: str) -> set[str]:
     return letters
 
 
-def check_docx_metadata(path: Path, findings: list[Finding]) -> None:
-    """Flag default generator metadata (e.g. python-docx) left in DOCX core.xml."""
-    if path.suffix.lower() != ".docx" or not path.is_file():
-        return
-    try:
-        with zipfile.ZipFile(path, "r") as zf:
-            if "docProps/core.xml" not in zf.namelist():
-                return
-            root = ET.fromstring(zf.read("docProps/core.xml"))
-    except (OSError, zipfile.BadZipFile, ET.ParseError):
-        return
-    hits: list[str] = []
-    for elem in root:
-        tag = elem.tag.split("}")[-1].lower()
-        val = (elem.text or "").strip()
-        if not val:
-            continue
-        if tag in {"creator", "description", "lastmodifiedby"} and "python-docx" in val.lower():
-            hits.append(f"{tag}={val!r}")
-        elif tag == "created" and val.startswith("2013-12-23T23:15:00"):
-            hits.append("default python-docx template timestamp (2013-12-23)")
-    if hits:
-        add_line_finding(
-            findings, path, 1, "docx-meta",
-            f"DOCX core properties contain default generator metadata ({', '.join(hits)}); clear or update before submission",
-            1, "warn",
-        )
+def check_docx_metadata(path: Path, findings: list[Finding], *, double_blind: bool = False) -> None:
+    """Flag generator metadata and packaging hygiene issues in DOCX files (delegates to submission_hygiene)."""
+    from .submission_hygiene import check_docx_carrier_hygiene
+
+    check_docx_carrier_hygiene(path, findings, double_blind=double_blind)
 
 
 _FIG_TITLE = re.compile(

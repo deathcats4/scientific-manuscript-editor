@@ -131,6 +131,15 @@ works. Keep this separate from personal preferences and sample statistics.
 
 ## Inspect while the materials are already open
 
+When `~/.scientific-project-viewer/references-v1/` (built by
+`scientific-reference-atlas`) already holds the target venue's ingested
+benchmark papers, query `query-figures --family ... --sheet ...` and
+`query-venue` first rather than re-opening every raw PDF from scratch. Inspect
+the 3x3 contact sheet to select 1–3 comparable figures, open only those full
+PNGs (or the exact original PDF page when print-layout context is needed), and
+write durable visual design observations back with `annotate-figure` /
+`save-venue-note`.
+
 At the first venue study, inventory the supplied examples and upcoming objects.
 Inspect comparable instances of each needed kind, including less prominent
 material such as equations, a continued table, map credits and supplementary
@@ -222,3 +231,50 @@ and labels remain legible and no required condition or unit was lost. Repair
 within scope, render again and recheck. Keep the working record compact.
 Report material differences and unavailable visual checks, without a routine
 checklist in the author's reply.
+
+## Final submission-package hygiene gate
+
+Before uploading an assembled submission folder or source archive (`.zip`/`.tar.gz`),
+run the multi-format gate directly on the final upload files rather than only on
+working drafts:
+
+```text
+python scripts/manuscript_lint.py --submission-pack <submission_dir_or_archive> --fail-on-placeholders --require-section "generative ai declaration"
+```
+
+Verify five concrete boundaries on the actual deliverables:
+
+1. **Word, ODT & RTF deliverables**: remove document protection/read-only locks
+   (`w:documentProtection`), unaccepted tracked changes (`<w:ins>`/`<w:del>`),
+   enabled Track Changes mode, comments, macro-enabled `.docm` wrappers,
+   external unembedded image links, 0-byte media, local `file:///` links,
+   default `python-docx` placeholder properties, and author/organization
+   metadata under `--double-blind`.
+2. **LaTeX source bundles (`.tex`, `.bib`/`.bbl`, `.zip`/`.tar.gz`)**: verify
+   `\label`/`\ref` integrity per document tree, no absolute local paths, no
+   missing `\input`/`\includegraphics`/`\bibliography` assets, exact filename
+   letter-case matching for Linux build servers, no spaces or unsafe characters
+   in TeX/asset filenames, no leftover `.aux`/`.log`/`.synctex.gz` build files
+   or OS junk (`.DS_Store`, `__MACOSX`), and no `\hypersetup{pdfauthor=...}` or
+   `%` comment identity leaks under `--double-blind`. Note whether the target
+   portal requires a flat directory instead of subfolders.
+3. **PDF, standalone figures & spreadsheets**: ensure PDFs are not encrypted or
+   permission-locked, have embedded fonts, no unintended blank pages, no local
+   `file://` links, and clean `Author` metadata under `--double-blind`; verify
+   standalone figures (`.tif`/`.png`/`.jpg`/`.eps`/`.svg`) meet resolution
+   targets (300 DPI for print TIFFs; adequate pixel size for rasters; flattened
+   TIFF alpha; valid SVG bounds/links and EPS `%%BoundingBox`) and cover all
+   cited main figures; check `.xlsx` supplements for formula errors (`#REF!`,
+   `#DIV/0!`, etc.), external workbook links, hidden sheets, comments, and
+   double-blind metadata.
+4. **Invisible characters & cross-file alignment**: remove unintended invisible
+   whitespace (`U+00A0`, zero-width spaces, BOM), intra-compound hyphen/en-dash
+   mixes, and inconsistent straight/curly quote styles; confirm identical
+   manuscript title, non-duplicated indexed affiliations, and corresponding
+   emails across `Manuscript`, `Cover Letter`, and `Supplementary Material`,
+   and verify `Highlights` bullet count and character limits.
+5. **Live venue recheck**: if `VENUE-FORMAT.md` or `VENUE-PROFILE.md` is older
+   than 30 days, recheck the target journal's live Guide for Authors (and
+   recent published or in-press articles when needed) for updated generative
+   AI disclosure wording/placement, word/figure/reference caps, and upload
+   file categories before submission.

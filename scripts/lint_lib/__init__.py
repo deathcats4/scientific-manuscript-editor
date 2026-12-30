@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
-from . import carriers, checks, compare, patterns, profile_report, style_audit, text_utils
+from . import (
+    carriers,
+    checks,
+    compare,
+    layout,
+    patterns,
+    profile_report,
+    style_audit,
+    submission_hygiene,
+    text_utils,
+)
 
 __all__ = [
     "patterns",
@@ -10,6 +20,7 @@ __all__ = [
     "text_utils",
     "checks",
     "style_audit",
+    "submission_hygiene",
     "profile_report",
     "compare",
 ]

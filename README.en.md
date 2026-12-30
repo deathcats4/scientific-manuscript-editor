@@ -123,6 +123,9 @@ python scripts/manuscript_lint.py compare before.docx after.docx
 
 # 6) Include a section citation comparison, optionally with --json
 python scripts/manuscript_lint.py compare before.md after.md --citation-section Discussion
+
+# 7) Multi-format pre-submission pack audit (folder or .zip/.tar.gz: Word/LaTeX/PDF/figures/XLSX/ODT/RTF)
+python scripts/manuscript_lint.py --submission-pack submission_dir/ --fail-on-placeholders --double-blind
 ```
 
 The advisory groups distinct citation labels by additions to the section, removals still cited elsewhere and removals absent from the revised text. Verify the matched headings and scope. Missing or ambiguous headings produce an unavailable result. The full-text exit code is unchanged. Check renumbering, name collisions and compound surnames manually. Even with unchanged counts, compare the passages for lost contrasts, contrary evidence, qualifying conditions and changes in attribution.

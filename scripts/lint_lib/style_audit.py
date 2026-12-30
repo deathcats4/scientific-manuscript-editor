@@ -999,8 +999,10 @@ def scan_file(
     if not is_docx and not is_tex:
         check_tables(path, cm_lines, findings)
         check_table_footnotes(path, cm_lines, findings)
-    if is_docx:
-        check_docx_metadata(path, findings)
+    if suffix in {".docx", ".docm", ".doc", ".pdf", ".xlsx", ".xls", ".odt", ".rtf"}:
+        from .submission_hygiene import check_carrier_hygiene
+
+        check_carrier_hygiene(path, findings, double_blind=double_blind)
     if is_tex:
         check_latex_hygiene(path, text, cm_lines, findings, strict_cite_tilde=tex_strict_cite_tilde)
     if required_sections:
@@ -1011,6 +1013,9 @@ def scan_file(
     check_micro_and_spelling(path, code_math_masked, cjk_doc, findings)
     check_numbers_units_and_ranges(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings)
     check_punctuation_and_typos(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings, is_tex=is_tex)
+    from .submission_hygiene import check_invisible_and_typography
+
+    check_invisible_and_typography(path, cm_lines, ref_idx, cap_idx, cjk_doc, findings, is_tex=is_tex)
     check_decorative_bold(path, cm_lines, body_end, findings)
     total_parens = check_parentheses(
         path, cm_lines, ref_idx, cap_idx, cjk_doc, strict_parens, allowed_parens, findings

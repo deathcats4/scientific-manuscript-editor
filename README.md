@@ -148,6 +148,9 @@ python scripts/manuscript_lint.py compare before.docx after.docx
 # 6) 同时检查讨论中的引文变化，可加 --json
 python scripts/manuscript_lint.py compare before.md after.md --citation-section Discussion
 
+# 7) 多格式投稿包终检（支持目录或 .zip/.tar.gz，覆盖 Word/LaTeX/PDF/图件/Excel/ODT/RTF）
+python scripts/manuscript_lint.py --submission-pack submission_dir/ --fail-on-placeholders --double-blind
+
 # 查看 Viewer 的项目开关、生效要求和暂用文风参考
 python scripts/author_feedback.py --root "<项目目录>" --check
 ```
@@ -172,7 +175,7 @@ python scripts/author_feedback.py --root "<项目目录>" --check
 
 - **`.docx`**：只读 XML 提取正文段落、表格、脚注与尾注，跳过 `<w:del>` 删除修订、域指令代码、批注、公式占位与文末 CRediT 贡献括号，并检查默认生成器元数据与双盲作者属性。
 - **`.tex`**：屏蔽 `\begin{document}` 前导言区、`%` 注释、公式环境与引用命令；检查 `\label`/`\ref` 配对、直引号与内嵌 `\bibitem`（外部 `.bib` 由 TeX 工具链核对）。
-- **`.pdf` / `.xlsx`**：`--ref`、`profile` 与 `compare` 支持版面感知只读 `.pdf` 提取；`--supplement` 支持读取 `.pdf` 与 `.xlsx` 附表工作表名及表头。`.doc`、`.odt`、`.rtf` 请先导出为支持的格式再扫描。
+- **`.pdf` / `.xlsx` / 图件 / 压缩包 / 兼容格式**：`--ref`、`profile` 与 `compare` 支持版面感知只读 `.pdf` 提取；`--supplement` 支持 `.pdf` 与 `.xlsx`；`--submission-pack` 支持投稿目录或 `.zip`/`.tar.gz` 整体终检，覆盖 Word（锁保护/修订/批注/断链图/双盲元数据）、LaTeX（跨子文件 `\label`/`\ref`、缺图与大小写错配、本地路径、编译残留）、PDF（加密/未嵌入字体/空白页/本地链接）、独立图件（DPI/像素/TIFF Alpha/SVG/EPS/图号闭环）、Excel（公式报错/隐藏表/外链/双盲元数据）以及 `.odt`/`.rtf`/`.qmd`/`.rmd`/`.typ` 兼容检查。
 - **告警分级**：默认区分 `error` 与 `warn`；`--style-audit` 仅输出位置与频率线索不阻塞，投稿严格检查可加 `--strict` 或 `--fail-on-placeholders`。
 
 ### 仓库结构说明
