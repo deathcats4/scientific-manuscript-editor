@@ -93,6 +93,27 @@ voice into one monolithic file:
 
 ## Screen a large reference library for style candidates
 
+### Prefer the local Reference Atlas before re-opening raw PDFs (optional)
+
+When `~/.scientific-project-viewer/references-v1/` (or `scientific-reference-atlas`)
+is available on this machine and the author asks how published papers draw a
+figure type or whether a target journal writes a section a certain way:
+
+1. **Query the atlas first** instead of repeatedly opening 10+ raw PDFs page by
+   page: run `query-venue`, `query-text --venue ... --section ...`, or
+   `query-figures --family ... --sheet ...` via `scientific-reference-atlas`.
+2. **Ingest new references once**: if the supplied public reference/benchmark
+   PDFs are not yet in `references-v1`, run `ingest` once (pass `--local-only`
+   for any unpublished or confidential PDF) and reuse the extracted section text
+   and figure PNGs in all subsequent turns.
+3. **Write back verified findings**: after inspecting a figure closely or
+   confirming a journal convention, persist concise observations via
+   `annotate-figure` or `save-venue-note` while keeping project-specific
+   manuscript choices in `MANUSCRIPT-CONTEXT.md` / `VENUE-PROFILE.md`.
+4. **Stay optional and honest**: if the atlas is absent or a paper has
+   `low_text_pages` (scanned PDF), fall back to reading the specific original
+   pages directly and report coverage limits transparently.
+
 When the author has a large Zotero or local literature library and asks for help
 picking style benchmarks, propose 3–5 candidates rather than selecting silently:
 

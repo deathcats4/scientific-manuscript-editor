@@ -6,6 +6,7 @@ log.
 
 ## Unreleased
 
+- 2026-12-30 — Prefer the optional local Reference Atlas when available before repeatedly opening raw benchmark PDFs, falling back transparently when absent or scanned.
 - 2026-12-30 — Add universal --submission-pack pre-submission gate for folders and .zip/.tar.gz bundles across Word, LaTeX, PDF, figures, spreadsheets, archives, and ODT/RTF, calibrated against real arXiv/CTAN/PLOS corpora.
 - 2026-12-29 — For projects with automatic learning enabled, carry explicit corrections into subsequent edits and use retained phrasing as tentative style guidance. Check actual examples before and after rewrites to prevent voice drift without treating silence as scientific approval.
 - 2026-12-28 — Use dated official links and local summaries in the journal guide, keeping sample-only conventions separate.
