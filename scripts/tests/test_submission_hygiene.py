@@ -425,6 +425,63 @@ class SpreadsheetFigureArchiveAndCompatTests(unittest.TestCase):
 
 
 class TypographyAndCrossFileTests(unittest.TestCase):
+    def test_cjk_extra_space_flags_pangu_spaces_in_md_docx_and_tex_while_sparing_valid_units(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # 1. Chinese prose with superfluous Pangu spaces across MD, DOCX, and TeX -> flagged
+            bad_zh = (
+                "# 研究结果\n\n"
+                "研究区 17 件杂色泥岩样品的 Al2O3 均值高于 17%，且在 732.00 m 处变化明显。\n"
+            )
+            p_md = root / "bad_zh.md"
+            p_md.write_text(bad_zh, encoding="utf-8")
+            findings_md: list[ml.Finding] = []
+            ml.check_invisible_and_typography(p_md, bad_zh.splitlines(), 999, 999, True, findings_md)
+            self.assertIn("cjk-extra-space", {f.kind for f in findings_md})
+
+            docx_dir = root / "docx_pack"
+            docx_dir.mkdir()
+            _make_docx(
+                docx_dir / "bad_zh.docx",
+                ["研究区 17 件杂色泥岩样品的 Al2O3 均值高于 17%，FeO 含量明显升高。"],
+            )
+            findings_docx, _ = ml.check_submission_pack(docx_dir)
+            self.assertIn("cjk-extra-space", {f.kind for f in findings_docx})
+
+            bad_tex = (
+                "\\section{结果}\n"
+                "研究区 17 件样品的 Al2O3 均值高于 17\\%，参见 \\cite{ref1} 与 $x = 1$。\n"
+            )
+            p_tex = root / "bad_zh.tex"
+            p_tex.write_text(bad_tex, encoding="utf-8")
+            findings_tex: list[ml.Finding] = []
+            ml.check_invisible_and_typography(p_tex, bad_tex.splitlines(), 999, 999, True, findings_tex, is_tex=True)
+            self.assertIn("cjk-extra-space", {f.kind for f in findings_tex})
+
+            # 2. Clean Chinese manuscript with legal number-unit spaces, headings, captions, author bylines, and metadata -> 0 hits
+            clean_zh = (
+                "杜钱敏1 宋 昊1,2 李 梅1 王泽鑫1\n"
+                "1 成都理工大学地球与行星科学学院，四川成都 610059\n"
+                "摘 要  中侏罗世气候演化研究。\n"
+                "关键词  杂色泥岩  古气候  伊犁盆地\n"
+                "## 1 区域地质背景\n"
+                "研究区17件杂色泥岩样品的Al2O3均值高于17%，在732.00 m处Sr含量低于71 μg/g，烘干温度60 ℃、耗时24 h。\n"
+                "**图1** 伊犁盆地南缘区域地质简图\n"
+                "(1) 不同颜色泥岩具有一致的稀土元素配分曲线。\n"
+            )
+            p_clean = root / "clean_zh.md"
+            p_clean.write_text(clean_zh, encoding="utf-8")
+            findings_clean: list[ml.Finding] = []
+            ml.check_invisible_and_typography(p_clean, clean_zh.splitlines(), 999, 999, True, findings_clean)
+            self.assertNotIn("cjk-extra-space", {f.kind for f in findings_clean})
+
+            # 3. English manuscript -> never flagged by cjk-extra-space
+            en_txt = "All 17 samples show Al2O3 above 17% at 732.00 m depth.\n"
+            p_en = root / "en.md"
+            p_en.write_text(en_txt, encoding="utf-8")
+            findings_en: list[ml.Finding] = []
+            ml.check_invisible_and_typography(p_en, en_txt.splitlines(), 999, 999, False, findings_en)
+            self.assertNotIn("cjk-extra-space", {f.kind for f in findings_en})
     def test_invisible_chars_mixed_compound_dash_and_quote_mix_without_false_endash_alarm(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "draft.md"

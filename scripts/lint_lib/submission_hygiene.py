@@ -1123,6 +1123,71 @@ def check_carrier_hygiene(
 # 6. Invisible characters & low-false-positive typography hygiene
 # ---------------------------------------------------------------------------
 
+_CJK_META_LINE_RE = re.compile(
+    r"^(?:\*\*|【)?(?:摘\s*要|关\s*键\s*词|第一作者简介|通讯作者简介|作者简介|"
+    r"中图分类号|文献标志码|基金项目|收稿日期|修回日期|致\s*谢|附\s*表|"
+    r"Abstract|Key\s*words|About\s+the)(?:\*\*|】)?(?:\s|[:：]|$)",
+    re.I,
+)
+_CJK_LEADING_NUM_RE = re.compile(
+    r"^(?:\*{0,2}(?:图|表|附表|附图)\s*[A-Za-z0-9.\-]+\*{0,2}\s+|"
+    r"(?:[\(（]?\d+(?:\.\d+)*[\)）\.、]?|[一二三四五六七八九十]+、|[-*+])\s+)"
+)
+_CJK_EXTRA_SPACE_RE = re.compile(
+    r"([\u4e00-\u9fff])[ ]([A-Za-z0-9])|([A-Za-z0-9])[ ]([\u4e00-\u9fff])"
+)
+_TEX_INLINE_CMD_RE = re.compile(r"\\[A-Za-z]+\*?(?:\[[^\]]*\])?(?:\{[^}]*\})?")
+
+
+_CJK_AUTHOR_LINE_RE = re.compile(r"[\u4e00-\u9fff]\d+(?:,\d+)*")
+_CJK_AFFIL_POSTCODE_RE = re.compile(r"^(?:\d+\s+)?[\u4e00-\u9fff].*[，,\s]\d{6}\s*$")
+
+
+def _find_cjk_extra_spaces(line: str, *, is_tex: bool = False) -> list[tuple[int, str]]:
+    """Return (1-based col, short snippet) hits for superfluous ASCII spaces between Han and Latin/digit tokens."""
+    stripped = line.strip()
+    if not stripped or stripped.startswith(("#", "![", ">", "|", "<!--", "---", "$$", "\\")):
+        return []
+    if _CJK_META_LINE_RE.match(stripped):
+        return []
+    # Skip Chinese author-byline rows (e.g. '杜钱敏1 宋 昊1,2 李 梅1') and affiliation-postcode rows
+    if not re.search(r"[。！？；]", stripped) and len(_CJK_AUTHOR_LINE_RE.findall(stripped)) >= 2:
+        return []
+    if _CJK_AFFIL_POSTCODE_RE.match(stripped) and "。" not in stripped:
+        return []
+    # Skip mostly-Latin lines (e.g. English title/abstract/captions/author affiliations)
+    if len(re.findall(r"[\u4e00-\u9fff]", stripped)) < 4:
+        return []
+
+    # Mask regions where ASCII spaces are intentional while preserving character offsets
+    masked = line
+    for pat in (
+        re.compile(r"`[^`]+`"),
+        re.compile(r"\$[^$\n]+\$"),
+        re.compile(r"https?://\S+"),
+        re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I),
+    ):
+        masked = pat.sub(lambda m: "_" * len(m.group(0)), masked)
+    if is_tex:
+        masked = _TEX_INLINE_CMD_RE.sub(lambda m: "_" * len(m.group(0)), masked)
+
+    # Exempt leading section/list/caption prefixes (e.g. '1 引言', '(1) 正文', '**图1** 标题')
+    lead_ws = len(line) - len(line.lstrip())
+    m_lead = _CJK_LEADING_NUM_RE.match(stripped)
+    min_pos = lead_ws + (m_lead.end() if m_lead else 0)
+
+    hits: list[tuple[int, str]] = []
+    for m in _CJK_EXTRA_SPACE_RE.finditer(masked):
+        if m.start() < min_pos:
+            continue
+        # Extract compact context around the single space for actionable reporting
+        s = max(0, m.start() - 2)
+        e = min(len(line), m.end() + 4)
+        snippet = line[s:e].strip()
+        hits.append((m.start() + 1, snippet))
+    return hits
+
+
 def check_invisible_and_typography(
     path: Path,
     lines: list[str],
@@ -1133,10 +1198,11 @@ def check_invisible_and_typography(
     *,
     is_tex: bool = False,
 ) -> None:
-    """Detect invisible whitespace (e.g. U+00A0/U+200B), mixed dashes within one token, and mixed quotes."""
+    """Detect invisible whitespace (e.g. U+00A0/U+200B), mixed dashes, mixed quotes, and CJK extra spaces."""
     inv_counts: Counter[str] = Counter()
     inv_first: dict[str, tuple[int, int]] = {}
     mixed_dash_tokens: list[tuple[int, int, str]] = []
+    cjk_space_hits: list[tuple[int, int, str]] = []
     straight_ap = 0
     curly_ap = 0
     ap_first_ln = 0
@@ -1174,6 +1240,11 @@ def check_invisible_and_typography(
         for m in _MIXED_DASH_TOKEN_RE.finditer(line):
             mixed_dash_tokens.append((ln_idx, m.start() + 1, m.group(0)))
 
+        # 2b. Superfluous ASCII spaces between Han characters and Latin/digit tokens in Chinese manuscripts
+        if cjk_doc:
+            for col_hit, snip in _find_cjk_extra_spaces(line, is_tex=is_tex):
+                cjk_space_hits.append((ln_idx, col_hit, snip))
+
         # 3. Mixed straight vs curly quotes in non-TeX English prose
         if not cjk_doc and not is_tex and not stripped.startswith(">"):
             # Strip inline code and URLs before counting quotes
@@ -1208,6 +1279,16 @@ def check_invisible_and_typography(
         add_line_finding(
             findings, path, ln, "word-dash-mix",
             f"mixed en-dash and hyphen within same compound ({samples}); unify dash style",
+            col, "warn",
+        )
+
+    if len(cjk_space_hits) >= 3:
+        ln, col, _ = cjk_space_hits[0]
+        samples = ", ".join(repr(s) for s in dict.fromkeys(t for _, _, t in cjk_space_hits[:4]))
+        add_line_finding(
+            findings, path, ln, "cjk-extra-space",
+            f"superfluous ASCII spaces between Chinese text and Latin/digits appear {len(cjk_space_hits)} time(s) "
+            f"(first at L{ln}:{col}; e.g. {samples}); remove extra spaces in Chinese prose (keep number-unit spaces like '42.2 m')",
             col, "warn",
         )
 

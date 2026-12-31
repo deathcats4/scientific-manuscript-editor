@@ -332,11 +332,18 @@ Even when counts match, check which subject each value describes and which
 claim each affected source supports. Report material losses or unresolved
 tradeoffs concisely when the requested format allows.
 
-For any edit to a supported local manuscript (`.md`, `.qmd`, `.rmd`, `.txt`,
-`.rst`, `.tex`, or `.docx`), run [manuscript_lint.py](scripts/manuscript_lint.py)
-before delivery when available. Resolve errors introduced by the edit or within
-authorized scope. Flag pre-existing out-of-scope errors or unresolved `TODO`s
-for the author. Use the same manual verification when the script is unavailable.
+For any edit to or generation/export of a supported local manuscript (`.md`,
+`.qmd`, `.rmd`, `.txt`, `.rst`, `.tex`, `.docx`, or compiled `.pdf`), run
+[manuscript_lint.py](scripts/manuscript_lint.py) on the actual deliverable
+file(s) before delivery when available. When exporting from Markdown/LaTeX to
+`.docx`/`.pdf`—or generating `.docx`/`.tex` directly—lint the exported or
+generated deliverable itself rather than only the source file, so export- or
+carrier-stage issues (such as `U+00A0` non-breaking spaces, template
+`custom.xml` metadata, uncleaned comments/track changes, or CJK spacing drift)
+are caught before sharing with advisors or journals. Resolve errors introduced
+by the edit or within authorized scope. Flag pre-existing out-of-scope errors
+or unresolved `TODO`s for the author. Use the same manual verification when the
+script is unavailable.
 
 - **Mechanical & submission gates:** run with project `--config .manuscript_lint.json`
   or active flags (`--supplement <file>`, `--highlights <file>`,
